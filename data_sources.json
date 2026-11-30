@@ -1,0 +1,42 @@
+{
+  "dataset": {
+    "name": "IBM Transactions for Anti Money Laundering (AML)",
+    "source": "Kaggle",
+    "url": "https://www.kaggle.com/datasets/ealtman2019/ibm-transactions-for-anti-money-laundering-aml/",
+    "licence": {
+      "name": "Community Data License Agreement – Sharing – Version 1.0",
+      "spdx_id": "CDLA-Sharing-1.0",
+      "url": "https://cdla.dev/sharing-1-0/"
+    },
+    "downloaded_on": "2026-11-30"
+  },
+  "citation": {
+    "authors": [
+      "Erik Altman",
+      "Jovan Blanuša",
+      "Luc von Niederhäusern",
+      "Béni Egressy",
+      "Andreea Anghel",
+      "Kubilay Atasu"
+    ],
+    "title": "Realistic Synthetic Financial Transactions for Anti-Money Laundering Models",
+    "venue": "NeurIPS 2023, Datasets and Benchmarks Track",
+    "year": 2023,
+    "arxiv_id": "2306.16424",
+    "arxiv_url": "https://arxiv.org/abs/2306.16424"
+  },
+  "files": [
+    {
+      "name": "HI-Small_Trans.csv",
+      "local_path": "data/raw/HI-Small_Trans.csv",
+      "size_bytes": 475664283,
+      "sha256": "b19d39f515523373f991b689c07e11e7b0b95c17a2c27a87d91584ae16c5b040"
+    },
+    {
+      "name": "HI-Small_Patterns.txt",
+      "local_path": "data/raw/HI-Small_Patterns.txt",
+      "size_bytes": 323844,
+      "sha256": "2c546b5ce6009e73851f0139af053cf845f08bf92f3bc82fe1eb937dec2ef39b"
+    }
+  ]
+}
