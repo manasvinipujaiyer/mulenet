@@ -1,0 +1,16 @@
+# Data and local artefacts (never committed). The leading slash limits each
+# rule to the repository root.
+/data/
+/mlruns/
+/.review/
+/.venv/
+
+# Python caches and build output
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+/dist/
+
+# macOS
+.DS_Store
