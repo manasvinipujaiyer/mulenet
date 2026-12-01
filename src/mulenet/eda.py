@@ -124,8 +124,10 @@ def describe_all_days(frame: pl.LazyFrame) -> dict:
             "share": totals["self"] / transactions,
         },
         "transactions_per_account": {
-            "definition": "A self-transfer counts once. 'sent' and 'received' cover only "
-            "accounts with at least one such transaction.",
+            "definition": "'involving' counts the transactions an account sends or receives, "
+            "a self-transfer once. 'sent' and 'received' count one side each, so a "
+            "self-transfer is in both, and cover only accounts with at least one such "
+            "transaction.",
             "involving": spread(involving),
             "sent": spread(sender.group_by("account").len().collect()),
             "received": spread(receiver.group_by("account").len().collect()),
@@ -228,9 +230,6 @@ def build_eda(
             "paper_internal_mismatch": {
                 "note": "The paper's laundering count and rate do not agree with each other.",
                 "rate_implied_by_rounded_paper_counts_one_per": round(5_000_000 / 3_600),
-                "laundering_count_implied_by_paper_rate_and_our_rows": round(
-                    full["transactions"] / PAPER_HI_SMALL["laundering_rate_one_per"]
-                ),
             },
         },
         "run": {

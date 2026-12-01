@@ -31,10 +31,11 @@ Counts are from [`split_v1.json`](../splits/split_v1.json).
 - The test period is scored **once**, after a pre-registration written in
   Week 12.
 - Loaders refuse the test split unless `MULENET_OPEN_TEST=1`.
-- So far, test labels have been read for one purpose: the one-time count of
-  laundering transactions recorded in the split file. The raw files were also
-  converted, hashed and filtered as a whole, without reporting anything else
-  about test labels.
+- So far, the only thing reported from test labels is the one-time count of
+  laundering transactions recorded in the split file. Code also processes them in
+  two other ways without reporting anything about them: conversion checks that
+  every label, test rows included, is present and is 0 or 1, and the raw files
+  are hashed and filtered as a whole.
 - Pattern membership for the test period is built when the period is opened in
   Week 12.
 

@@ -97,6 +97,9 @@ def test_label_statistics_cover_train_and_validation_only(files):
     assert medians == {"laundering": 50.0, "normal": 45.0}
     assert report["full_data_laundering"]["laundering"] == 4
     assert report["full_data_laundering"]["one_in"] == 2.5
+    # The only full-data laundering count is the one copied from the split file.
+    mismatch = report["paper_comparison"]["paper_internal_mismatch"]
+    assert set(mismatch) == {"note", "rate_implied_by_rounded_paper_counts_one_per"}
 
 
 def test_small_groups_have_no_quantiles(files):
