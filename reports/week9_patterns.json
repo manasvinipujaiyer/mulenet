@@ -1,0 +1,127 @@
+{
+  "scope": "Train and validation only. Pattern rows at or after t2 are not described.",
+  "input": {
+    "file": "HI-Small_Patterns.txt",
+    "sha256": "2c546b5ce6009e73851f0139af053cf845f08bf92f3bc82fe1eb937dec2ef39b"
+  },
+  "t1": "2022-09-07T00:00:00",
+  "t2": "2022-09-09T00:00:00",
+  "attempts": {
+    "total": 284,
+    "cut_off_at_t2": 97,
+    "by_pattern_type": {
+      "BIPARTITE": {
+        "attempts": 34,
+        "train_only": 25,
+        "validation_only": 7,
+        "train_and_validation": 2,
+        "transactions": 197,
+        "matched_exactly": 197
+      },
+      "CYCLE": {
+        "attempts": 45,
+        "train_only": 21,
+        "validation_only": 9,
+        "train_and_validation": 15,
+        "transactions": 188,
+        "matched_exactly": 188
+      },
+      "FAN-IN": {
+        "attempts": 31,
+        "train_only": 11,
+        "validation_only": 8,
+        "train_and_validation": 12,
+        "transactions": 195,
+        "matched_exactly": 195
+      },
+      "FAN-OUT": {
+        "attempts": 39,
+        "train_only": 19,
+        "validation_only": 10,
+        "train_and_validation": 10,
+        "transactions": 211,
+        "matched_exactly": 211
+      },
+      "GATHER-SCATTER": {
+        "attempts": 35,
+        "train_only": 12,
+        "validation_only": 4,
+        "train_and_validation": 19,
+        "transactions": 335,
+        "matched_exactly": 335
+      },
+      "RANDOM": {
+        "attempts": 29,
+        "train_only": 14,
+        "validation_only": 5,
+        "train_and_validation": 10,
+        "transactions": 107,
+        "matched_exactly": 107
+      },
+      "SCATTER-GATHER": {
+        "attempts": 34,
+        "train_only": 13,
+        "validation_only": 9,
+        "train_and_validation": 12,
+        "transactions": 387,
+        "matched_exactly": 387
+      },
+      "STACK": {
+        "attempts": 37,
+        "train_only": 12,
+        "validation_only": 12,
+        "train_and_validation": 13,
+        "transactions": 349,
+        "matched_exactly": 349
+      }
+    }
+  },
+  "matching": {
+    "matched_on": [
+      "timestamp",
+      "from_bank",
+      "from_account",
+      "to_bank",
+      "to_account",
+      "amount_received",
+      "receiving_currency",
+      "amount_paid",
+      "payment_currency",
+      "payment_format"
+    ],
+    "pattern_transactions": 1969,
+    "matched_exactly": 1969,
+    "share_matched_exactly": 1.0,
+    "ambiguous": 0,
+    "unmatched": 0,
+    "unmatched_that_match_ignoring_bank_leading_zeros": 0,
+    "pattern_rows_sharing_a_transaction": 0,
+    "transactions_in_more_than_one_attempt": 0,
+    "matched_but_not_labelled_laundering": 0
+  },
+  "laundering_by_pattern_membership": {
+    "train": {
+      "laundering": 2530,
+      "in_a_pattern": 1312,
+      "in_no_pattern": 1218,
+      "share_in_no_pattern": 0.48142292490118577
+    },
+    "validation": {
+      "laundering": 1036,
+      "in_a_pattern": 657,
+      "in_no_pattern": 379,
+      "share_in_no_pattern": 0.3658301158301158
+    },
+    "combined": {
+      "laundering": 3566,
+      "in_a_pattern": 1969,
+      "in_no_pattern": 1597,
+      "share_in_no_pattern": 0.4478407178911946
+    }
+  },
+  "membership_rows": 1969,
+  "run": {
+    "seconds": 0.22,
+    "peak_memory_mb": 712.2
+  }
+}
