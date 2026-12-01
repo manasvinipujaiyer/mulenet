@@ -297,6 +297,12 @@ def test_no_row_depends_on_anything_after_its_own_time():
         assert_frame_equal(compute_features(seen), expected.sort("tx_index"))
 
 
+def test_timestamp_unit_does_not_change_the_windows():
+    data = table(random_rows(9))
+    nanoseconds = data.with_columns(pl.col("timestamp").cast(pl.Datetime("ns")))
+    assert_frame_equal(compute_features(nanoseconds), compute_features(data))
+
+
 def test_labels_are_not_needed_and_make_no_difference():
     data = table(random_rows(8))
     labelled = data.with_columns(is_laundering=pl.col("tx_index") % 2 == 0)
@@ -380,6 +386,12 @@ def test_row_counts_that_differ_from_the_split_file_are_refused(inputs):
     split.write_text(json.dumps(document))
     with pytest.raises(ValueError, match="train row count"):
         build_features(parquet, split)
+
+
+def test_command_refuses_a_reserved_output_before_reading(tmp_path):
+    # The input does not exist, so reading first would fail with a different error.
+    with pytest.raises(RefusedDatasetError):
+        main([f"--parquet={tmp_path / 'missing.parquet'}", f"--output-dir={tmp_path / 'li_x'}"])
 
 
 def test_command_writes_features_and_report(inputs, tmp_path):

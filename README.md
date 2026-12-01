@@ -81,9 +81,9 @@ The tests use small made-up files, so they need no data.
    ```
 
    They write Parquet files to `data/interim/` and `data/features/` and refresh
-   the reports in `reports/`, including run times and peak memory. The highest recorded peak was
-   1,313.5 MB, during conversion
-   ([week9_load.json](reports/week9_load.json)).
+   the reports in `reports/`, including run times and peak memory. The highest
+   recorded peak was 1,337.1 MB, while building features
+   ([week10_features.json](reports/week10_features.json)).
 
 The split is already committed in [splits/split_v1.json](splits/split_v1.json),
 so it does not need to be computed again.

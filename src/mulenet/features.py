@@ -127,6 +127,7 @@ class Balance:
         while self.inflows and self.inflows[0][0] < now - FLOW_WINDOW:
             self.received -= self.inflows.popleft()[1]
         if not self.received:
+            # Payments stay queued; a later inflow discards the ones older than it.
             return None
         # The first inflow only moves forward, so older payments can be discarded.
         first_inflow = self.inflows[0][0]
@@ -203,7 +204,8 @@ def compute_features(transactions: pl.DataFrame) -> pl.DataFrame:
     paid_currency, received_currency = shared_codes(
         data["payment_currency"], data["receiving_currency"]
     )
-    times = data["timestamp"].cast(pl.Int64).to_numpy()
+    # The windows are in microseconds, whatever unit the column arrives in.
+    times = data["timestamp"].cast(pl.Datetime("us")).cast(pl.Int64).to_numpy()
     # Self-transfers are scored but never count as history.
     in_history = sender != receiver
 
@@ -301,8 +303,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--report", default="reports/week10_features.json")
     args = parser.parse_args(argv)
 
-    report, frames = build_features(args.parquet, args.split)
+    # Checked before the computation, not after it.
     output_dir = refuse_li(args.output_dir)
+    report, frames = build_features(args.parquet, args.split)
     output_dir.mkdir(parents=True, exist_ok=True)
     for name, frame in frames.items():
         frame.write_parquet(output_dir / f"{name}.parquet")

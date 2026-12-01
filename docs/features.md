@@ -70,6 +70,16 @@ differ in 72,170 of 5,078,345 transactions, about 1.4%
 ([week9_eda.json](../reports/week9_eda.json)). The flags compare numbers, so
 what counts as round means different values in different currencies.
 
+## Output and memory
+
+`data/features/train.parquet` and `data/features/validation.parquet` hold
+`tx_index` and the nine features. `tx_index` is the key for joining back to the
+transactions. It follows time order and **must not be used as a feature**.
+
+The command holds the needed columns and its working arrays for every row before
+`t2` in memory at once. Only the pass over rows is done in chunks. The recorded
+peak is 1,337.1 MB ([week10_features.json](../reports/week10_features.json)).
+
 ## Limits
 
 - **Order within a minute:** timestamps are to the minute. A row can use a
@@ -80,6 +90,19 @@ what counts as round means different values in different currencies.
   8 September, after train ends.
 - **Different histories:** because of this, the same feature can be distributed
   differently in train and validation for reasons unrelated to behaviour.
+- **Train and validation differ:** `minutes_since_last_in` is missing for
+  1,000,174 of 3,248,921 train rows (30.8%) and 84,416 of 965,524 validation
+  rows (8.7%). Self-transfers are 17.0% of train rows and 2.2% of validation rows
+  ([week10_features.json](../reports/week10_features.json)). The causes have not
+  been examined.
+- **Busy senders:** `fan_out` is very skewed. The median of `fan_out_7d` is 2,
+  while its 99th percentile equals its maximum, 14,230
+  ([week10_features.json](../reports/week10_features.json)). Large values may
+  work mainly as a marker for a few very active accounts.
+- **Rare round amounts:** the means of `is_round_100` and `is_round_1000` are
+  about 0.013% and 0.0014% of rows
+  ([week10_features.json](../reports/week10_features.json)), so both are 0 almost
+  everywhere.
 - **Outflow share:** it does not trace which money left. Every payment after the
   first inflow counts, even one made before a later, larger inflow arrived.
 - **Currencies:** money received in one currency and paid out in another is not
