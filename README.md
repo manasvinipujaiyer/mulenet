@@ -5,7 +5,8 @@ using named transaction-network features and LightGBM, with results measured the
 way an investigator would use them.
 
 **Status:** the data can be loaded, explored, split and matched to laundering
-patterns. There are no features, models or results yet.
+patterns, and the first network features can be built for train and validation.
+There are no models or results yet.
 
 ## What MuleNet is
 
@@ -76,12 +77,13 @@ The tests use small made-up files, so they need no data.
    uv run python -m mulenet.convert
    uv run python -m mulenet.eda
    uv run python -m mulenet.patterns
+   uv run python -m mulenet.features
    ```
 
-   They write Parquet files to `data/interim/` and refresh the reports in
-   `reports/`, including run times and peak memory. The highest recorded peak was
-   1,313.5 MB, during conversion
-   ([week9_load.json](reports/week9_load.json)).
+   They write Parquet files to `data/interim/` and `data/features/` and refresh
+   the reports in `reports/`, including run times and peak memory. The highest
+   recorded peak was 1,337.1 MB, while building features
+   ([week10_features.json](reports/week10_features.json)).
 
 The split is already committed in [splits/split_v1.json](splits/split_v1.json),
 so it does not need to be computed again.
@@ -106,7 +108,9 @@ the [evaluation plan](docs/evaluation_plan.md).
 | [reports/week9_load.json](reports/week9_load.json) | Conversion: rows, types, account IDs, time and memory |
 | [reports/week9_eda.json](reports/week9_eda.json) | Aggregate exploration; label statistics for train and validation only, plus full-data totals |
 | [reports/week9_patterns.json](reports/week9_patterns.json) | Laundering patterns and matching, train and validation only |
+| [reports/week10_features.json](reports/week10_features.json) | Features: rows, missing values, summaries, time and memory; no label statistics |
 | [splits/split_v1.json](splits/split_v1.json) | Split boundaries, counts and history rules |
+| [docs/features.md](docs/features.md) | Feature definitions, tie handling and limits |
 | [docs/baselines.md](docs/baselines.md) | The paper's published scores |
 | [docs/evaluation_plan.md](docs/evaluation_plan.md) | How v1 is evaluated, and its limits |
 
