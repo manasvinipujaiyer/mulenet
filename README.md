@@ -4,9 +4,112 @@ Money laundering detection on IBM's synthetic AML transaction data (HI-Small),
 using named transaction-network features and LightGBM, with results measured the
 way an investigator would use them.
 
-**Status:** early setup. There are no features, models or results yet.
+**Status:** the data can be loaded, explored, split and matched to laundering
+patterns. There are no features, models or results yet.
 
-## Licence
+## What MuleNet is
 
-Code: MIT, see [LICENSE](LICENSE). The data is not part of this repository and
-has its own licence (CDLA-Sharing-1.0).
+Planned for v1:
+
+- transparent, named network features and LightGBM on HI-Small;
+- the paper's temporal split and minority-class F1, compared with its published
+  baselines;
+- results by laundering pattern;
+- investigator measures: alerts per day at a fixed budget, precision among the
+  top alerts and time to detection;
+- an account-level ranking of likely mule accounts.
+
+A later v2 is to optimise for a fixed daily alert budget, evaluated on LI-Small.
+
+## What MuleNet is not
+
+- It is not a new method and does not claim to beat published results. The paper
+  already reports graph features with LightGBM on this dataset
+  (see [docs/baselines.md](docs/baselines.md)).
+- It is not a production monitoring system. The data is synthetic.
+- v1 never downloads, loads or reads LI-Small, which is reserved for v2.
+
+## Data, licence and credit
+
+The data is IBM's synthetic dataset,
+[IBM Transactions for Anti Money Laundering (AML)](https://www.kaggle.com/datasets/ealtman2019/ibm-transactions-for-anti-money-laundering-aml/),
+released under the
+[Community Data License Agreement – Sharing – Version 1.0](https://cdla.dev/sharing-1-0/)
+(CDLA-Sharing-1.0). No data files are included in this repository, only file
+hashes, aggregate statistics and code.
+
+It is described in:
+
+> E. Altman, J. Blanuša, L. von Niederhäusern, B. Egressy, A. Anghel and
+> K. Atasu. "Realistic Synthetic Financial Transactions for Anti-Money
+> Laundering Models." NeurIPS 2023, Datasets and Benchmarks Track.
+> [arXiv:2306.16424](https://arxiv.org/abs/2306.16424)
+
+The temporal split reimplements the rule in IBM's
+[Multi-GNN](https://github.com/IBM/Multi-GNN) repository (Apache-2.0).
+
+## Set up
+
+You need [uv](https://docs.astral.sh/uv/). It installs Python 3.12 if needed.
+
+```bash
+uv sync
+uv run ruff check .
+uv run pytest
+```
+
+The tests use small made-up files, so they need no data.
+
+## Load the data
+
+1. Download `HI-Small_Trans.csv` and `HI-Small_Patterns.txt` from the Kaggle page
+   into `data/raw/`. Do not download any `LI-` file.
+2. Check that the hashes match [data_sources.json](data_sources.json):
+
+   ```bash
+   shasum -a 256 data/raw/HI-Small_Trans.csv data/raw/HI-Small_Patterns.txt
+   ```
+
+3. Run these from the repository root, in order:
+
+   ```bash
+   uv run python -m mulenet.convert
+   uv run python -m mulenet.eda
+   uv run python -m mulenet.patterns
+   ```
+
+   They write Parquet files to `data/interim/` and refresh the reports in
+   `reports/`, including run times and peak memory. On an M2 MacBook with 8 GB,
+   the recorded peak was 1,313.5 MB, during conversion
+   ([week9_load.json](reports/week9_load.json)).
+
+The split is already committed in [splits/split_v1.json](splits/split_v1.json),
+so it does not need to be computed again.
+
+Load a split in Python:
+
+```python
+from mulenet.data import load_split
+
+train = load_split("train")  # a Polars LazyFrame
+validation = load_split("validation")
+```
+
+`load_split("test")` is refused. The test period is scored once, as described in
+the [evaluation plan](docs/evaluation_plan.md).
+
+## Reports and documents
+
+| File | Contents |
+|---|---|
+| [data_sources.json](data_sources.json) | Data files, sizes, hashes, licence and citation |
+| [reports/week9_load.json](reports/week9_load.json) | Conversion: rows, types, account IDs, time and memory |
+| [reports/week9_eda.json](reports/week9_eda.json) | Aggregate exploration; label statistics for train and validation only, plus full-data totals |
+| [reports/week9_patterns.json](reports/week9_patterns.json) | Laundering patterns and matching, train and validation only |
+| [splits/split_v1.json](splits/split_v1.json) | Split boundaries, counts and history rules |
+| [docs/baselines.md](docs/baselines.md) | The paper's published scores |
+| [docs/evaluation_plan.md](docs/evaluation_plan.md) | How v1 is evaluated, and its limits |
+
+## Code licence
+
+MIT, see [LICENSE](LICENSE). This covers the code only, not the data.
