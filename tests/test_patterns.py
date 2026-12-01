@@ -122,7 +122,8 @@ def test_matching_report(files):
 def test_attempts_and_coverage(files):
     report, _ = build_patterns(*files)
     attempts = report["attempts"]
-    assert (attempts["total"], attempts["cut_off_at_t2"]) == (3, 1)
+    assert set(attempts) == {"with_rows_before_t2", "by_pattern_type"}
+    assert attempts["with_rows_before_t2"] == 3
     by_type = attempts["by_pattern_type"]
     assert set(by_type) == {"FAN-OUT", "CYCLE", "STACK"}
     assert by_type["FAN-OUT"]["train_only"] == 1
@@ -159,6 +160,18 @@ def test_report_ignores_what_happens_from_t2(files, tmp_path):
         del report["input"], report["run"]
     assert before == after
     assert before_membership.equals(after_membership)
+
+
+def test_report_does_not_show_which_attempts_cross_t2(files, tmp_path):
+    # The same attempts, except that the last one no longer continues past t2.
+    uncut = [*PATTERNS[:-5], *attempt("STACK", [TRANSACTIONS[7]])]
+    before, before_membership = build_patterns(*files)
+    after, after_membership = build_patterns(*make_files(tmp_path / "uncut", patterns=uncut))
+    for report in (before, after):
+        del report["input"], report["run"]
+    assert before == after
+    assert before_membership["attempt_cut_off"].any()
+    assert not after_membership["attempt_cut_off"].any()
 
 
 def test_report_holds_no_rows_or_account_ids(files):

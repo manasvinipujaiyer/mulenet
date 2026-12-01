@@ -7,8 +7,7 @@
   "t1": "2022-09-07T00:00:00",
   "t2": "2022-09-09T00:00:00",
   "attempts": {
-    "total": 284,
-    "cut_off_at_t2": 97,
+    "with_rows_before_t2": 284,
     "by_pattern_type": {
       "BIPARTITE": {
         "attempts": 34,
@@ -121,7 +120,7 @@
   },
   "membership_rows": 1969,
   "run": {
-    "seconds": 0.22,
-    "peak_memory_mb": 712.2
+    "seconds": 0.29,
+    "peak_memory_mb": 563.6
   }
 }

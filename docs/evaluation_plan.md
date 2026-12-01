@@ -70,5 +70,7 @@ file, and the loaders refuse file names starting with `LI-` or `li_`.
   [week9_eda.json](../reports/week9_eda.json)). The paper's Table 4 gives 3.6K
   and 1 per 981, which do not agree with each other.
 - **Pattern coverage:** in train and validation, 1,597 of 3,566 laundering
-  transactions (44.8%) belong to no listed pattern, and 97 of 284 attempts are
-  cut off at t2 ([week9_patterns.json](../reports/week9_patterns.json)).
+  transactions (44.8%) belong to no listed pattern
+  ([week9_patterns.json](../reports/week9_patterns.json)). Pattern rows at or
+  after t2 are left out, so an attempt that crosses t2 is only partly covered;
+  the membership file marks such attempts.

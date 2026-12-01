@@ -1,7 +1,8 @@
 """Match the laundering attempts in the patterns file to train and validation transactions.
 
-Rows at or after t2 are dropped while the file is read. Nothing about them is kept
-or reported, except that an attempt which also has earlier rows is marked cut off.
+Rows at or after t2 are dropped while the file is read, and nothing about them is
+reported. An attempt that also has earlier rows is marked cut off in the membership
+table only, never counted in the report.
 
 Run from the repository root: ``uv run python -m mulenet.patterns``
 """
@@ -228,8 +229,7 @@ def build_patterns(
         "t1": t1.isoformat(),
         "t2": t2.isoformat(),
         "attempts": {
-            "total": pattern["attempt_id"].n_unique(),
-            "cut_off_at_t2": pattern.filter(pl.col("attempt_cut_off"))["attempt_id"].n_unique(),
+            "with_rows_before_t2": pattern["attempt_id"].n_unique(),
             "by_pattern_type": attempts_by_type(pattern, exact, t1),
         },
         "matching": {
