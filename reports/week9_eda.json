@@ -1,0 +1,860 @@
+{
+  "scope": {
+    "all_days": "No labels are used.",
+    "train_and_validation": "Uses labels, for transactions before t2 only.",
+    "full_data_laundering": "Copied from the one-time counting run in the split file.",
+    "t1": "2022-09-07T00:00:00",
+    "t2": "2022-09-09T00:00:00"
+  },
+  "all_days": {
+    "transactions": 5078345,
+    "distinct_accounts": 515088,
+    "first_timestamp": "2022-09-01T00:00:00",
+    "last_timestamp": "2022-09-18T16:18:00",
+    "calendar_days_with_transactions": 18,
+    "transactions_by_date": {
+      "2022-09-01": 1114921,
+      "2022-09-02": 754449,
+      "2022-09-03": 207382,
+      "2022-09-04": 207430,
+      "2022-09-05": 482650,
+      "2022-09-06": 482089,
+      "2022-09-07": 482751,
+      "2022-09-08": 482773,
+      "2022-09-09": 654467,
+      "2022-09-10": 208325,
+      "2022-09-11": 396,
+      "2022-09-12": 281,
+      "2022-09-13": 184,
+      "2022-09-14": 121,
+      "2022-09-15": 46,
+      "2022-09-16": 46,
+      "2022-09-17": 23,
+      "2022-09-18": 11
+    },
+    "counts_by_payment_format": {
+      "Cheque": 1864331,
+      "Credit Card": 1323324,
+      "ACH": 600797,
+      "Cash": 490891,
+      "Reinvestment": 481056,
+      "Wire": 171855,
+      "Bitcoin": 146091
+    },
+    "counts_by_payment_currency": {
+      "US Dollar": 1895172,
+      "Euro": 1168297,
+      "Swiss Franc": 234860,
+      "Yuan": 213752,
+      "Shekel": 192184,
+      "Rupee": 190202,
+      "UK Pound": 180738,
+      "Yen": 155209,
+      "Ruble": 155178,
+      "Bitcoin": 146066,
+      "Canadian Dollar": 140042,
+      "Australian Dollar": 136769,
+      "Mexican Peso": 110159,
+      "Saudi Riyal": 89014,
+      "Brazil Real": 70703
+    },
+    "counts_by_receiving_currency": {
+      "US Dollar": 1879341,
+      "Euro": 1172017,
+      "Swiss Franc": 237884,
+      "Yuan": 206551,
+      "Shekel": 194988,
+      "Rupee": 192065,
+      "UK Pound": 181255,
+      "Ruble": 157361,
+      "Yen": 156319,
+      "Bitcoin": 148151,
+      "Canadian Dollar": 141357,
+      "Australian Dollar": 138511,
+      "Mexican Peso": 111030,
+      "Saudi Riyal": 89971,
+      "Brazil Real": 71544
+    },
+    "payment_and_receiving_currency_differ": {
+      "transactions": 72170,
+      "share": 0.014211322783308342
+    },
+    "self_transfers": {
+      "definition": "Sender and receiver have the same bank and account ID.",
+      "transactions": 591212,
+      "share": 0.11641824255736859
+    },
+    "transactions_per_account": {
+      "definition": "A self-transfer counts once. 'sent' and 'received' cover only accounts with at least one such transaction.",
+      "involving": {
+        "accounts": 515088,
+        "p25": 2.0,
+        "p50": 4.0,
+        "p75": 26.0,
+        "p90": 50.0,
+        "p99": 115.0,
+        "p99.9": 180.0,
+        "mean": 18.571,
+        "max": 169756
+      },
+      "sent": {
+        "accounts": 496999,
+        "p25": 1.0,
+        "p50": 2.0,
+        "p75": 5.0,
+        "p90": 29.0,
+        "p99": 92.0,
+        "p99.9": 159.0,
+        "mean": 10.218,
+        "max": 168672
+      },
+      "received": {
+        "accounts": 420640,
+        "p25": 1.0,
+        "p50": 4.0,
+        "p75": 22.0,
+        "p90": 31.0,
+        "p99": 51.0,
+        "p99.9": 68.0,
+        "mean": 12.073,
+        "max": 1084
+      }
+    }
+  },
+  "train_and_validation": {
+    "totals": {
+      "train": {
+        "transactions": 3248921,
+        "laundering": 2530,
+        "laundering_rate": 0.0007787200735259491,
+        "one_in": 1284.2
+      },
+      "validation": {
+        "transactions": 965524,
+        "laundering": 1036,
+        "laundering_rate": 0.0010729924890525767,
+        "one_in": 932.0
+      },
+      "combined": {
+        "transactions": 4214445,
+        "laundering": 3566,
+        "laundering_rate": 0.0008461375103957935,
+        "one_in": 1181.8
+      }
+    },
+    "by_payment_format": {
+      "Cheque": {
+        "transactions": 1517323,
+        "laundering": 264,
+        "laundering_rate": 0.00017399064009442945,
+        "one_in": 5747.4
+      },
+      "Credit Card": {
+        "transactions": 1073077,
+        "laundering": 173,
+        "laundering_rate": 0.00016121862643594075,
+        "one_in": 6202.8
+      },
+      "Reinvestment": {
+        "transactions": 481056,
+        "laundering": 0,
+        "laundering_rate": 0.0,
+        "one_in": null
+      },
+      "ACH": {
+        "transactions": 480494,
+        "laundering": 2994,
+        "laundering_rate": 0.006231087172784676,
+        "one_in": 160.5
+      },
+      "Cash": {
+        "transactions": 399154,
+        "laundering": 89,
+        "laundering_rate": 0.00022297158490206786,
+        "one_in": 4484.9
+      },
+      "Wire": {
+        "transactions": 141579,
+        "laundering": 0,
+        "laundering_rate": 0.0,
+        "one_in": null
+      },
+      "Bitcoin": {
+        "transactions": 121762,
+        "laundering": 46,
+        "laundering_rate": 0.00037778617302606723,
+        "one_in": 2647.0
+      }
+    },
+    "by_payment_currency": {
+      "US Dollar": {
+        "transactions": 1572135,
+        "laundering": 1300,
+        "laundering_rate": 0.0008269009976878576,
+        "one_in": 1209.3
+      },
+      "Euro": {
+        "transactions": 969793,
+        "laundering": 956,
+        "laundering_rate": 0.0009857773772341109,
+        "one_in": 1014.4
+      },
+      "Swiss Franc": {
+        "transactions": 195138,
+        "laundering": 135,
+        "laundering_rate": 0.0006918180979614426,
+        "one_in": 1445.5
+      },
+      "Yuan": {
+        "transactions": 177512,
+        "laundering": 138,
+        "laundering_rate": 0.0007774122312857722,
+        "one_in": 1286.3
+      },
+      "Shekel": {
+        "transactions": 159427,
+        "laundering": 75,
+        "laundering_rate": 0.0004704347444284845,
+        "one_in": 2125.7
+      },
+      "Rupee": {
+        "transactions": 157961,
+        "laundering": 128,
+        "laundering_rate": 0.0008103265996036997,
+        "one_in": 1234.1
+      },
+      "UK Pound": {
+        "transactions": 149794,
+        "laundering": 100,
+        "laundering_rate": 0.0006675834813143383,
+        "one_in": 1497.9
+      },
+      "Yen": {
+        "transactions": 128859,
+        "laundering": 87,
+        "laundering_rate": 0.0006751565664796405,
+        "one_in": 1481.1
+      },
+      "Ruble": {
+        "transactions": 128637,
+        "laundering": 97,
+        "laundering_rate": 0.000754059873908751,
+        "one_in": 1326.2
+      },
+      "Bitcoin": {
+        "transactions": 121738,
+        "laundering": 46,
+        "laundering_rate": 0.0003778606515631931,
+        "one_in": 2646.5
+      },
+      "Canadian Dollar": {
+        "transactions": 116127,
+        "laundering": 101,
+        "laundering_rate": 0.0008697374426274682,
+        "one_in": 1149.8
+      },
+      "Australian Dollar": {
+        "transactions": 113520,
+        "laundering": 83,
+        "laundering_rate": 0.0007311486962649753,
+        "one_in": 1367.7
+      },
+      "Mexican Peso": {
+        "transactions": 91565,
+        "laundering": 56,
+        "laundering_rate": 0.0006115873969311418,
+        "one_in": 1635.1
+      },
+      "Saudi Riyal": {
+        "transactions": 73759,
+        "laundering": 224,
+        "laundering_rate": 0.003036917528708361,
+        "one_in": 329.3
+      },
+      "Brazil Real": {
+        "transactions": 58480,
+        "laundering": 40,
+        "laundering_rate": 0.0006839945280437756,
+        "one_in": 1462.0
+      }
+    },
+    "by_receiving_currency": {
+      "US Dollar": {
+        "transactions": 1558971,
+        "laundering": 1300,
+        "laundering_rate": 0.0008338833756368785,
+        "one_in": 1199.2
+      },
+      "Euro": {
+        "transactions": 972863,
+        "laundering": 956,
+        "laundering_rate": 0.000982666624180383,
+        "one_in": 1017.6
+      },
+      "Swiss Franc": {
+        "transactions": 197623,
+        "laundering": 135,
+        "laundering_rate": 0.0006831188677431271,
+        "one_in": 1463.9
+      },
+      "Yuan": {
+        "transactions": 171578,
+        "laundering": 138,
+        "laundering_rate": 0.0008042989194418865,
+        "one_in": 1243.3
+      },
+      "Shekel": {
+        "transactions": 161721,
+        "laundering": 75,
+        "laundering_rate": 0.0004637616636058397,
+        "one_in": 2156.3
+      },
+      "Rupee": {
+        "transactions": 159527,
+        "laundering": 128,
+        "laundering_rate": 0.0008023720122612473,
+        "one_in": 1246.3
+      },
+      "UK Pound": {
+        "transactions": 150263,
+        "laundering": 100,
+        "laundering_rate": 0.0006654998236425467,
+        "one_in": 1502.6
+      },
+      "Ruble": {
+        "transactions": 130455,
+        "laundering": 97,
+        "laundering_rate": 0.0007435514161971561,
+        "one_in": 1344.9
+      },
+      "Yen": {
+        "transactions": 129785,
+        "laundering": 87,
+        "laundering_rate": 0.0006703394074816042,
+        "one_in": 1491.8
+      },
+      "Bitcoin": {
+        "transactions": 123433,
+        "laundering": 46,
+        "laundering_rate": 0.0003726718138585305,
+        "one_in": 2683.3
+      },
+      "Canadian Dollar": {
+        "transactions": 117245,
+        "laundering": 101,
+        "laundering_rate": 0.0008614439848181159,
+        "one_in": 1160.8
+      },
+      "Australian Dollar": {
+        "transactions": 114957,
+        "laundering": 83,
+        "laundering_rate": 0.0007220090990544291,
+        "one_in": 1385.0
+      },
+      "Mexican Peso": {
+        "transactions": 92308,
+        "laundering": 56,
+        "laundering_rate": 0.0006066646444511852,
+        "one_in": 1648.4
+      },
+      "Saudi Riyal": {
+        "transactions": 74537,
+        "laundering": 224,
+        "laundering_rate": 0.0030052188845808123,
+        "one_in": 332.8
+      },
+      "Brazil Real": {
+        "transactions": 59179,
+        "laundering": 40,
+        "laundering_rate": 0.0006759154429780835,
+        "one_in": 1479.5
+      }
+    },
+    "amount_paid": {
+      "note": "The overall figures mix currencies without conversion. Groups under 20 transactions have no quantiles.",
+      "all_currencies": [
+        {
+          "label": "normal",
+          "transactions": 4210879,
+          "quantiles": {
+            "p1": 0.017372,
+            "p5": 6.59,
+            "p25": 181.01,
+            "p50": 1452.73,
+            "p75": 12878.95,
+            "p95": 666934.2469999993,
+            "p99": 14321174.649997663
+          }
+        },
+        {
+          "label": "laundering",
+          "transactions": 3566,
+          "quantiles": {
+            "p1": 0.380443,
+            "p5": 180.39,
+            "p25": 2274.83,
+            "p50": 7519.375,
+            "p75": 18212.2,
+            "p95": 827429.04,
+            "p99": 26158347.620499842
+          }
+        }
+      ],
+      "by_payment_currency": [
+        {
+          "payment_currency": "Australian Dollar",
+          "label": "normal",
+          "transactions": 113437,
+          "quantiles": {
+            "p1": 3.04,
+            "p5": 17.99,
+            "p25": 225.54,
+            "p50": 1351.53,
+            "p75": 8057.33,
+            "p95": 287085.75,
+            "p99": 3766918.4627999915
+          }
+        },
+        {
+          "payment_currency": "Australian Dollar",
+          "label": "laundering",
+          "transactions": 83,
+          "quantiles": {
+            "p1": 128.6096,
+            "p5": 199.63,
+            "p25": 2119.945,
+            "p50": 5218.28,
+            "p75": 15399.33,
+            "p95": 32966.84899999995,
+            "p99": 27817636.27739886
+          }
+        },
+        {
+          "payment_currency": "Bitcoin",
+          "label": "normal",
+          "transactions": 121692,
+          "quantiles": {
+            "p1": 2.2e-05,
+            "p5": 0.000733,
+            "p25": 0.011199,
+            "p50": 0.071819,
+            "p75": 0.434942,
+            "p95": 17.75296834999999,
+            "p99": 230.296236
+          }
+        },
+        {
+          "payment_currency": "Bitcoin",
+          "label": "laundering",
+          "transactions": 46,
+          "quantiles": {
+            "p1": 0.00574745,
+            "p5": 0.009424,
+            "p25": 0.12169125,
+            "p50": 0.247872,
+            "p75": 0.37118125,
+            "p95": 2.3132859999999997,
+            "p99": 9.043971949999966
+          }
+        },
+        {
+          "payment_currency": "Brazil Real",
+          "label": "normal",
+          "transactions": 58440,
+          "quantiles": {
+            "p1": 6.64,
+            "p5": 65.8395,
+            "p25": 893.5875,
+            "p50": 5448.91,
+            "p75": 33145.1075,
+            "p95": 1458130.69,
+            "p99": 25133240.228600074
+          }
+        },
+        {
+          "payment_currency": "Brazil Real",
+          "label": "laundering",
+          "transactions": 40,
+          "quantiles": {
+            "p1": 52.915400000000005,
+            "p5": 178.598,
+            "p25": 5415.797500000001,
+            "p50": 25063.405,
+            "p75": 43925.235,
+            "p95": 170943.2029999999,
+            "p99": 212596.9061
+          }
+        },
+        {
+          "payment_currency": "Canadian Dollar",
+          "label": "normal",
+          "transactions": 116026,
+          "quantiles": {
+            "p1": 2.97,
+            "p5": 15.5,
+            "p25": 207.15,
+            "p50": 1179.325,
+            "p75": 7070.53,
+            "p95": 242969.57,
+            "p99": 4089669.51
+          }
+        },
+        {
+          "payment_currency": "Canadian Dollar",
+          "label": "laundering",
+          "transactions": 101,
+          "quantiles": {
+            "p1": 66.06,
+            "p5": 280.19,
+            "p25": 3104.83,
+            "p50": 7755.91,
+            "p75": 19256.35,
+            "p95": 10612547.9,
+            "p99": 1240825919.57
+          }
+        },
+        {
+          "payment_currency": "Euro",
+          "label": "normal",
+          "transactions": 968837,
+          "quantiles": {
+            "p1": 2.52,
+            "p5": 10.33,
+            "p25": 131.05,
+            "p50": 774.58,
+            "p75": 4663.17,
+            "p95": 168115.54,
+            "p99": 2657329.87
+          }
+        },
+        {
+          "payment_currency": "Euro",
+          "label": "laundering",
+          "transactions": 956,
+          "quantiles": {
+            "p1": 28.641000000000005,
+            "p5": 151.5225,
+            "p25": 1525.48,
+            "p50": 4153.6900000000005,
+            "p75": 11338.872500000001,
+            "p95": 19959.31,
+            "p99": 16051460.793500062
+          }
+        },
+        {
+          "payment_currency": "Mexican Peso",
+          "label": "normal",
+          "transactions": 91509,
+          "quantiles": {
+            "p1": 22.09,
+            "p5": 245.10400000000013,
+            "p25": 3384.68,
+            "p50": 19444.22,
+            "p75": 115085.66,
+            "p95": 3915874.117999937,
+            "p99": 56694351.71399995
+          }
+        },
+        {
+          "payment_currency": "Mexican Peso",
+          "label": "laundering",
+          "transactions": 56,
+          "quantiles": {
+            "p1": 2182.155,
+            "p5": 4223.335,
+            "p25": 50433.3,
+            "p50": 114282.20999999999,
+            "p75": 257279.90000000002,
+            "p95": 608417.195,
+            "p99": 104827361.24650066
+          }
+        },
+        {
+          "payment_currency": "Ruble",
+          "label": "normal",
+          "transactions": 128540,
+          "quantiles": {
+            "p1": 16.97,
+            "p5": 822.97,
+            "p25": 12078.18,
+            "p50": 71706.39,
+            "p75": 454419.3125,
+            "p95": 19844961.16,
+            "p99": 326111201.63
+          }
+        },
+        {
+          "payment_currency": "Ruble",
+          "label": "laundering",
+          "transactions": 97,
+          "quantiles": {
+            "p1": 4011.5499999999997,
+            "p5": 15319.262000000002,
+            "p25": 128790.43,
+            "p50": 364030.29,
+            "p75": 863668.83,
+            "p95": 1882829.159999997,
+            "p99": 3408552437.844925
+          }
+        },
+        {
+          "payment_currency": "Rupee",
+          "label": "normal",
+          "transactions": 157833,
+          "quantiles": {
+            "p1": 49.15359999999997,
+            "p5": 790.1600000000002,
+            "p25": 10952.28,
+            "p50": 67148.19,
+            "p75": 423741.76,
+            "p95": 19997080.51,
+            "p99": 287906598.79919416
+          }
+        },
+        {
+          "payment_currency": "Rupee",
+          "label": "laundering",
+          "transactions": 128,
+          "quantiles": {
+            "p1": 1449.8455000000001,
+            "p5": 15419.116500000002,
+            "p25": 157754.64,
+            "p50": 574239.69,
+            "p75": 979784.5125,
+            "p95": 2972422.717499995,
+            "p99": 745064720.6364027
+          }
+        },
+        {
+          "payment_currency": "Saudi Riyal",
+          "label": "normal",
+          "transactions": 73535,
+          "quantiles": {
+            "p1": 7.86,
+            "p5": 45.43,
+            "p25": 594.9549999999999,
+            "p50": 3545.8,
+            "p75": 22065.43,
+            "p95": 839738.47,
+            "p99": 10027707.284600038
+          }
+        },
+        {
+          "payment_currency": "Saudi Riyal",
+          "label": "laundering",
+          "transactions": 224,
+          "quantiles": {
+            "p1": 332.3225,
+            "p5": 904.1740000000001,
+            "p25": 11624.915,
+            "p50": 29652.550000000003,
+            "p75": 51231.7025,
+            "p95": 73457.0495,
+            "p99": 36667046.9263001
+          }
+        },
+        {
+          "payment_currency": "Shekel",
+          "label": "normal",
+          "transactions": 159352,
+          "quantiles": {
+            "p1": 7.29,
+            "p5": 42.19,
+            "p25": 555.885,
+            "p50": 3226.62,
+            "p75": 18607.4375,
+            "p95": 630412.037499989,
+            "p99": 9351481.8
+          }
+        },
+        {
+          "payment_currency": "Shekel",
+          "label": "laundering",
+          "transactions": 75,
+          "quantiles": {
+            "p1": 181.736,
+            "p5": 674.947,
+            "p25": 3961.175,
+            "p50": 9449.75,
+            "p75": 32549.57,
+            "p95": 83624.99699999996,
+            "p99": 2018657.2960000033
+          }
+        },
+        {
+          "payment_currency": "Swiss Franc",
+          "label": "normal",
+          "transactions": 195003,
+          "quantiles": {
+            "p1": 2.43,
+            "p5": 10.95,
+            "p25": 138.33,
+            "p50": 817.59,
+            "p75": 5261.63,
+            "p95": 183606.09,
+            "p99": 3652308.23
+          }
+        },
+        {
+          "payment_currency": "Swiss Franc",
+          "label": "laundering",
+          "transactions": 135,
+          "quantiles": {
+            "p1": 24.062800000000003,
+            "p5": 271.519,
+            "p25": 1630.905,
+            "p50": 5563.32,
+            "p75": 12068.365,
+            "p95": 49881.60799999998,
+            "p99": 116612201.44819987
+          }
+        },
+        {
+          "payment_currency": "UK Pound",
+          "label": "normal",
+          "transactions": 149694,
+          "quantiles": {
+            "p1": 2.16,
+            "p5": 9.64,
+            "p25": 127.13,
+            "p50": 712.55,
+            "p75": 4292.68,
+            "p95": 152806.58000000002,
+            "p99": 2870783.128500055
+          }
+        },
+        {
+          "payment_currency": "UK Pound",
+          "label": "laundering",
+          "transactions": 100,
+          "quantiles": {
+            "p1": 21.17,
+            "p5": 195.85,
+            "p25": 1409.07,
+            "p50": 3279.39,
+            "p75": 9569.2375,
+            "p95": 14322.601999999999,
+            "p99": 80198190.45520154
+          }
+        },
+        {
+          "payment_currency": "US Dollar",
+          "label": "normal",
+          "transactions": 1570835,
+          "quantiles": {
+            "p1": 2.42,
+            "p5": 11.96,
+            "p25": 157.37,
+            "p50": 935.99,
+            "p75": 5611.22,
+            "p95": 204311.73,
+            "p99": 3283847.2501999736
+          }
+        },
+        {
+          "payment_currency": "US Dollar",
+          "label": "laundering",
+          "transactions": 1300,
+          "quantiles": {
+            "p1": 43.322,
+            "p5": 214.0,
+            "p25": 1872.3075000000001,
+            "p50": 4995.844999999999,
+            "p75": 13148.6725,
+            "p95": 25470.973999999966,
+            "p99": 14450040.526399966
+          }
+        },
+        {
+          "payment_currency": "Yen",
+          "label": "normal",
+          "transactions": 128772,
+          "quantiles": {
+            "p1": 7.2,
+            "p5": 1024.0985,
+            "p25": 15695.01,
+            "p50": 99550.69,
+            "p75": 612540.03,
+            "p95": 25459648.54,
+            "p99": 372495025.1677989
+          }
+        },
+        {
+          "payment_currency": "Yen",
+          "label": "laundering",
+          "transactions": 87,
+          "quantiles": {
+            "p1": 8146.7498000000005,
+            "p5": 26765.903,
+            "p25": 177758.22999999998,
+            "p50": 403885.2,
+            "p75": 1361756.98,
+            "p95": 3093767.7980000004,
+            "p99": 9334258.405800018
+          }
+        },
+        {
+          "payment_currency": "Yuan",
+          "label": "normal",
+          "transactions": 177374,
+          "quantiles": {
+            "p1": 7.49,
+            "p5": 71.12,
+            "p25": 1006.98,
+            "p50": 6248.67,
+            "p75": 38188.9,
+            "p95": 1324443.9305000044,
+            "p99": 22120631.0
+          }
+        },
+        {
+          "payment_currency": "Yuan",
+          "label": "laundering",
+          "transactions": 138,
+          "quantiles": {
+            "p1": 820.2327,
+            "p5": 1634.566,
+            "p25": 12507.744999999999,
+            "p50": 27864.614999999998,
+            "p75": 79274.7075,
+            "p95": 126147.6225,
+            "p99": 155084.11819999982
+          }
+        }
+      ]
+    }
+  },
+  "full_data_laundering": {
+    "transactions": 5078345,
+    "laundering": 5177,
+    "laundering_rate": 0.0010194266045335635,
+    "one_in": 980.9
+  },
+  "paper_comparison": {
+    "paper": {
+      "source": "arXiv:2306.16424v3, Appendix A, Table 4",
+      "days": 10,
+      "bank_accounts": "515K",
+      "transactions": "5M",
+      "laundering_transactions": "3.6K",
+      "laundering_rate_one_per": 981
+    },
+    "this_data": {
+      "calendar_days_with_transactions": 18,
+      "transactions_on_first_10_dates": 5077237,
+      "distinct_accounts": 515088,
+      "transactions": 5078345,
+      "laundering_transactions": 5177,
+      "laundering_rate_one_per": 980.9
+    },
+    "paper_internal_mismatch": {
+      "note": "The paper's laundering count and rate do not agree with each other.",
+      "rate_implied_by_rounded_paper_counts_one_per": 1389,
+      "laundering_count_implied_by_paper_rate_and_our_rows": 5177
+    }
+  },
+  "run": {
+    "seconds": 0.75,
+    "peak_memory_mb": 975.3
+  }
+}
