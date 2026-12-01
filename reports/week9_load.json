@@ -1,0 +1,44 @@
+{
+  "input_file": "HI-Small_Trans.csv",
+  "input_size_bytes": 475664283,
+  "input_sha256": "b19d39f515523373f991b689c07e11e7b0b95c17a2c27a87d91584ae16c5b040",
+  "output_file": "hi_small.parquet",
+  "output_size_bytes": 187424150,
+  "rows": 5078345,
+  "schema": {
+    "tx_index": "UInt32",
+    "timestamp": "Datetime(time_unit='us', time_zone=None)",
+    "from_bank": "String",
+    "from_account": "String",
+    "from_account_key": "String",
+    "to_bank": "String",
+    "to_account": "String",
+    "to_account_key": "String",
+    "amount_received": "Float64",
+    "receiving_currency": "Categorical",
+    "amount_paid": "Float64",
+    "payment_currency": "Categorical",
+    "payment_format": "Categorical",
+    "is_laundering": "Boolean",
+    "csv_row": "UInt32"
+  },
+  "order": "timestamp, then CSV order",
+  "accounts": {
+    "distinct_account_ids": 515080,
+    "distinct_bank_account_pairs": 515088,
+    "account_ids_at_more_than_one_bank": 8,
+    "max_banks_for_one_account_id": 2,
+    "distinct_bank_ids": 30528,
+    "distinct_bank_ids_ignoring_leading_zeros": 30470
+  },
+  "conversion_seconds": 2.34,
+  "total_seconds": 2.95,
+  "conversion_peak_memory_mb": 1313.5,
+  "peak_memory_mb": 1313.5,
+  "environment": {
+    "system": "Darwin",
+    "machine": "arm64",
+    "python": "3.12.16",
+    "polars": "2.2.0"
+  }
+}
