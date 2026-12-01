@@ -1,0 +1,81 @@
+{
+  "version": "split_v1",
+  "method": {
+    "description": "Whole 24-hour windows from the earliest transaction. Every pair of days i < j is scored by max(|share - target| / target) over the three splits' transaction shares; the lowest score wins, ties going to the smallest (i, j). Labels are not used to choose the split.",
+    "target_shares": [
+      0.6,
+      0.2,
+      0.2
+    ],
+    "reference": "https://github.com/IBM/Multi-GNN/blob/252b0252afca109d1d216c411c59ff70753b25fc/data_loading.py",
+    "reference_licence": "Apache-2.0"
+  },
+  "input": {
+    "file": "HI-Small_Trans.csv",
+    "sha256": "b19d39f515523373f991b689c07e11e7b0b95c17a2c27a87d91584ae16c5b040"
+  },
+  "anchor": "2022-09-01T00:00:00",
+  "t1_day": 6,
+  "t2_day": 8,
+  "t1": "2022-09-07T00:00:00",
+  "t2": "2022-09-09T00:00:00",
+  "boundary_rule": "train: timestamp < t1; validation: t1 <= timestamp < t2; test: timestamp >= t2",
+  "daily_transactions": [
+    1114921,
+    754449,
+    207382,
+    207430,
+    482650,
+    482089,
+    482751,
+    482773,
+    654467,
+    208325,
+    396,
+    281,
+    184,
+    121,
+    46,
+    46,
+    23,
+    11
+  ],
+  "splits": {
+    "train": {
+      "first_day": 0,
+      "last_day": 5,
+      "rows": 3248921,
+      "share_of_rows": 0.63976,
+      "laundering": 2530
+    },
+    "validation": {
+      "first_day": 6,
+      "last_day": 7,
+      "rows": 965524,
+      "share_of_rows": 0.190126,
+      "laundering": 1036
+    },
+    "test": {
+      "first_day": 8,
+      "last_day": 17,
+      "rows": 863900,
+      "share_of_rows": 0.170114,
+      "laundering": 1611
+    }
+  },
+  "totals": {
+    "rows": 5078345,
+    "laundering": 5177
+  },
+  "history": {
+    "rule": "A transaction's features may use only transactions at or before its time.",
+    "train": "Earlier train-period transactions.",
+    "validation": "Train-period and earlier validation-period transactions.",
+    "test": "Train, validation and earlier test-period transactions.",
+    "difference_from_reference": "The reference graphs hold every edge up to the end of the split's period (all edges for test), including edges later than the one being scored. The rule above is stricter."
+  },
+  "run": {
+    "seconds": 0.43,
+    "peak_memory_mb": 235.6
+  }
+}
