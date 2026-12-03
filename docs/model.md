@@ -13,7 +13,8 @@ written to `reports/week11_ablation.json`.
 - LightGBM 4.7.0, binary objective, 300 rounds, learning rate 0.05, 63 leaves,
   at least 100 rows per leaf.
 - `seed=0`, `deterministic=True`, `force_row_wise=True`. Every other setting is
-  the LightGBM default. Missing values are handled by LightGBM itself.
+  the LightGBM default, except `verbose=-1`, which only silences output. Missing
+  values are handled by LightGBM itself.
 - No class weighting and no early stopping. Validation rows play no part in
   fitting.
 - Account and bank IDs are never inputs. `tx_index` is only a join key.
@@ -80,7 +81,8 @@ Validation has 965,524 rows and 1,036 laundering transactions.
 How to read this:
 
 - "Dropped" means a gain was not shown, not that the flags are useless. They are
-  non-zero in only a few hundred rows.
+  1 in only about 0.013% (`is_round_100`) and 0.0014% (`is_round_1000`) of rows
+  ([features.md](features.md)).
 - Without the 7-day features the train-chosen threshold falls to 0.055 and
   validation flags 2,539 rows instead of 501. Most of the F1 difference is that
   loss of precision.
@@ -88,18 +90,29 @@ How to read this:
   these features are distributed differently in train and validation.
 - Validation F1 is about half of train F1. Neither is comparable with the paper's
   F1 on its test period.
-- The decisions use the validation days only. They have not been checked on the
-  test period, which stays locked.
+- The decisions use the validation days only, and they use validation labels. No
+  run has used the seven-feature set: it is a decision, not a fitted or tested
+  model. It has not been checked on the test period, which stays locked, and it
+  must be frozen before any test-period run.
 
 ### Busy-account check
 
 The cutoff is a largest `fan_out_7d` of 8 (99th percentile over train senders), which
-gives 6,027 senders. Their rows are 17.8% of train rows and 26.8% of train
+gives 6,027 senders. Their rows are (percentages derived from the counts in the
+report) 17.8% of train rows and 26.8% of train
 laundering rows (679 of 2,530), and 21.9% of validation rows and 19.4% of its
 laundering rows (201 of 1,036). With them removed the model reaches validation F1
 0.110 on 754,027 rows, which is 0.025 below the baseline's 0.135 (interval −0.046 to
 −0.004). The base rate differs between the two, so this is not evidence about busy
 accounts, and nothing was decided from it.
+
+## Memory
+
+`model.py` and `diagnostics.py` load every row before `t2` (selected columns only)
+into memory at once, unlike the chunked pass in `features.py`. The recorded peaks
+are 1,380.2 MB for the model run and about 1.5 GB for the diagnostics
+([week11_ablation.json](../reports/week11_ablation.json),
+[week11_diagnostics.json](../reports/week11_diagnostics.json)).
 
 ## Limits
 

@@ -96,14 +96,16 @@ peak is 1,337.1 MB ([week10_features.json](../reports/week10_features.json)).
   ([week10_features.json](../reports/week10_features.json)). Week 11 examined
   this ([week11_diagnostics.json](../reports/week11_diagnostics.json)):
   - The self-transfer share is 45.5% on the first day and about 2.1% on every
-    later day, train and validation alike. No few accounts drive it: the ten
-    accounts with most self-transfers hold 0.07% of train's and 0.7% of
-    validation's.
+    later day, train and validation alike. It is not concentrated in a few
+    accounts: the ten accounts with the most self-transfers hold 0.07% of train's
+    self-transfers and 0.7% of validation's.
   - Comparing train and validation rows whose sender account has the same number
     of earlier transactions (buckets 0, 1, 2–4, 5–19, 20+) removes most of the
     gap in `minutes_since_last_in` missing (22.0 points before, 2.0 after) and in
-    the self-transfer share (14.8 points before, 0.8 after). That match ignores
-    self-transfers by construction, so it is partly circular for the second.
+    the self-transfer share (14.8 points before, 0.8 after). The history count
+    ignores self-transfers, so an account that mostly sends to itself stays in
+    the low buckets. The match is therefore partly circular for the
+    self-transfer share, and that result should be read with care.
   - It does **not** explain `inflow_share_left_24h`: missing for 51.2% of train
     and 44.5% of validation rows, a gap of 6.6 points that becomes 7.7 points in
     the other direction after matching. At the same history length, validation

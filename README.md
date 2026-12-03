@@ -129,7 +129,7 @@ separately:
 | LightGBM 4.7.0 | MIT |
 | SciPy 1.18.1 (required by LightGBM) | BSD-3-Clause |
 | narwhals 2.30.0 (required by LightGBM) | MIT |
-| macOS `libomp` (Homebrew, needed by LightGBM) | Apache-2.0 with LLVM exceptions; installed separately, not bundled |
+| macOS `libomp` (Homebrew, needed by LightGBM) | Apache-2.0 with LLVM exceptions; installed separately. Checked on macOS arm64: LightGBM's package folder holds only its own `lib_lightgbm.dylib` |
 
 SciPy's binary wheel can bundle other libraries, depending on the platform:
 
@@ -142,7 +142,10 @@ On macOS arm64 the wheel was checked and contains `libgcc_s.1.1.dylib`,
 `libgfortran.5.dylib` and `libquadmath.0.dylib`, with no OpenBLAS library. On
 Linux, per SciPy's licence file, the wheel may include libgfortran, libgcc,
 libquadmath and OpenBLAS; this was not checked on the CI runner. MuleNet does not
-modify or redistribute these libraries. If a Docker image is ever published, the
+modify or redistribute these libraries. The project owner has accepted the
+GPL-with-runtime-exception and LGPL libraries above as unmodified libraries
+bundled inside the SciPy wheel, and no other copyleft licence is accepted. If a
+Docker image is ever published, the
 bundled licence texts must be included in it.
 
 ## Code licence
