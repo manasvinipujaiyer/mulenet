@@ -86,7 +86,7 @@ The tests use small made-up files, so they need no data.
    the reports in `reports/`, including run times and peak memory. The highest
    recorded peak of these four was 1,337.1 MB, while building features
    ([week10_features.json](reports/week10_features.json)). The Week 11 runs
-   (`mulenet.model`, `mulenet.diagnostics`) peaked at 1,380.2 MB and 1,521.3 MB
+   (`mulenet.model`, `mulenet.diagnostics`) peaked at 1,299.6 MB and 1,521.3 MB
    ([week11_ablation.json](reports/week11_ablation.json),
    [week11_diagnostics.json](reports/week11_diagnostics.json)).
 
