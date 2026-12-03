@@ -56,6 +56,51 @@ with the baseline using the same bootstrap draws. Removing rows changes the base
 rate, so only this within-run comparison means anything, and a drop in F1 is not
 evidence about busy accounts. No decision depends on this check.
 
+## Results on the validation days
+
+From [week11_ablation.json](../reports/week11_ablation.json), one fit per run.
+
+| Run | Train F1 | Validation F1 | Validation precision | Validation recall | Validation TP / flagged | Threshold |
+|---|---|---|---|---|---|---|
+| All nine features | 0.273 | 0.135 | 0.208 | 0.100 | 104 / 501 | 0.114 |
+| Without the 7-day group | 0.165 | 0.035 | 0.025 | 0.061 | 63 / 2,539 | 0.055 |
+| Without the round group | 0.275 | 0.136 | 0.162 | 0.117 | 121 / 747 | 0.084 |
+
+Validation has 965,524 rows and 1,036 laundering transactions.
+
+| Group | F1 gain (with minus without) | 95% interval | Decision |
+|---|---|---|---|
+| 7-day | +0.1001 | 0.0779 to 0.1232 | kept |
+| round | −0.0004 | −0.0108 to 0.0092 | dropped |
+
+**Kept features (7):** `fan_in_1d`, `fan_in_7d`, `fan_out_1d`, `fan_out_7d`,
+`minutes_since_last_in`, `inflow_share_left_24h`, `is_self_transfer`.
+**Dropped (2):** `is_round_100`, `is_round_1000`. No feature is constant on train.
+
+How to read this:
+
+- "Dropped" means a gain was not shown, not that the flags are useless. They are
+  non-zero in only a few hundred rows.
+- Without the 7-day features the train-chosen threshold falls to 0.055 and
+  validation flags 2,539 rows instead of 501. Most of the F1 difference is that
+  loss of precision.
+- No train row has a complete 7-day window (see [features.md](features.md)), so
+  these features are distributed differently in train and validation.
+- Validation F1 is about half of train F1. Neither is comparable with the paper's
+  F1 on its test period.
+- The decisions use the validation days only. They have not been checked on the
+  test period, which stays locked.
+
+### Busy-account check
+
+The cutoff is a largest `fan_out_7d` of 8 (99th percentile over train senders), which
+gives 6,027 senders. Their rows are 17.8% of train rows and 26.8% of train
+laundering rows (679 of 2,530), and 21.9% of validation rows and 19.4% of its
+laundering rows (201 of 1,036). With them removed the model reaches validation F1
+0.110 on 754,027 rows, which is 0.025 below the baseline's 0.135 (interval −0.046 to
+−0.004). The base rate differs between the two, so this is not evidence about busy
+accounts, and nothing was decided from it.
+
 ## Limits
 
 - The bootstrap treats transactions as independent, though many belong to one

@@ -5,8 +5,10 @@ using named transaction-network features and LightGBM, with results measured the
 way an investigator would use them.
 
 **Status:** the data can be loaded, explored, split and matched to laundering
-patterns, and the first network features can be built for train and validation.
-There are no models or results yet.
+patterns, and network features can be built for train and validation. A first
+LightGBM model has been compared across feature groups on the validation days
+([docs/model.md](docs/model.md)). The test period has not been scored, and there
+are no results to compare with the paper yet.
 
 ## What MuleNet is
 
@@ -109,6 +111,7 @@ the [evaluation plan](docs/evaluation_plan.md).
 | [reports/week9_eda.json](reports/week9_eda.json) | Aggregate exploration; label statistics for train and validation only, plus full-data totals |
 | [reports/week9_patterns.json](reports/week9_patterns.json) | Laundering patterns and matching, train and validation only |
 | [reports/week10_features.json](reports/week10_features.json) | Features: rows, missing values, summaries, time and memory; no label statistics |
+| [reports/week11_ablation.json](reports/week11_ablation.json) | LightGBM runs on the validation days, feature-group ablations with bootstrap intervals, kept features |
 | [reports/week11_diagnostics.json](reports/week11_diagnostics.json) | Why train and validation differ in three feature quantities: by day and on matched history; no labels |
 | [splits/split_v1.json](splits/split_v1.json) | Split boundaries, counts and history rules |
 | [docs/features.md](docs/features.md) | Feature definitions, tie handling and limits |
