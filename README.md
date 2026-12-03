@@ -157,7 +157,8 @@ Linux, per SciPy's licence file, the wheel may include libgfortran, libgcc,
 libquadmath and OpenBLAS; this was not checked on the CI runner. MuleNet does not
 modify or redistribute these libraries. The project owner has accepted the
 GPL-with-runtime-exception and LGPL libraries above as unmodified libraries
-bundled inside the SciPy wheel, and MPL-2.0 Eigen as an unmodified library
+bundled inside the SciPy wheel (and the GPL-with-runtime-exception `libgomp` if
+LightGBM's Linux wheel bundles it), and MPL-2.0 Eigen as an unmodified library
 compiled into LightGBM. No other copyleft licence is accepted. If a
 Docker image is ever published, the
 bundled licence texts must be included in it.
