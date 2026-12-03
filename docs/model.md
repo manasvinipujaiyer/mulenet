@@ -116,7 +116,9 @@ accounts, and nothing was decided from it.
 
 `model.py` and `diagnostics.py` load every row before `t2` (selected columns only)
 into memory at once, unlike the chunked pass in `features.py`. The recorded peaks
-are 1,380.2 MB for the model run and about 1.5 GB for the diagnostics
+are 1,380.2 MB for the model run and 1,521.3 MB for the diagnostics. This is an
+accepted deviation, to be revisited only if a later run peaks above 3 GB
+(the scripts themselves warn above 4 GB)
 ([week11_ablation.json](../reports/week11_ablation.json),
 [week11_diagnostics.json](../reports/week11_diagnostics.json)).
 

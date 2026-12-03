@@ -108,10 +108,12 @@ peak is 1,337.1 MB ([week10_features.json](../reports/week10_features.json)).
     self-transfer share, and that result should be read with care.
   - It does **not** explain `inflow_share_left_24h`: missing for 51.2% of train
     and 44.5% of validation rows, a gap of 6.6 points that becomes 7.7 points in
-    the other direction after matching. At the same history length, validation
-    rows far more often lack an inflow in the same currency in the last 24
-    hours. The cause is not known and is left as an open question. No feature
-    was changed.
+    the other direction after matching. The remaining gap is concentrated in
+    senders with 5 to 19 earlier transactions (11.0% of validation rows), where
+    39.6% of train rows and 87.4% of validation rows lack an inflow in the same
+    currency in the last 24 hours. It is small for senders with 20 or more
+    earlier transactions (87.2% of validation rows): 35.8% against 38.0%. The
+    cause is not known and is left as an open question. No feature was changed.
 - **Busy senders:** `fan_out` is very skewed. The median of `fan_out_7d` is 2,
   while its 99th percentile equals its maximum, 14,230
   ([week10_features.json](../reports/week10_features.json)). Large values may
