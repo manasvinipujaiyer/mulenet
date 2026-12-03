@@ -113,6 +113,30 @@ laundering rows (201 of 1,036). With them removed the model reaches validation F
 −0.004). The base rate differs between the two, so this is not evidence about busy
 accounts, and nothing was decided from it.
 
+## Week 12: checks on the validation days
+
+Validation was used for the keep decisions above and is reused for several further
+comparisons in Week 12, so its F1 is optimistic: none of these numbers is a held-out
+estimate. All of them use the seven kept features, the settings and the threshold rule
+above, one fit per run, and train and validation rows only.
+
+### Strict-minute sensitivity check
+
+From [week12_strict_minute.json](../reports/week12_strict_minute.json). The kept model is
+fitted on strict-minute features (history strictly before the row's minute, see
+[features.md](features.md)) and compared with the same model on the primary features. It
+is a sensitivity check, not a guaranteed bound, and no decision is taken from it.
+
+| Features | Train F1 | Validation F1 | Validation precision | Validation recall | Validation TP / flagged | Threshold |
+|---|---|---|---|---|---|---|
+| Primary | 0.275 | 0.1357 | 0.162 | 0.117 | 121 / 747 | 0.084 |
+| Strict-minute | 0.272 | 0.1396 | 0.191 | 0.110 | 114 / 597 | 0.102 |
+
+The paired difference (strict minus primary) is +0.0039 with a 95% interval from −0.0118
+to 0.0197, which includes zero. 8.9% of train rows and 9.3% of validation rows have at
+least one kept feature that differs between the two versions; `fan_out_1d` changes most.
+The primary fit reproduces the Week 11 "without round" validation F1 exactly.
+
 ## Memory
 
 `model.py` and `diagnostics.py` load every row before `t2` (selected columns only)

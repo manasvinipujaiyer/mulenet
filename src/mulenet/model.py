@@ -41,6 +41,8 @@ GROUPS = {
     "7-day": ["fan_in_7d", "fan_out_7d"],
     "round": ["is_round_100", "is_round_1000"],
 }
+# The seven features kept in Week 11: every feature outside the dropped round group.
+KEPT_FEATURES = [c for c in FEATURE_COLUMNS if c not in GROUPS["round"]]
 LIMITS = [
     "The bootstrap treats transactions as independent, though many belong to one "
     "laundering attempt. The intervals are too narrow.",
