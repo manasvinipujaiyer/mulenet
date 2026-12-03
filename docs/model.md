@@ -46,7 +46,8 @@ the 2.5th to the 97.5th percentile of the F1 difference.
 
 **Keep rule:** a group is kept only if its gain is positive and the lower bound
 of its interval is above 0. Otherwise it is dropped. A feature that is constant
-on train is dropped regardless. Features outside the two groups are not tested.
+on train is dropped regardless. Features outside the two groups are not tested: they are kept by default, and
+the keep rule decided only the two groups.
 
 ## Busy-account check
 
@@ -74,7 +75,9 @@ Validation has 965,524 rows and 1,036 laundering transactions.
 | 7-day | +0.1001 | 0.0779 to 0.1232 | kept |
 | round | −0.0004 | −0.0108 to 0.0092 | dropped |
 
-**Kept features (7):** `fan_in_1d`, `fan_in_7d`, `fan_out_1d`, `fan_out_7d`,
+**Kept features (7)**, of which only `fan_in_7d` and `fan_out_7d` were decided by
+the keep rule; the other five were never tested and are kept by default:
+`fan_in_1d`, `fan_in_7d`, `fan_out_1d`, `fan_out_7d`,
 `minutes_since_last_in`, `inflow_share_left_24h`, `is_self_transfer`.
 **Dropped (2):** `is_round_100`, `is_round_1000`. No feature is constant on train.
 

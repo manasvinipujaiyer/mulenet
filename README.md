@@ -84,8 +84,11 @@ The tests use small made-up files, so they need no data.
 
    They write Parquet files to `data/interim/` and `data/features/` and refresh
    the reports in `reports/`, including run times and peak memory. The highest
-   recorded peak was 1,337.1 MB, while building features
-   ([week10_features.json](reports/week10_features.json)).
+   recorded peak of these four was 1,337.1 MB, while building features
+   ([week10_features.json](reports/week10_features.json)). The Week 11 runs
+   (`mulenet.model`, `mulenet.diagnostics`) peaked at 1,380.2 MB and 1,521.3 MB
+   ([week11_ablation.json](reports/week11_ablation.json),
+   [week11_diagnostics.json](reports/week11_diagnostics.json)).
 
 The split is already committed in [splits/split_v1.json](splits/split_v1.json),
 so it does not need to be computed again.
@@ -122,8 +125,9 @@ the [evaluation plan](docs/evaluation_plan.md).
 ## Third-party licences
 
 MuleNet's repository contains no third-party binaries. `uv sync` installs the
-Python packages below from `pyproject.toml` and `uv.lock`; only `libomp` is
-installed separately:
+Python packages from `pyproject.toml` and `uv.lock`; only `libomp` is installed
+separately. The table lists what Week 11 added for the model. NumPy, Polars,
+pytest and ruff are not listed, and their bundled libraries were not re-checked:
 
 | Package | Licence |
 |---|---|
