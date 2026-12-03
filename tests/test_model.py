@@ -1,5 +1,8 @@
 """Tests of the model harness on small made-up tables. No real data is read."""
 
+import json
+from datetime import datetime
+
 import lightgbm as lgb
 import numpy as np
 import polars as pl
@@ -146,6 +149,40 @@ def test_features_matrix_has_nan_for_missing_and_refuses_ids():
     for bad in (SENDER, "tx_index", LABEL):
         with pytest.raises(ValueError):
             model.features_matrix(table, [bad])
+
+
+def write_split_files(tmp_path, split_rows):
+    """Ten made-up train rows: a parquet file, a feature file and a split file."""
+    table = synthetic(10, seed=0)
+    transactions = table.select("tx_index", SENDER, LABEL).with_columns(
+        pl.lit(datetime(2022, 9, 1)).alias("timestamp")
+    )
+    parquet = tmp_path / "hi_small.parquet"
+    transactions.write_parquet(parquet)
+    features_dir = tmp_path / "features"
+    features_dir.mkdir()
+    table.drop(SENDER, LABEL).write_parquet(features_dir / "train.parquet")
+    split = {
+        "t1": "2022-09-03T00:00:00",
+        "t2": "2022-09-04T00:00:00",
+        "splits": {"train": {"rows": split_rows}},
+    }
+    split_path = tmp_path / "split.json"
+    split_path.write_text(json.dumps(split), encoding="utf-8")
+    return parquet, split_path, features_dir
+
+
+def test_load_table_joins_features_and_labels(tmp_path):
+    parquet, split_path, features_dir = write_split_files(tmp_path, split_rows=10)
+    table = model.load_table("train", features_dir, parquet, split_path)
+    assert table.height == 10
+    assert {SENDER, LABEL, *FEATURE_COLUMNS} <= set(table.columns)
+
+
+def test_load_table_raises_when_rows_do_not_match_the_split_file(tmp_path):
+    parquet, split_path, features_dir = write_split_files(tmp_path, split_rows=11)
+    with pytest.raises(ValueError, match="do not match"):
+        model.load_table("train", features_dir, parquet, split_path)
 
 
 def test_test_split_is_refused(monkeypatch):

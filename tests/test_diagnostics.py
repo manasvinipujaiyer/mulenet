@@ -170,11 +170,41 @@ def test_report_on_made_up_data(tmp_path):
     }
 
 
+LABEL_WORDS = ("laundering", "label")
+
+
+def label_leaks(frames: dict[str, pl.DataFrame], report: dict) -> list[str]:
+    """Label columns in the loaded tables, and label-derived keys anywhere in the report."""
+
+    def keys(value):
+        if isinstance(value, dict):
+            for key, inner in value.items():
+                yield str(key)
+                yield from keys(inner)
+        elif isinstance(value, list):
+            for inner in value:
+                yield from keys(inner)
+
+    columns = [c for frame in frames.values() for c in frame.columns]
+    names = [*columns, *keys(report)]
+    return [name for name in names if any(word in name.lower() for word in LABEL_WORDS)]
+
+
 def test_no_labels_are_loaded_or_reported(tmp_path):
     parquet, split_path, features_dir, _ = make_data(tmp_path)
+    # The made-up file does hold a label column, so the loader has something to drop.
+    assert "is_laundering" in pl.read_parquet(parquet).columns
+    _, _, history, frames = diagnostics.load_frames(parquet, split_path, features_dir)
     report = diagnostics.build_report(parquet, split_path, features_dir, minimum=5)
-    assert not hasattr(diagnostics, "load_split")
-    assert "laundering" not in json.dumps(report)
+    assert label_leaks({"history": history, **frames}, report) == []
+
+
+def test_the_label_check_fails_if_a_label_column_or_key_appears(tmp_path):
+    parquet, split_path, features_dir, table = make_data(tmp_path)
+    _, _, history, frames = diagnostics.load_frames(parquet, split_path, features_dir)
+    leaky_frames = {"history": history.with_columns(table["is_laundering"].head(history.height))}
+    assert label_leaks(leaky_frames, {}) == ["is_laundering"]
+    assert label_leaks({}, {"by_day": [{"laundering_rate": 0.1}]}) == ["laundering_rate"]
 
 
 def test_wrong_daily_counts_give_verdict_c(tmp_path):
