@@ -93,7 +93,8 @@ How to read this:
   these features are distributed differently in train and validation.
 - Validation F1 is about half of train F1. Neither is comparable with the paper's
   F1 on its test period.
-- The decisions use the validation days only, and they use validation labels. The
+- The decisions use the validation days only, and they use validation labels (the
+  report says so in `keep_decision_used_validation_labels`). The
   kept set is the same seven features as the "without the round group" run, which
   was fitted on train and scored on validation before the set was kept. The keep
   decision therefore used validation labels, and the validation F1 of that run

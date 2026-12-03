@@ -286,6 +286,7 @@ def run_ablations(
         "runs": runs,
         "comparisons": comparisons,
         "groups": groups,
+        "keep_decision_used_validation_labels": True,
         "kept_features": [c for c in FEATURE_COLUMNS if c not in dropped],
         "dropped_features": [c for c in FEATURE_COLUMNS if c in dropped],
         "busy_accounts": {

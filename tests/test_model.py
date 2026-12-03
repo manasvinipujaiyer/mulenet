@@ -244,6 +244,10 @@ def test_constant_feature_is_dropped_regardless(report):
     assert not set(report["kept_features"]) & set(report["dropped_features"])
 
 
+def test_report_says_the_keep_decision_used_validation_labels(report):
+    assert report["keep_decision_used_validation_labels"] is True
+
+
 def test_group_decisions_follow_the_keep_rule(report):
     for group, entry in report["groups"].items():
         assert entry["kept"] == model.keep_group(entry["gain"], entry["ci95"][0])

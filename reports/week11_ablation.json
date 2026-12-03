@@ -229,6 +229,7 @@
       "kept": false
     }
   },
+  "keep_decision_used_validation_labels": true,
   "kept_features": [
     "fan_in_1d",
     "fan_in_7d",
@@ -266,7 +267,7 @@
     "Removing rows in the busy-account check changes the base rate, so a change in F1 is not evidence about busy accounts."
   ],
   "run": {
-    "total_seconds": 102.64,
-    "peak_memory_mb": 1380.2
+    "total_seconds": 101.65,
+    "peak_memory_mb": 1299.6
   }
 }
