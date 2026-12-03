@@ -1,0 +1,340 @@
+{
+  "scope": "Train and validation rows only. No labels and no pattern files are loaded.",
+  "definitions": "docs/features.md",
+  "mechanical_checks": [
+    {
+      "check": "daily counts equal split_v1.json",
+      "ok": true,
+      "observed": [
+        1114921,
+        754449,
+        207382,
+        207430,
+        482650,
+        482089,
+        482751,
+        482773
+      ],
+      "expected": [
+        1114921,
+        754449,
+        207382,
+        207430,
+        482650,
+        482089,
+        482751,
+        482773
+      ]
+    },
+    {
+      "check": "tx_index has no duplicates",
+      "ok": true
+    },
+    {
+      "check": "tx_index has no gaps",
+      "ok": true
+    },
+    {
+      "check": "train rows equal split_v1.json and lie in range",
+      "ok": true,
+      "rows": 3248921,
+      "expected_rows": 3248921
+    },
+    {
+      "check": "validation rows equal split_v1.json and lie in range",
+      "ok": true,
+      "rows": 965524,
+      "expected_rows": 965524
+    }
+  ],
+  "mechanical_ok": true,
+  "by_day": {
+    "train": [
+      {
+        "day": 0,
+        "rows": 1114921,
+        "minutes_missing_rate": 0.6314806161154018,
+        "share_missing_rate": 0.6357697092439734,
+        "self_transfer_share": 0.45510847853794123
+      },
+      {
+        "day": 1,
+        "rows": 754449,
+        "minutes_missing_rate": 0.21431534802219898,
+        "share_missing_rate": 0.3158914651619924,
+        "self_transfer_share": 0.02051828553023465
+      },
+      {
+        "day": 2,
+        "rows": 207382,
+        "minutes_missing_rate": 0.11074731654627692,
+        "share_missing_rate": 0.4158364756825568,
+        "self_transfer_share": 0.02088898747239394
+      },
+      {
+        "day": 3,
+        "rows": 207430,
+        "minutes_missing_rate": 0.10630574169599383,
+        "share_missing_rate": 0.7284867184110302,
+        "self_transfer_share": 0.021038422600395314
+      },
+      {
+        "day": 4,
+        "rows": 482650,
+        "minutes_missing_rate": 0.09464000828757899,
+        "share_missing_rate": 0.5455547498187092,
+        "self_transfer_share": 0.021545633481819124
+      },
+      {
+        "day": 5,
+        "rows": 482089,
+        "minutes_missing_rate": 0.09072391197475985,
+        "share_missing_rate": 0.4443038526081284,
+        "self_transfer_share": 0.02157485443559177
+      }
+    ],
+    "validation": [
+      {
+        "day": 6,
+        "rows": 482751,
+        "minutes_missing_rate": 0.08885740267757083,
+        "share_missing_rate": 0.44483802208592005,
+        "self_transfer_share": 0.021522482604903977
+      },
+      {
+        "day": 7,
+        "rows": 482773,
+        "minutes_missing_rate": 0.08600315262038266,
+        "share_missing_rate": 0.44602121493952646,
+        "self_transfer_share": 0.021558786427575694
+      }
+    ]
+  },
+  "matched_history": {
+    "matching": "Earlier non-self transactions of the sender account, as sender or receiver, by the feature history rule.",
+    "buckets": [
+      "0",
+      "1",
+      "2-4",
+      "5-19",
+      "20+"
+    ],
+    "rows_per_bucket": {
+      "train": [
+        566605,
+        145805,
+        336184,
+        982197,
+        1218130
+      ],
+      "validation": [
+        5928,
+        5455,
+        5804,
+        106238,
+        842099
+      ]
+    },
+    "minimum_validation_rows": 500,
+    "merges": [],
+    "groups": [
+      [
+        "0"
+      ],
+      [
+        "1"
+      ],
+      [
+        "2-4"
+      ],
+      [
+        "5-19"
+      ],
+      [
+        "20+"
+      ]
+    ],
+    "quantities": {
+      "minutes_since_last_in_missing": {
+        "train_rate": 0.3078480517070129,
+        "validation_rate": 0.08743024513114123,
+        "raw_gap": -0.22041780657587168,
+        "reweighted_train_rate": 0.06703007343176653,
+        "reweighted_gap": 0.020400171699374692,
+        "by_group": [
+          {
+            "train_rate": 1.0,
+            "validation_rate": 1.0,
+            "validation_share": 0.006139671308015129,
+            "buckets": [
+              "0"
+            ]
+          },
+          {
+            "train_rate": 0.6794691540070642,
+            "validation_rate": 0.510724106324473,
+            "validation_share": 0.005649781880098268,
+            "buckets": [
+              "1"
+            ]
+          },
+          {
+            "train_rate": 0.39757394760012377,
+            "validation_rate": 0.290144727773949,
+            "validation_share": 0.006011243635580265,
+            "buckets": [
+              "2-4"
+            ]
+          },
+          {
+            "train_rate": 0.15026415271070875,
+            "validation_rate": 0.31969728345789644,
+            "validation_share": 0.11003144406560583,
+            "buckets": [
+              "5-19"
+            ]
+          },
+          {
+            "train_rate": 0.04371618792739691,
+            "validation_rate": 0.04756447876081078,
+            "validation_share": 0.8721678591107005,
+            "buckets": [
+              "20+"
+            ]
+          }
+        ]
+      },
+      "inflow_share_left_24h_missing": {
+        "train_rate": 0.5115575294074556,
+        "validation_rate": 0.44542963199257607,
+        "raw_gap": -0.06612789741487951,
+        "reweighted_train_rate": 0.3687850221152096,
+        "reweighted_gap": 0.07664460987736649,
+        "by_group": [
+          {
+            "train_rate": 1.0,
+            "validation_rate": 1.0,
+            "validation_share": 0.006139671308015129,
+            "buckets": [
+              "0"
+            ]
+          },
+          {
+            "train_rate": 0.7226981242069888,
+            "validation_rate": 0.9921173235563703,
+            "validation_share": 0.005649781880098268,
+            "buckets": [
+              "1"
+            ]
+          },
+          {
+            "train_rate": 0.49197463293910476,
+            "validation_rate": 0.9682977257064094,
+            "validation_share": 0.006011243635580265,
+            "buckets": [
+              "2-4"
+            ]
+          },
+          {
+            "train_rate": 0.3958574501856552,
+            "validation_rate": 0.8744328771249459,
+            "validation_share": 0.11003144406560583,
+            "buckets": [
+              "5-19"
+            ]
+          },
+          {
+            "train_rate": 0.35778447292160936,
+            "validation_rate": 0.38025814066992125,
+            "validation_share": 0.8721678591107005,
+            "buckets": [
+              "20+"
+            ]
+          }
+        ]
+      },
+      "self_transfer": {
+        "train_rate": 0.17002137017182012,
+        "validation_rate": 0.021540634929841207,
+        "raw_gap": -0.1484807352419789,
+        "reweighted_train_rate": 0.029241938790671496,
+        "reweighted_gap": -0.007701303860830289,
+        "by_group": [
+          {
+            "train_rate": 0.6442989384138862,
+            "validation_rate": 0.021423751686909583,
+            "validation_share": 0.006139671308015129,
+            "buckets": [
+              "0"
+            ]
+          },
+          {
+            "train_rate": 0.2754843798223655,
+            "validation_rate": 0.016498625114573784,
+            "validation_share": 0.005649781880098268,
+            "buckets": [
+              "1"
+            ]
+          },
+          {
+            "train_rate": 0.21567355971729768,
+            "validation_rate": 0.055823569951757405,
+            "validation_share": 0.006011243635580265,
+            "buckets": [
+              "2-4"
+            ]
+          },
+          {
+            "train_rate": 0.0522838086453125,
+            "validation_rate": 0.02566878141531279,
+            "validation_share": 0.11003144406560583,
+            "buckets": [
+              "5-19"
+            ]
+          },
+          {
+            "train_rate": 0.019125216520404227,
+            "validation_rate": 0.020817029826659336,
+            "validation_share": 0.8721678591107005,
+            "buckets": [
+              "20+"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "self_transfer_concentration": {
+    "train": {
+      "self_transfers": 552386,
+      "accounts": 367154,
+      "top_accounts": 10,
+      "top_accounts_share": 0.0007241313139724758
+    },
+    "validation": {
+      "self_transfers": 20798,
+      "accounts": 5063,
+      "top_accounts": 10,
+      "top_accounts_share": 0.007308395037984422
+    }
+  },
+  "conclusion": {
+    "verdict": "(b) not explained",
+    "non_negligible": [
+      "minutes_since_last_in_missing",
+      "inflow_share_left_24h_missing",
+      "self_transfer"
+    ],
+    "negligible": [],
+    "explained": {
+      "minutes_since_last_in_missing": true,
+      "inflow_share_left_24h_missing": false,
+      "self_transfer": true
+    },
+    "reason": "Explained means the re-weighted gap is at most 25% of the raw gap. Quantities with a raw gap under 1 percentage point are negligible and ignored; if all are, (a) holds trivially."
+  },
+  "run": {
+    "total_seconds": 1.78,
+    "peak_memory_mb": 1521.3
+  }
+}

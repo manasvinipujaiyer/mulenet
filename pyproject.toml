@@ -8,6 +8,7 @@ license-files = ["LICENSE"]
 authors = [{ name = "Manasvini Puja Iyer" }]
 requires-python = ">=3.12"
 dependencies = [
+    "lightgbm==4.7.0",
     "numpy>=2.5.5",
     "polars>=2.2.0",
 ]

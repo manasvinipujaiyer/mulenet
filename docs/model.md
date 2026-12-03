@@ -1,0 +1,135 @@
+# Model and ablations
+
+[`src/mulenet/model.py`](../src/mulenet/model.py) fits LightGBM on the nine
+[features](features.md) and compares feature groups on the validation days. It
+reads train and validation rows only. Labels are used to fit on train and to
+score on validation. No test-period row is read.
+
+Run from the repository root: `uv run python -m mulenet.model`. The result is
+written to `reports/week11_ablation.json`.
+
+## Model
+
+- LightGBM 4.7.0, binary objective, 300 rounds, learning rate 0.05, 63 leaves,
+  at least 100 rows per leaf.
+- `seed=0`, `deterministic=True`, `force_row_wise=True`. Every other setting is
+  the LightGBM default, except `verbose=-1`, which only silences output. Missing
+  values are handled by LightGBM itself.
+- No class weighting and no early stopping. Validation rows play no part in
+  fitting.
+- Account and bank IDs are never inputs. `tx_index` is only a join key.
+
+## Threshold
+
+The model is fitted on train and scores the same train rows. The threshold is the
+score that maximises minority-class F1 on train, among the distinct train scores
+(the highest score if several tie). A row is flagged if its score is at least the
+threshold. The threshold is applied unchanged to validation. Train and validation
+scores are reported side by side, because a model scored on rows it was fitted on
+can look too good and push the threshold up.
+
+F1 is `2TP / (2TP + FP + FN)`, and 0 when that is 0.
+
+## Comparing feature groups
+
+| Group | Features |
+|---|---|
+| 7-day | `fan_in_7d`, `fan_out_7d` |
+| round | `is_round_100`, `is_round_1000` |
+
+Each group is removed in turn and the whole procedure repeated, including a new
+threshold. The report gives the validation F1 gain (all nine features minus
+without the group) with a 95% interval from a bootstrap of the validation rows:
+`numpy.random.default_rng(0)` draws 1,000 resamples, the same draws for every
+comparison, with predictions fixed (nothing is refitted). The interval runs from
+the 2.5th to the 97.5th percentile of the F1 difference.
+
+**Keep rule:** a group is kept only if its gain is positive and the lower bound
+of its interval is above 0. Otherwise it is dropped. A feature that is constant
+on train is dropped regardless. Features outside the two groups are not tested: they are kept by default, and
+the keep rule decided only the two groups.
+
+## Busy-account check
+
+Busy senders are train senders whose largest `fan_out_7d` is at or above the 99th
+percentile of that largest value across train senders. Their rows are removed
+from train and validation, the model is refitted, and validation F1 is compared
+with the baseline using the same bootstrap draws. Removing rows changes the base
+rate, so only this within-run comparison means anything, and a drop in F1 is not
+evidence about busy accounts. No decision depends on this check.
+
+## Results on the validation days
+
+From [week11_ablation.json](../reports/week11_ablation.json), one fit per run.
+
+| Run | Train F1 | Validation F1 | Validation precision | Validation recall | Validation TP / flagged | Threshold |
+|---|---|---|---|---|---|---|
+| All nine features | 0.273 | 0.135 | 0.208 | 0.100 | 104 / 501 | 0.114 |
+| Without the 7-day group | 0.165 | 0.035 | 0.025 | 0.061 | 63 / 2,539 | 0.055 |
+| Without the round group | 0.275 | 0.136 | 0.162 | 0.117 | 121 / 747 | 0.084 |
+
+Validation has 965,524 rows and 1,036 laundering transactions.
+
+| Group | F1 gain (with minus without) | 95% interval | Decision |
+|---|---|---|---|
+| 7-day | +0.1001 | 0.0779 to 0.1232 | kept |
+| round | −0.0004 | −0.0108 to 0.0092 | dropped |
+
+**Kept features (7)**, of which only `fan_in_7d` and `fan_out_7d` were decided by
+the keep rule; the other five were never tested and are kept by default:
+`fan_in_1d`, `fan_in_7d`, `fan_out_1d`, `fan_out_7d`,
+`minutes_since_last_in`, `inflow_share_left_24h`, `is_self_transfer`.
+**Dropped (2):** `is_round_100`, `is_round_1000`. No feature is constant on train.
+
+How to read this:
+
+- "Dropped" means a gain was not shown, not that the flags are useless. They are
+  1 in only about 0.013% (`is_round_100`) and 0.0014% (`is_round_1000`) of rows
+  ([features.md](features.md)).
+- Without the 7-day features the train-chosen threshold falls to 0.055 and
+  validation flags 2,539 rows instead of 501. Most of the F1 difference is that
+  loss of precision.
+- No train row has a complete 7-day window (see [features.md](features.md)), so
+  these features are distributed differently in train and validation.
+- Validation F1 is about half of train F1. Neither is comparable with the paper's
+  F1 on its test period.
+- The decisions use the validation days only, and they use validation labels (the
+  report says so in `keep_decision_used_validation_labels`). The
+  kept set is the same seven features as the "without the round group" run, which
+  was fitted on train and scored on validation before the set was kept. The keep
+  decision therefore used validation labels, and the validation F1 of that run
+  (0.136) is not an independent estimate for the kept set. It has not been checked
+  on the test period, which stays locked, and it must be frozen before any
+  test-period run.
+
+### Result of the busy-account check
+
+The cutoff is a largest `fan_out_7d` of 8 (99th percentile over train senders), which
+gives 6,027 senders. Their rows are (percentages derived from the counts in the
+report) 17.8% of train rows and 26.8% of train
+laundering rows (679 of 2,530), and 21.9% of validation rows and 19.4% of its
+laundering rows (201 of 1,036). With them removed the model reaches validation F1
+0.110 on 754,027 rows, which is 0.025 below the baseline's 0.135 (interval −0.046 to
+−0.004). The base rate differs between the two, so this is not evidence about busy
+accounts, and nothing was decided from it.
+
+## Memory
+
+`model.py` and `diagnostics.py` load every row before `t2` (selected columns only)
+into memory at once, unlike the chunked pass in `features.py`. The recorded peaks
+are 1,299.6 MB for the model run and 1,521.3 MB for the diagnostics. This is an
+accepted deviation, to be revisited only if a later run peaks above 3 GB
+(the scripts themselves warn above 4 GB)
+([week11_ablation.json](../reports/week11_ablation.json),
+[week11_diagnostics.json](../reports/week11_diagnostics.json)).
+
+## Limits
+
+- The bootstrap treats transactions as independent, though many belong to one
+  laundering attempt. The intervals are too narrow.
+- The bootstrap ignores fit-to-fit variation: each run is fitted once.
+- Validation F1 is not comparable with the paper's test F1. The split, the
+  period and the threshold rule differ.
+- The threshold is chosen on rows the model was fitted on.
+- The first train days have short histories (see the limits in
+  [features.md](features.md)).

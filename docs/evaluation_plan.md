@@ -33,11 +33,15 @@ Counts are from [`split_v1.json`](../splits/split_v1.json).
 - Loaders refuse the test split unless `MULENET_OPEN_TEST=1`.
 - So far, the only thing reported from test labels is the one-time count of
   laundering transactions recorded in the split file. Code also processes them in
-  two other ways without reporting anything about them: conversion checks that
-  every label, test rows included, is present and is 0 or 1, and the raw files
-  are hashed and filtered as a whole.
-- Pattern membership for the test period is built when the period is opened in
-  Week 12.
+  three other ways without reporting anything about them: conversion checks that
+  every label, test rows included, is present and is 0 or 1, and reads, sorts and
+  writes every raw row; the raw files are hashed as a whole; and the pattern read
+  parses the pattern file and drops every row at or after t2.
+- Pattern membership for the test period is built when the period is opened, only
+  after the pre-registration is committed and only behind `MULENET_OPEN_TEST=1`.
+  The pattern read then changes to keep rows at or after t2. Until it does, the
+  parsed pattern data holds no test-period rows, and time to detection cannot be
+  computed for the test period.
 
 ## Further results
 
@@ -46,6 +50,66 @@ Planned alongside F1: results by laundering pattern, investigator measures
 detection) and an account-level mule ranking. The paper reports no per-pattern
 results, so those have no published comparison. Exact definitions are fixed
 before the test period is opened.
+
+## Time to detection
+
+Fixed in Week 11, before the test period is opened. These definitions will be used
+unchanged in the Week 12 pre-registration.
+
+- **Model and threshold:** the frozen model named in the pre-registration, scored
+  on the rows of the evaluated period. Its threshold is chosen by the same rule as
+  in [model.md](model.md): the score that maximises F1 on the data the model was
+  fitted on, over the distinct scores of those rows; among equal-F1 candidates,
+  the highest; a row is flagged if its score is at least the threshold. The pre-registration names the model, the feature set
+  and the fitting data before the test period is opened. The definitions below do
+  not change.
+- **Evaluated period:** a split. Validation is used while developing; the test
+  period is used once, in the pre-registered run.
+- **Start of the clock:** the attempt's first transaction in the pattern file, even
+  if it lies before the evaluated period.
+- **Crossing:** an attempt is marked as crossing if at least one of its
+  transactions lies outside the evaluated period (before its start or after its
+  end), or if its pattern rows were cut off at t2 in the parsed file. The marker is
+  reported with every result.
+- **Detection:** the earliest transaction of the attempt within the evaluated
+  period that is scored at or above the threshold. Time to detection is the minutes
+  from the start of the clock to that transaction, at minute resolution.
+- **Never-flagged rate:** the share of attempts with no flagged transaction in the
+  evaluated period. The denominator is all attempts in the parsed pattern data (see
+  "Partial coverage") with at least one transaction in the evaluated period.
+  Crossing attempts are included and marked, and the rate is stated both with and
+  without them. An attempt flagged only before the evaluated period counts as
+  never flagged in it.
+- **Median time to detection:** over flagged attempts only, also stated with and
+  without crossing attempts.
+- **Primary definition:** a transaction may use other transactions from the same
+  minute. A same-minute transaction counts as available at the alert time.
+- **Strict-minute version:** the same measure with the scores **recomputed using
+  features that use only strictly earlier minutes**. It is a sensitivity check, not
+  a guaranteed bound: the refitted model can score better or worse than the
+  primary one. Leaving same-minute transactions out of the alert timing alone is
+  not this version and must not be described as a bound or as a strict-minute
+  version, because the scores would still have been computed with them. In this
+  version every feature's history uses only transactions strictly before the row's
+  minute, so other transactions in the same minute are never history. This opens
+  the right end of every window in [features.md](features.md): `[t - w, t]`
+  becomes history strictly before `t`, and the same applies to the 24-hour inflow
+  window and to the payments counted up to `t` in the outflow share. The left
+  ends, the window lengths and the self-transfer rule are unchanged. The model is
+  refitted on the recomputed features of the same fitting data as the primary
+  model, and its threshold is chosen again by the same rule on the recomputed
+  scores of those rows.
+- **Partial coverage:** the pattern read made in Week 9 drops every row at or after
+  t2, so it holds no test-period rows, and an attempt that crosses t2 is only
+  partly covered. That coverage applies when validation is evaluated. For the test
+  period the pattern read changes when the period is opened (see "The test
+  period"): it keeps rows at or after t2. That change is made only after the
+  pre-registration is committed and only behind `MULENET_OPEN_TEST=1`, and the
+  pre-registration records it and the number of test-period pattern rows and
+  attempts it keeps. Without it this measure cannot be
+  computed for the test period. Partial coverage is stated wherever the measure is
+  reported.
+- Nothing is computed for this measure yet.
 
 ## LI-Small
 

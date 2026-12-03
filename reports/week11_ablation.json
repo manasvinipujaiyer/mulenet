@@ -1,0 +1,273 @@
+{
+  "scope": "Train and validation only. No test-period row is read.",
+  "method": "docs/model.md",
+  "model": {
+    "rounds": 300,
+    "objective": "binary",
+    "learning_rate": 0.05,
+    "num_leaves": 63,
+    "min_data_in_leaf": 100,
+    "seed": 0,
+    "deterministic": true,
+    "force_row_wise": true
+  },
+  "threshold_rule": "Maximise train F1 over distinct train scores (highest on ties); flag score >= threshold; applied unchanged to validation.",
+  "bootstrap": {
+    "resamples": 1000,
+    "seed": 0,
+    "interval": "2.5th to 97.5th percentile of the F1 difference"
+  },
+  "rows": {
+    "train": {
+      "rows": 3248921,
+      "laundering": 2530
+    },
+    "validation": {
+      "rows": 965524,
+      "laundering": 1036
+    }
+  },
+  "constant_on_train": [],
+  "runs": {
+    "baseline": {
+      "features": [
+        "fan_in_1d",
+        "fan_in_7d",
+        "fan_out_1d",
+        "fan_out_7d",
+        "minutes_since_last_in",
+        "inflow_share_left_24h",
+        "is_round_100",
+        "is_round_1000",
+        "is_self_transfer"
+      ],
+      "trees": 300,
+      "threshold": 0.11416259792707184,
+      "train": {
+        "rows": 3248921,
+        "positives": 2530,
+        "flagged": 1376,
+        "tp": 533,
+        "fp": 843,
+        "fn": 1997,
+        "precision": 0.3873546511627907,
+        "recall": 0.21067193675889329,
+        "f1": 0.27291346646185355
+      },
+      "validation": {
+        "rows": 965524,
+        "positives": 1036,
+        "flagged": 501,
+        "tp": 104,
+        "fp": 397,
+        "fn": 932,
+        "precision": 0.20758483033932135,
+        "recall": 0.10038610038610038,
+        "f1": 0.13532856213402733
+      }
+    },
+    "without_7day": {
+      "features": [
+        "fan_in_1d",
+        "fan_out_1d",
+        "minutes_since_last_in",
+        "inflow_share_left_24h",
+        "is_round_100",
+        "is_round_1000",
+        "is_self_transfer"
+      ],
+      "trees": 300,
+      "threshold": 0.05496497340793976,
+      "train": {
+        "rows": 3248921,
+        "positives": 2530,
+        "flagged": 2051,
+        "tp": 378,
+        "fp": 1673,
+        "fn": 2152,
+        "precision": 0.18430034129692832,
+        "recall": 0.14940711462450593,
+        "f1": 0.1650294695481336
+      },
+      "validation": {
+        "rows": 965524,
+        "positives": 1036,
+        "flagged": 2539,
+        "tp": 63,
+        "fp": 2476,
+        "fn": 973,
+        "precision": 0.024812918471839307,
+        "recall": 0.060810810810810814,
+        "f1": 0.035244755244755246
+      }
+    },
+    "without_round": {
+      "features": [
+        "fan_in_1d",
+        "fan_in_7d",
+        "fan_out_1d",
+        "fan_out_7d",
+        "minutes_since_last_in",
+        "inflow_share_left_24h",
+        "is_self_transfer"
+      ],
+      "trees": 300,
+      "threshold": 0.08435219637395992,
+      "train": {
+        "rows": 3248921,
+        "positives": 2530,
+        "flagged": 2075,
+        "tp": 633,
+        "fp": 1442,
+        "fn": 1897,
+        "precision": 0.3050602409638554,
+        "recall": 0.250197628458498,
+        "f1": 0.2749185667752443
+      },
+      "validation": {
+        "rows": 965524,
+        "positives": 1036,
+        "flagged": 747,
+        "tp": 121,
+        "fp": 626,
+        "fn": 915,
+        "precision": 0.16198125836680052,
+        "recall": 0.1167953667953668,
+        "f1": 0.1357263039820527
+      }
+    },
+    "busy_removed": {
+      "features": [
+        "fan_in_1d",
+        "fan_in_7d",
+        "fan_out_1d",
+        "fan_out_7d",
+        "minutes_since_last_in",
+        "inflow_share_left_24h",
+        "is_round_100",
+        "is_round_1000",
+        "is_self_transfer"
+      ],
+      "trees": 300,
+      "threshold": 0.16001767952187054,
+      "train": {
+        "rows": 2669071,
+        "positives": 1851,
+        "flagged": 835,
+        "tp": 436,
+        "fp": 399,
+        "fn": 1415,
+        "precision": 0.5221556886227545,
+        "recall": 0.23554835224203133,
+        "f1": 0.3246463142218913
+      },
+      "validation": {
+        "rows": 754027,
+        "positives": 835,
+        "flagged": 364,
+        "tp": 66,
+        "fp": 298,
+        "fn": 769,
+        "precision": 0.1813186813186813,
+        "recall": 0.07904191616766468,
+        "f1": 0.11009174311926606
+      }
+    }
+  },
+  "comparisons": {
+    "without_7day": {
+      "first": "baseline",
+      "second": "without_7day",
+      "f1_difference": 0.10008380688927208,
+      "ci95": [
+        0.07790485392908542,
+        0.12316232142276402
+      ]
+    },
+    "without_round": {
+      "first": "baseline",
+      "second": "without_round",
+      "f1_difference": -0.00039774184802537915,
+      "ci95": [
+        -0.010750604834989436,
+        0.009197393034636944
+      ]
+    },
+    "busy_removed": {
+      "first": "busy_removed",
+      "second": "baseline",
+      "f1_difference": -0.02523681901476127,
+      "ci95": [
+        -0.046380908693350244,
+        -0.004421434031003218
+      ]
+    }
+  },
+  "groups": {
+    "7-day": {
+      "features": [
+        "fan_in_7d",
+        "fan_out_7d"
+      ],
+      "gain": 0.10008380688927208,
+      "ci95": [
+        0.07790485392908542,
+        0.12316232142276402
+      ],
+      "kept": true
+    },
+    "round": {
+      "features": [
+        "is_round_100",
+        "is_round_1000"
+      ],
+      "gain": -0.00039774184802537915,
+      "ci95": [
+        -0.010750604834989436,
+        0.009197393034636944
+      ],
+      "kept": false
+    }
+  },
+  "keep_decision_used_validation_labels": true,
+  "kept_features": [
+    "fan_in_1d",
+    "fan_in_7d",
+    "fan_out_1d",
+    "fan_out_7d",
+    "minutes_since_last_in",
+    "inflow_share_left_24h",
+    "is_self_transfer"
+  ],
+  "dropped_features": [
+    "is_round_100",
+    "is_round_1000"
+  ],
+  "busy_accounts": {
+    "rule": "train senders whose maximum fan_out_7d is at or above the 99th percentile of that maximum over train senders",
+    "cutoff": 8.0,
+    "senders": 6027,
+    "train": {
+      "rows_before": 3248921,
+      "rows_removed": 579850,
+      "laundering_removed": 679
+    },
+    "validation": {
+      "rows_before": 965524,
+      "rows_removed": 211497,
+      "laundering_removed": 201
+    },
+    "note": "Removing rows changes the base rate. Only the within-run comparison means anything. A drop is not evidence about busy accounts. No decision is taken from this check."
+  },
+  "limits": [
+    "The bootstrap treats transactions as independent, though many belong to one laundering attempt. The intervals are too narrow.",
+    "The bootstrap ignores fit-to-fit variation: each run is fitted once.",
+    "Validation F1 is not comparable with the paper's test F1.",
+    "The threshold is chosen on rows the model was fitted on.",
+    "Removing rows in the busy-account check changes the base rate, so a change in F1 is not evidence about busy accounts."
+  ],
+  "run": {
+    "total_seconds": 101.65,
+    "peak_memory_mb": 1299.6
+  }
+}
