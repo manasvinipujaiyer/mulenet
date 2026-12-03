@@ -34,9 +34,9 @@ Counts are from [`split_v1.json`](../splits/split_v1.json).
 - So far, the only thing reported from test labels is the one-time count of
   laundering transactions recorded in the split file. Code also processes them in
   three other ways without reporting anything about them: conversion checks that
-  every label, test rows included, is present and is 0 or 1; the raw files are
-  hashed and filtered as a whole; and the pattern read parses the pattern file and
-  drops every row at or after t2.
+  every label, test rows included, is present and is 0 or 1, and reads, sorts and
+  writes every raw row; the raw files are hashed as a whole; and the pattern read
+  parses the pattern file and drops every row at or after t2.
 - Pattern membership for the test period is built when the period is opened, only
   after the pre-registration is committed and only behind `MULENET_OPEN_TEST=1`.
   The pattern read then changes to keep rows at or after t2. Until it does, the
