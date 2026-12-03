@@ -111,8 +111,35 @@ the [evaluation plan](docs/evaluation_plan.md).
 | [reports/week10_features.json](reports/week10_features.json) | Features: rows, missing values, summaries, time and memory; no label statistics |
 | [splits/split_v1.json](splits/split_v1.json) | Split boundaries, counts and history rules |
 | [docs/features.md](docs/features.md) | Feature definitions, tie handling and limits |
+| [docs/model.md](docs/model.md) | The model, threshold rule, feature-group comparison and its limits |
 | [docs/baselines.md](docs/baselines.md) | The paper's published scores |
 | [docs/evaluation_plan.md](docs/evaluation_plan.md) | How v1 is evaluated, and its limits |
+
+## Third-party licences
+
+MuleNet's repository contains no third-party binaries. These are installed
+separately:
+
+| Package | Licence |
+|---|---|
+| LightGBM 4.7.0 | MIT |
+| SciPy 1.18.1 (required by LightGBM) | BSD-3-Clause |
+| narwhals 2.30.0 (required by LightGBM) | MIT |
+| macOS `libomp` (Homebrew, needed by LightGBM) | Apache-2.0 with LLVM exceptions; installed separately, not bundled |
+
+SciPy's binary wheel can bundle other libraries, depending on the platform:
+
+- OpenBLAS (BSD-3-Clause) and LAPACK (BSD-3-Clause-Open-MPI);
+- the GCC runtime (`libgfortran`, `libgcc`): GPL-3.0-or-later WITH
+  GCC-exception-3.1;
+- `libquadmath`: LGPL-2.1-or-later, used unmodified as a bundled shared library.
+
+On macOS arm64 the wheel was checked and contains `libgcc_s.1.1.dylib`,
+`libgfortran.5.dylib` and `libquadmath.0.dylib`, with no OpenBLAS library. On
+Linux, per SciPy's licence file, the wheel may include libgfortran, libgcc,
+libquadmath and OpenBLAS; this was not checked on the CI runner. MuleNet does not
+modify or redistribute these libraries. If a Docker image is ever published, the
+bundled licence texts must be included in it.
 
 ## Code licence
 
