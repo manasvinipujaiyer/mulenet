@@ -121,8 +121,9 @@ the [evaluation plan](docs/evaluation_plan.md).
 
 ## Third-party licences
 
-MuleNet's repository contains no third-party binaries. These are installed
-separately:
+MuleNet's repository contains no third-party binaries. `uv sync` installs the
+Python packages below from `pyproject.toml` and `uv.lock`; only `libomp` is
+installed separately:
 
 | Package | Licence |
 |---|---|
@@ -130,6 +131,14 @@ separately:
 | SciPy 1.18.1 (required by LightGBM) | BSD-3-Clause |
 | narwhals 2.30.0 (required by LightGBM) | MIT |
 | macOS `libomp` (Homebrew, needed by LightGBM) | Apache-2.0 with LLVM exceptions; installed separately. Checked on macOS arm64: LightGBM's package folder holds only its own `lib_lightgbm.dylib` |
+
+LightGBM's installed package carries only its own MIT licence file and names no
+third-party notices. Eigen (vendored in LightGBM): MPL-2.0; LightGBM builds with
+`EIGEN_MPL2_ONLY`. Confirmed from LightGBM v4.7.0 source, not from the installed
+wheel. It is used unmodified inside the wheel and is not redistributed by MuleNet.
+Other code vendored in LightGBM's source tree was not audited. On Linux,
+LightGBM's wheel may bundle an OpenMP runtime (`libgomp`, GPL-3.0-or-later WITH
+GCC-exception-3.1); this was not checked on the CI runner.
 
 SciPy's binary wheel can bundle other libraries, depending on the platform:
 

@@ -90,12 +90,15 @@ How to read this:
   these features are distributed differently in train and validation.
 - Validation F1 is about half of train F1. Neither is comparable with the paper's
   F1 on its test period.
-- The decisions use the validation days only, and they use validation labels. No
-  run has used the seven-feature set: it is a decision, not a fitted or tested
-  model. It has not been checked on the test period, which stays locked, and it
-  must be frozen before any test-period run.
+- The decisions use the validation days only, and they use validation labels. The
+  kept set is the same seven features as the "without the round group" run, which
+  was fitted on train and scored on validation before the set was kept. The keep
+  decision therefore used validation labels, and the validation F1 of that run
+  (0.136) is not an independent estimate for the kept set. It has not been checked
+  on the test period, which stays locked, and it must be frozen before any
+  test-period run.
 
-### Busy-account check
+### Result of the busy-account check
 
 The cutoff is a largest `fan_out_7d` of 8 (99th percentile over train senders), which
 gives 6,027 senders. Their rows are (percentages derived from the counts in the
