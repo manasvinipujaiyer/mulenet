@@ -9,7 +9,14 @@ import pytest
 from polars.testing import assert_frame_equal
 
 from mulenet.data import scan_history
-from mulenet.features import FEATURE_COLUMNS, INPUT_COLUMNS, build_features, compute_features, main
+from mulenet.features import (
+    FEATURE_COLUMNS,
+    INPUT_COLUMNS,
+    build_features,
+    compute_features,
+    main,
+    misaligned_rows,
+)
 from mulenet.guards import RefusedDatasetError, TestSplitLockedError
 
 START = datetime(2022, 9, 1)
@@ -197,8 +204,11 @@ def random_rows(seed, count=300):
     ]
 
 
-def brute_force(rows):
-    """The definitions in docs/features.md, applied row by row with no shortcuts."""
+def brute_force(rows, strict=False):
+    """The definitions in docs/features.md, applied row by row with no shortcuts.
+
+    With ``strict`` only transactions strictly before the row's time are history.
+    """
     expected = []
     day = timedelta(days=1)
     for i, row in enumerate(rows):
@@ -208,7 +218,7 @@ def brute_force(rows):
             for j, other in enumerate(rows)
             if j != i
             and other["from_account_key"] != other["to_account_key"]
-            and other["timestamp"] <= now
+            and (other["timestamp"] < now if strict else other["timestamp"] <= now)
         ]
         values = {"tx_index": i}
         for suffix, window in (("1d", day), ("7d", 7 * day)):
@@ -308,6 +318,125 @@ def test_labels_are_not_needed_and_make_no_difference():
     labelled = data.with_columns(is_laundering=pl.col("tx_index") % 2 == 0)
     assert "is_laundering" not in INPUT_COLUMNS
     assert_frame_equal(compute_features(labelled), compute_features(data))
+
+
+def strict_features_of(rows):
+    return compute_features(table(rows), strict_minute=True)
+
+
+def strict_column(rows, name):
+    return strict_features_of(rows)[name].to_list()
+
+
+def test_strict_minute_same_minute_rows_change_fan_counts():
+    fan_in = [tx(0, "A", "R"), tx(0, "B", "R"), tx(H, "C", "R")]
+    assert column(fan_in, "fan_in_1d") == [1, 1, 2]
+    assert strict_column(fan_in, "fan_in_1d") == [0, 0, 2]
+    fan_out = [tx(0, "S", "X"), tx(0, "S", "Y"), tx(H, "S", "Z")]
+    assert column(fan_out, "fan_out_1d") == [1, 1, 2]
+    assert strict_column(fan_out, "fan_out_1d") == [0, 0, 2]
+    assert strict_column(fan_out, "fan_out_7d") == [0, 0, 2]
+
+
+def test_strict_minute_same_minute_inflow_is_not_the_last_inflow():
+    rows = [tx(0, "X", "S"), tx(0, "S", "Z"), tx(H, "S", "Z")]
+    assert column(rows, "minutes_since_last_in") == [None, 0.0, 60.0]
+    assert strict_column(rows, "minutes_since_last_in") == [None, None, 60.0]
+
+
+def test_strict_minute_same_minute_payments_do_not_count_in_the_share():
+    rows = [
+        tx(0, "X", "S", paid=100),
+        tx(H, "S", "Z", paid=40),  # primary sees the other payment of 20 at the same minute
+        tx(H, "S", "Z", paid=20),  # primary sees the other payment of 40 at the same minute
+    ]
+    assert column(rows, "inflow_share_left_24h") == [None, 0.2, 0.4]
+    assert strict_column(rows, "inflow_share_left_24h") == [None, 0.0, 0.0]
+    same_minute_inflow = [tx(0, "X", "S", paid=100), tx(0, "S", "Z", paid=30)]
+    assert column(same_minute_inflow, "inflow_share_left_24h") == [None, 0.0]
+    assert strict_column(same_minute_inflow, "inflow_share_left_24h") == [None, None]
+
+
+def test_strict_minute_keeps_self_transfers_out_of_history_and_flags_them():
+    rows = [tx(0, "A", "B"), tx(H, "A", "A", paid=500), tx(2 * H, "A", "C")]
+    result = strict_features_of(rows)
+    assert result["is_self_transfer"].to_list() == [0, 1, 0]
+    assert result["fan_out_1d"].to_list() == [0, 1, 1]
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2, 3])
+def test_strict_minute_matches_brute_force(seed):
+    rows = random_rows(seed)
+    for got, expected in zip(
+        strict_features_of(rows).iter_rows(named=True), brute_force(rows, strict=True), strict=True
+    ):
+        assert got == pytest.approx(expected)
+
+
+def test_strict_minute_differs_from_primary_when_minutes_tie():
+    rows = random_rows(2)
+    assert not features_of(rows).equals(strict_features_of(rows))
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2])
+def test_strict_minute_rows_never_see_their_own_minute(seed):
+    rows = random_rows(seed)
+    base = strict_features_of(rows)
+    when = rows[10]["timestamp"]
+    minute = int((when - START).total_seconds() // 60)
+    extra = [tx(minute, "A", "B", paid=77), tx(minute, "B", "A", paid=55), tx(minute, "C", "C")]
+    after = strict_features_of([*rows, *extra])
+    seen = [i for i, row in enumerate(rows) if row["timestamp"] <= when]
+    assert_frame_equal(
+        after.filter(pl.col("tx_index").is_in(seen)), base.filter(pl.col("tx_index").is_in(seen))
+    )
+
+
+def test_strict_minute_a_later_transaction_changes_no_earlier_row():
+    rows = random_rows(6)
+    before = strict_features_of(rows)
+    last = 47 * 6 * H
+    later = [
+        tx(last + 1, "A", "B", paid=100),
+        tx(last + 1, "B", "A", paid=100),
+        tx(last + 2, "C", "C"),
+    ]
+    for extra in later:
+        assert_frame_equal(strict_features_of([*rows, extra]).head(len(rows)), before)
+
+
+def test_strict_minute_no_row_depends_on_anything_after_its_own_time():
+    data = table(random_rows(7))
+    full = compute_features(data, strict_minute=True)
+    for day in (1, 4, 9):
+        seen = data.filter(pl.col("timestamp") <= START + timedelta(days=day))
+        expected = full.join(seen.select("tx_index"), on="tx_index", how="semi")
+        assert_frame_equal(compute_features(seen, strict_minute=True), expected.sort("tx_index"))
+
+
+def test_strict_minute_labels_are_not_needed_and_make_no_difference():
+    data = table(random_rows(8))
+    labelled = data.with_columns(is_laundering=pl.col("tx_index") % 2 == 0)
+    assert_frame_equal(
+        compute_features(labelled, strict_minute=True), compute_features(data, strict_minute=True)
+    )
+
+
+def test_strict_minute_refuses_timestamps_that_are_not_whole_minutes():
+    data = table(random_rows(1)).with_columns(pl.col("timestamp") + pl.duration(seconds=30))
+    assert misaligned_rows(data["timestamp"]) == data.height
+    with pytest.raises(ValueError, match="whole minutes"):
+        compute_features(data, strict_minute=True)
+    compute_features(data)  # the primary rule has no such requirement
+
+
+def test_strict_minute_mode_is_recorded_in_the_report(tmp_path):
+    parquet, split = write_inputs(tmp_path)
+    report, frames = build_features(parquet, split, strict_minute=True)
+    assert "strict-minute" in report["time_rule"]
+    assert frames["validation"]["tx_index"].to_list() == [2]
+    primary_report, _ = build_features(parquet, split)
+    assert "time_rule" not in primary_report
 
 
 # Two train rows (days 1-2), one validation row (day 3), then test rows.

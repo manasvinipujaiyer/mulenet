@@ -70,6 +70,21 @@ differ in 72,170 of 5,078,345 transactions, about 1.4%
 ([week9_eda.json](../reports/week9_eda.json)). The flags compare numbers, so
 what counts as round means different values in different currencies.
 
+## Strict-minute mode
+
+`compute_features(..., strict_minute=True)` changes one rule: a row's history is every
+other non-self transaction **strictly before** its own time, so transactions in the same
+minute are never history. This opens the right end of every window, which becomes
+`[t - w, t)`, and it applies to the fan counts, the last inflow, the 24-hour inflow window
+and the payments counted in the outflow share. Left window ends, window lengths, the
+self-transfer rule and the round flags are unchanged.
+
+Timestamps in the data are whole minutes, so "strictly before the minute" and "timestamp
+< t" are the same thing. The mode refuses any input with a timestamp that is not a whole
+minute. It exists for the sensitivity check described in
+[evaluation_plan.md](evaluation_plan.md) ("Strict-minute version"). The primary features,
+and the files in `data/features/`, still use the rule above.
+
 ## Output and memory
 
 `data/features/train.parquet` and `data/features/validation.parquet` hold
