@@ -109,6 +109,7 @@ the [evaluation plan](docs/evaluation_plan.md).
 | [reports/week9_eda.json](reports/week9_eda.json) | Aggregate exploration; label statistics for train and validation only, plus full-data totals |
 | [reports/week9_patterns.json](reports/week9_patterns.json) | Laundering patterns and matching, train and validation only |
 | [reports/week10_features.json](reports/week10_features.json) | Features: rows, missing values, summaries, time and memory; no label statistics |
+| [reports/week11_diagnostics.json](reports/week11_diagnostics.json) | Why train and validation differ in three feature quantities: by day and on matched history; no labels |
 | [splits/split_v1.json](splits/split_v1.json) | Split boundaries, counts and history rules |
 | [docs/features.md](docs/features.md) | Feature definitions, tie handling and limits |
 | [docs/model.md](docs/model.md) | The model, threshold rule, feature-group comparison and its limits |
