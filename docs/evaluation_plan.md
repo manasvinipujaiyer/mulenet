@@ -52,19 +52,35 @@ before the test period is opened.
 Fixed in Week 11, before the test period is opened. These definitions will be used
 unchanged in the Week 12 pre-registration.
 
-- **Measure:** for a laundering attempt in the pattern file, the minutes from its
-  first transaction to the earliest of its transactions that is scored at or above
-  the threshold, at minute resolution.
+- **Model and threshold:** the frozen model named in the pre-registration, scored
+  on the rows of the evaluated period. Its threshold is chosen by the same rule as
+  in [model.md](model.md): the score that maximises F1 on the data the model was
+  fitted on; among equal-F1 candidates, the highest; a row is flagged if its score
+  is at least the threshold. The pre-registration names the model, the feature set
+  and the fitting data before the test period is opened. The definitions below do
+  not change.
+- **Start of the clock:** the attempt's first transaction in the pattern file, even
+  if it lies before the evaluated period. Such attempts are marked as crossing the
+  period boundary.
+- **Detection:** the earliest transaction of the attempt within the evaluated
+  period that is scored at or above the threshold. Time to detection is the minutes
+  from the start of the clock to that transaction, at minute resolution.
+- **Never-flagged rate:** the share of attempts with no flagged transaction in the
+  evaluated period. The denominator is all attempts in the pattern file with at
+  least one transaction in the evaluated period. Attempts that cross a period
+  boundary are included and marked, and the rate is stated both with and without
+  them.
+- **Median time to detection:** over flagged attempts only, also stated with and
+  without attempts that cross a period boundary.
 - **Primary definition:** a transaction may use other transactions from the same
   minute. A same-minute transaction counts as available at the alert time.
 - **Bound:** the same measure with the scores **recomputed using features that use
   only strictly earlier minutes**. Leaving same-minute transactions out of the alert
   timing alone is not a bound and is not called one, because the scores would still
   have been computed with them.
-- **Attempts that are never flagged** are reported as a rate and left out of the
-  median.
-- **Attempts that cross t2** are only partly covered, because pattern rows at or
-  after t2 are left out. This is stated wherever the measure is reported.
+- **Partial coverage:** pattern rows at or after t2 are left out of the pattern
+  data, so an attempt that crosses t2 is only partly covered. This is stated
+  wherever the measure is reported.
 - Nothing is computed for this measure yet.
 
 ## LI-Small
