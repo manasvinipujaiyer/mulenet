@@ -177,9 +177,9 @@ independent estimate. Train F1 is over different rows in the two runs.
 
 ## Candidate models for the test period
 
-Named before the test period is opened, to be recorded in the pre-registration. Neither has
-been fitted for the test run (the second model's rows were fitted once on validation checks,
-in the day-0 comparison above). Both use the
+Named before the test period is opened and recorded in the
+[pre-registration](preregistration.md). Neither has been fitted for the test run (the second
+model's configuration was fitted once, in "Candidate change: 1 September as training rows"). Both use the
 seven kept features, the settings above and the same threshold rule, each threshold chosen
 on that model's own fitting rows.
 
@@ -220,6 +220,9 @@ The deviation also covers the Week 12 runs, which peaked at 1,444.5 MB (strict-m
 ([week12_strict_minute.json](../reports/week12_strict_minute.json),
 [week12_questions.json](../reports/week12_questions.json),
 [week12_candidates.json](../reports/week12_candidates.json)).
+
+The test run is also an accepted deviation, with its own rule for a high peak in the
+[pre-registration](preregistration.md).
 
 ## Limits
 

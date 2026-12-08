@@ -1,0 +1,208 @@
+# Pre-registration of the v1 test run
+
+Written before the test period was opened. It restates and freezes decisions already made in
+[model.md](model.md) and [evaluation_plan.md](evaluation_plan.md) without changing them, and
+adds rules they did not cover: uncertainty, and how empty, unmatched and overlapping cases are
+handled.
+Feature definitions are in [features.md](features.md).
+
+The features, the exclusion of 1 September from training and the second model's training rows
+were chosen using validation labels, so their validation scores are not independent estimates.
+
+**Code commit:** to be filled with the merge commit of step 2
+
+## Data and split
+
+- Data: `HI-Small_Trans.csv` and `HI-Small_Patterns.txt`, with the hashes in
+  [data_sources.json](../data_sources.json).
+- Split: [split_v1.json](../splits/split_v1.json). The evaluated period is the test split,
+  every transaction from 9 September 2022 (`timestamp >= t2`): 863,900 transactions, 1,611 of
+  them laundering.
+- A test row's features may use train, validation and earlier test-period transactions
+  (including others in the same minute, except in the strict-minute version).
+- Dates are by timestamp: 2–8 September is `2022-09-02 00:00 <= timestamp < t2`, 2–6 September
+  is `2022-09-02 00:00 <= timestamp < t1`, 9 September and 10 September are those calendar
+  days, and the later test dates are `timestamp >= 2022-09-11 00:00`.
+
+## Models
+
+| Model | Training rows | Role |
+|---|---|---|
+| **Headline** | 2–8 September | Main figures |
+| Second | 2–6 September | Comparison with the paper's training period |
+
+- 1 September is not used as training rows by either model. It is still history for later
+  rows' features.
+- **Features (7):** `fan_in_1d`, `fan_in_7d`, `fan_out_1d`, `fan_out_7d`,
+  `minutes_since_last_in`, `inflow_share_left_24h`, `is_self_transfer`. Account and bank IDs
+  are never inputs.
+- **LightGBM 4.7.0:** binary objective, 300 rounds, learning rate 0.05, 63 leaves, at least
+  100 rows per leaf, `seed=0`, `deterministic=True`, `force_row_wise=True`, `verbose=-1`,
+  every other setting at its default. No class weighting and no early stopping.
+- **Threshold:** for each model, on its own fitting rows: the score that maximises
+  minority-class F1 over the distinct scores of those rows; the highest score if several tie.
+  A row is flagged if its score is at least the threshold.
+
+## Measures
+
+Every measure is reported for both models. The headline model's figures are the main ones.
+
+### Classification at the threshold
+
+Minority-class (laundering) F1 over test transactions, `2TP / (2TP + FP + FN)` and 0 when
+that is 0, with precision and recall. The seed-0 F1 of the headline model is the headline
+number.
+
+### Uncertainty
+
+Both are reported, for each model.
+
+- **Bootstrap:** a 95% interval on each model's test F1. One generator,
+  `numpy.random.default_rng(0)`, makes 1,000 draws of `integers(0, n, size=n)` over the `n` test
+  transactions, the same draws for both models, with the seed-0 predictions fixed. The interval
+  runs from the 2.5th to the 97.5th percentile, as on validation. It is too narrow, because transactions in one attempt
+  are not independent.
+- **Seed variation:** each model is fitted with seeds 0 to 4, everything else fixed, with each
+  fit's threshold chosen by the same rule on its own fitting rows. The mean ± standard deviation
+  (sample, n − 1) of test F1 is reported. This is close in kind to the paper's ±
+  but not the same: the paper appears to use 4 seeds and does not say which spread measure it
+  reports (see [baselines.md](baselines.md)). These settings use no
+  row or feature sampling in training; the seed affects the rows sampled to build histogram bins.
+  The spread may be small and understate other variation.
+
+The seed-0 fit is the pre-registered model for every other measure.
+
+### Alert budget
+
+- 100 alerts per day: the 100 highest-scoring transactions of the date, whether or not they
+  reach the threshold. 100 is an assumption, not an industry standard.
+- Periods: 9 September, 10 September, and all later test dates pooled. The pool has one budget
+  of 100 and is reported separately.
+- Equal scores at the 100th place are ordered by `tx_index`, ascending. A period with fewer
+  than 100 transactions has all of them as alerts.
+- Reported: precision and recall among the alerts, and the number of laundering transactions
+  caught. Recall's denominator is all laundering transactions in the period.
+
+### Mule account ranking (secondary)
+
+- Each account is ranked by its highest transaction score as sender in the test period.
+- A true mule is an account that sent or received at least one laundering transaction in the
+  test period.
+- Equal scores at the 100th place are ordered by account key, ascending.
+- If the test period has fewer than 100 sender accounts, all are ranked, and the count is
+  reported.
+- Reported: precision among the top 100 accounts.
+
+### Time to detection
+
+The definitions in [evaluation_plan.md](evaluation_plan.md) ("Time to detection") apply
+unchanged, to each model separately. They are the authoritative text; the list below is only a
+summary:
+
+- the clock starts at the attempt's first transaction in the pattern file;
+- detection is the attempt's earliest test transaction scored at or above the threshold, in
+  minutes from the start of the clock;
+- the never-flagged rate is over all attempts with at least one test transaction; the median
+  is over flagged attempts only; both are stated with and without crossing attempts;
+- if no attempt is flagged, the median is reported as "none", next to the never-flagged rate;
+- **primary:** features may use other transactions from the same minute;
+- **strict-minute (sensitivity check, not a bound):** features use only strictly earlier
+  minutes; each model is refitted on those features of its own training rows, with its
+  threshold chosen again by the same rule.
+
+### Recall by laundering pattern
+
+Recall at each model's threshold for each of bipartite, cycle, fan-in, fan-out,
+gather-scatter, random, scatter-gather and stack, plus a "no pattern" row for laundering
+transactions in no listed pattern. Each figure is given with the number of transactions
+behind it.
+
+- A laundering transaction in more than one pattern counts in each of those patterns' recall.
+  The number of such transactions is reported.
+- The "no pattern" row counts only transactions in no pattern.
+
+### Pattern matching
+
+Test pattern rows are matched to transactions as for train and validation. Rows that match no
+transaction, or more than one, are left out of membership. The two counts are reported
+separately. Only exact matches are used: no relaxed matching, such as ignoring leading zeros in
+bank codes, adds a row to membership.
+
+## Comparison with the paper
+
+HI-Small, NeurIPS 2023 proceedings, Table 2, minority-class F1 in percent
+(see [baselines.md](baselines.md)):
+
+| Published model | F1 (%) |
+|---|---|
+| GFP + LightGBM | 62.86 ± 0.25 |
+| GFP + XGBoost | 63.23 ± 0.17 |
+
+Known differences:
+
+- **Split code:** MuleNet reimplements the rule in the authors' GNN code. It has not been
+  confirmed that the GFP results used the same split code or history.
+- **History:** MuleNet's is stricter: no transaction later than the one scored. The reference
+  GNN graphs hold every edge up to the end of the split's period.
+- **Features, model settings and threshold rule:** MuleNet's own.
+- **1 September:** not used for training.
+- **Headline training period:** it also trains on the validation days (7–8 September). The
+  second model is trained on the paper's training period apart from 1 September.
+
+MuleNet claims no new method and no result better than the published ones.
+
+## The test run
+
+The code that builds test-period features, matches test-period patterns, loads test rows and
+scores every measure is written, tested on made-up data and merged before the test period is
+opened. Its merge commit is the code commit above.
+
+**Memory:** The memory limit is 4 GB (4,096 MiB, as MEMORY_LIMIT_MB in the code); the report
+threshold is 3 GB. The run records its peak. A peak above 3 GB is reported. If the run completes with a
+peak above 4 GB, that is reported as a breach of the limit; the results stand and there is no
+re-run. The needed columns of every row, test rows included, are held in memory at once, and
+only the feature pass is chunked. This is an accepted deviation from lazy or chunked processing.
+
+**Nothing seen before the end:** until `reports/test_results.json` is written, the run writes
+nothing about results, to the screen, logs or files: no test scores, metrics, partial metrics
+or counts derived from test labels or test patterns. Error messages must not include them. Test
+pattern membership is held in memory and not saved before then, and every count named in this
+document, including the pattern counts, is written only in that file. The file is written in
+one atomic step, so it is either complete or absent.
+
+**Failure:** if the run fails before writing `reports/test_results.json` (out of memory or any
+other crash), no result has been seen. The failure and its cause are recorded in the run log
+below. Only the memory handling or the bug is changed, without touching models, features,
+thresholds, measures, tie rules or any other definition in this document. That change is
+reviewed and merged, and the run is made once more. After any later failure, work stops and the
+project owner is asked.
+
+**Attempts:** After opening there are at most three attempts: the run, one re-run after a
+crash, and one corrected run after a bug. At most two of them can produce results (the run and
+the corrected run). Here "the run" means the first attempt or, if that crashed, its re-run. A
+crash on the re-run, or any further failure or bug, means stop and ask; no further attempts
+without approval.
+
+1. **Pattern read:** it changes to keep rows at or after t2, only behind
+   `MULENET_OPEN_TEST=1`. The numbers of test-period pattern rows and attempts it keeps are
+   recorded in `reports/test_results.json` and then copied here. The pattern-read change is part
+   of the step 2 code commit and takes effect only with MULENET_OPEN_TEST=1.
+
+   Test-period pattern rows and attempts kept: to be filled by the test run.
+2. The test period is scored in **one run**. The only exceptions are the re-run after a failure,
+   above, and the corrected run after a bug, in item 5.
+3. All results are reported, whatever they show.
+4. No model, measure or definition changes after the test period is opened.
+5. A bug is code that does not do what this document says; correcting it is not a change under
+   item 4. A bug found after opening that does not stop the run is reported with its fix, and
+   with the results both before and after the fix. If it is found before the results are
+   written, the run is first left to finish.
+
+   There is at most one corrected run. The two results are reported side by side. The corrected
+   one is labelled "run after the test period was opened, to fix <bug>", states what changed,
+   and does not replace the original. Any further bug is reported and work stops: there are no
+   further runs without the project owner's approval.
+
+## Run log
+
+No runs yet.
