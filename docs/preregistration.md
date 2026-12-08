@@ -157,7 +157,8 @@ The code that builds test-period features, matches test-period patterns, loads t
 scores every measure is written, tested on made-up data and merged before the test period is
 opened. Its merge commit is the code commit above.
 
-**Memory:** the run records its peak. A peak above 3 GB is reported. If the run completes with a
+**Memory:** The memory limit is 4 GB (4,096 MiB, as MEMORY_LIMIT_MB in the code); the report
+threshold is 3 GB. The run records its peak. A peak above 3 GB is reported. If the run completes with a
 peak above 4 GB, that is reported as a breach of the limit; the results stand and there is no
 re-run. The needed columns of every row, test rows included, are held in memory at once, and
 only the feature pass is chunked. This is an accepted deviation from lazy or chunked processing.
@@ -176,9 +177,15 @@ thresholds, measures, tie rules or any other definition in this document. That c
 reviewed and merged, and the run is made once more. After any later failure, work stops and the
 project owner is asked.
 
+**Attempts:** After opening there are at most three attempts: the run, one re-run after a
+crash, and one corrected run after a bug. At most two of them can produce results (the run and
+the corrected run). A crash on the re-run, or any further failure or bug, means stop and ask; no
+further attempts without approval.
+
 1. **Pattern read:** it changes to keep rows at or after t2, only behind
    `MULENET_OPEN_TEST=1`. The numbers of test-period pattern rows and attempts it keeps are
-   recorded in `reports/test_results.json` and then copied here.
+   recorded in `reports/test_results.json` and then copied here. The pattern-read change is part
+   of the step 2 code commit and takes effect only with MULENET_OPEN_TEST=1.
 
    Test-period pattern rows and attempts kept: to be filled by the test run.
 2. The test period is scored in **one run**. The only exceptions are the re-run after a failure,
