@@ -8,8 +8,9 @@ way an investigator would use them.
 patterns, and network features can be built for train and validation. A first
 LightGBM model has been compared across feature groups on the validation days,
 and two models have been named and pre-registered, but not yet scored on the
-test period ([docs/preregistration.md](docs/preregistration.md)). The test period has not been scored: there are
-no test results, and nothing to compare with the paper yet.
+test period ([docs/preregistration.md](docs/preregistration.md)). The test
+period has not been scored: there are no test results, and nothing to compare
+with the paper yet.
 
 ## What MuleNet is
 

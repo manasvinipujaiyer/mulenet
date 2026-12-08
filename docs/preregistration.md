@@ -6,6 +6,9 @@ adds rules they did not cover: uncertainty, and how empty, unmatched and overlap
 handled.
 Feature definitions are in [features.md](features.md).
 
+The features, the exclusion of 1 September from training and the second model's training rows
+were chosen using validation labels, so their validation scores are not independent estimates.
+
 **Code commit:** to be filled with the merge commit of step 2
 
 ## Data and split
@@ -17,6 +20,9 @@ Feature definitions are in [features.md](features.md).
   them laundering.
 - A test row's features may use train, validation and earlier test-period transactions
   (including others in the same minute, except in the strict-minute version).
+- Dates are by timestamp: 2–8 September is `2022-09-02 00:00 <= timestamp < t2`, 2–6 September
+  is `2022-09-02 00:00 <= timestamp < t1`, 9 September and 10 September are those calendar
+  days, and the later test dates are `timestamp >= 2022-09-11 00:00`.
 
 ## Models
 
@@ -51,15 +57,16 @@ number.
 
 Both are reported, for each model.
 
-- **Bootstrap:** a 95% interval on test F1 from 1,000 resamples of test transactions
-  (`numpy.random.default_rng(0)`), with the seed-0 model's predictions fixed, from the 2.5th to
-  the 97.5th percentile, as on validation. It is too narrow, because transactions in one attempt
+- **Bootstrap:** a 95% interval on each model's test F1. One generator,
+  `numpy.random.default_rng(0)`, makes 1,000 draws of `integers(0, n, size=n)` over the `n` test
+  transactions, the same draws for both models, with the seed-0 predictions fixed. The interval
+  runs from the 2.5th to the 97.5th percentile, as on validation. It is too narrow, because transactions in one attempt
   are not independent.
 - **Seed variation:** each model is fitted with seeds 0 to 4, everything else fixed, with each
   fit's threshold chosen by the same rule on its own fitting rows. The mean ± standard deviation
-  (sample, n − 1) of test F1 is reported. This is comparable in kind to the paper's ±. With
-  these settings there is no row or feature sampling, so the seed changes little (the rows
-  sampled to build histogram bins), and the spread may understate other sources of variation.
+  (sample, n − 1) of test F1 is reported. This is meant to be comparable in kind to
+  the paper's ±, though how the paper produced its ± has not been checked. These settings use
+  no row or feature sampling, so the spread may be small and understate other variation.
 
 The seed-0 fit is the pre-registered model for every other measure.
 
@@ -87,7 +94,8 @@ The seed-0 fit is the pre-registered model for every other measure.
 ### Time to detection
 
 The definitions in [evaluation_plan.md](evaluation_plan.md) ("Time to detection") apply
-unchanged, to each model separately. In short:
+unchanged, to each model separately. They are the authoritative text; the list below is only a
+summary, apart from the rule for an empty median, which is added here:
 
 - the clock starts at the attempt's first transaction in the pattern file;
 - detection is the attempt's earliest test transaction scored at or above the threshold, in
@@ -115,7 +123,8 @@ behind it.
 
 Test pattern rows are matched to transactions as for train and validation. Rows that match no
 transaction, or more than one, are left out of membership. The two counts are reported
-separately.
+separately. Only exact matches are used: no relaxed matching, such as ignoring leading zeros in
+bank codes, adds a row to membership.
 
 ## Comparison with the paper
 
@@ -141,6 +150,11 @@ Known differences:
 MuleNet claims no new method and no result better than the published ones.
 
 ## The test run
+
+The code that builds test-period features, matches test-period patterns, loads test rows and
+scores every measure is written, tested on made-up data and merged before the test period is
+opened. Its merge commit is the code commit above. The run records its peak memory; the limit
+is 4 GB, and a peak above 3 GB is flagged.
 
 1. **Pattern read:** it changes to keep rows at or after t2, only behind
    `MULENET_OPEN_TEST=1`. The numbers of test-period pattern rows and attempts it keeps are
