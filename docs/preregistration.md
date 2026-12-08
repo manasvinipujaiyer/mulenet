@@ -179,8 +179,9 @@ project owner is asked.
 
 **Attempts:** After opening there are at most three attempts: the run, one re-run after a
 crash, and one corrected run after a bug. At most two of them can produce results (the run and
-the corrected run). A crash on the re-run, or any further failure or bug, means stop and ask; no
-further attempts without approval.
+the corrected run). Here "the run" means the first attempt or, if that crashed, its re-run. A
+crash on the re-run, or any further failure or bug, means stop and ask; no further attempts
+without approval.
 
 1. **Pattern read:** it changes to keep rows at or after t2, only behind
    `MULENET_OPEN_TEST=1`. The numbers of test-period pattern rows and attempts it keeps are
