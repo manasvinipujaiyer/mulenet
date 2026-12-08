@@ -1,7 +1,9 @@
 # Pre-registration of the v1 test run
 
 Written before the test period was opened. It restates and freezes decisions already made in
-[model.md](model.md) and [evaluation_plan.md](evaluation_plan.md); it changes none of them.
+[model.md](model.md) and [evaluation_plan.md](evaluation_plan.md) without changing them, and
+adds rules they did not cover: uncertainty, and how empty, unmatched and overlapping cases are
+handled.
 Feature definitions are in [features.md](features.md).
 
 **Code commit:** to be filled with the merge commit of step 2
@@ -42,7 +44,24 @@ Every measure is reported for both models. The headline model's figures are the 
 ### Classification at the threshold
 
 Minority-class (laundering) F1 over test transactions, `2TP / (2TP + FP + FN)` and 0 when
-that is 0, with precision and recall.
+that is 0, with precision and recall. The seed-0 F1 of the headline model is the headline
+number.
+
+### Uncertainty
+
+Both are reported, for each model.
+
+- **Bootstrap:** a 95% interval on test F1 from 1,000 resamples of test transactions
+  (`numpy.random.default_rng(0)`), with the seed-0 model's predictions fixed, from the 2.5th to
+  the 97.5th percentile, as on validation. It is too narrow, because transactions in one attempt
+  are not independent.
+- **Seed variation:** each model is fitted with seeds 0 to 4, everything else fixed, with each
+  fit's threshold chosen by the same rule on its own fitting rows. The mean ± standard deviation
+  (sample, n − 1) of test F1 is reported. This is comparable in kind to the paper's ±. With
+  these settings there is no row or feature sampling, so the seed changes little (the rows
+  sampled to build histogram bins), and the spread may understate other sources of variation.
+
+The seed-0 fit is the pre-registered model for every other measure.
 
 ### Alert budget
 
@@ -61,6 +80,8 @@ that is 0, with precision and recall.
 - A true mule is an account that sent or received at least one laundering transaction in the
   test period.
 - Equal scores at the 100th place are ordered by account key, ascending.
+- If the test period has fewer than 100 sender accounts, all are ranked, and the count is
+  reported.
 - Reported: precision among the top 100 accounts.
 
 ### Time to detection
@@ -73,6 +94,7 @@ unchanged, to each model separately. In short:
   minutes from the start of the clock;
 - the never-flagged rate is over all attempts with at least one test transaction; the median
   is over flagged attempts only; both are stated with and without crossing attempts;
+- if no attempt is flagged, the median is reported as "none", next to the never-flagged rate;
 - **primary:** features may use other transactions from the same minute;
 - **strict-minute (sensitivity check, not a bound):** features use only strictly earlier
   minutes; each model is refitted on those features of its own training rows, with its
@@ -84,6 +106,16 @@ Recall at each model's threshold for each of bipartite, cycle, fan-in, fan-out,
 gather-scatter, random, scatter-gather and stack, plus a "no pattern" row for laundering
 transactions in no listed pattern. Each figure is given with the number of transactions
 behind it.
+
+- A laundering transaction in more than one pattern counts in each of those patterns' recall.
+  The number of such transactions is reported.
+- The "no pattern" row counts only transactions in no pattern.
+
+### Pattern matching
+
+Test pattern rows are matched to transactions as for train and validation. Rows that match no
+transaction, or more than one, are left out of membership. The two counts are reported
+separately.
 
 ## Comparison with the paper
 
