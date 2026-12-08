@@ -68,7 +68,7 @@ transactions behind it.
 
 ## Investigator measures
 
-To be recorded in the pre-registration, before the test period is opened.
+Recorded in the [pre-registration](preregistration.md), before the test period is opened.
 
 - **Alert budget:** 100 alerts per day, the 100 highest-scoring transactions of that date
   (for the pooled later dates, see "Days"), whether or not they reach the F1 threshold. Equal scores at the 100th place are ordered by
@@ -83,8 +83,8 @@ To be recorded in the pre-registration, before the test period is opened.
 
 ## Mule account ranking
 
-A secondary measure, to be recorded in the pre-registration, before the test period is
-opened.
+A secondary measure, recorded in the [pre-registration](preregistration.md) before the test
+period is opened.
 
 - **Ranking:** each account by its highest transaction score as sender in the evaluated
   period.

@@ -1,0 +1,122 @@
+# Pre-registration of the v1 test run
+
+Written before the test period was opened. It restates and freezes decisions already made in
+[model.md](model.md) and [evaluation_plan.md](evaluation_plan.md); it changes none of them.
+Feature definitions are in [features.md](features.md).
+
+**Code commit:** to be filled with the merge commit of step 2
+
+## Data and split
+
+- Data: `HI-Small_Trans.csv` and `HI-Small_Patterns.txt`, with the hashes in
+  [data_sources.json](../data_sources.json).
+- Split: [split_v1.json](../splits/split_v1.json). The evaluated period is the test split,
+  every transaction from 9 September 2022 (`timestamp >= t2`): 863,900 transactions, 1,611 of
+  them laundering.
+- A test row's features may use train, validation and earlier test-period transactions
+  (including others in the same minute, except in the strict-minute version).
+
+## Models
+
+| Model | Training rows | Role |
+|---|---|---|
+| **Headline** | 2–8 September | Main figures |
+| Second | 2–6 September | Comparison with the paper's training period |
+
+- 1 September is not used as training rows by either model. It is still history for later
+  rows' features.
+- **Features (7):** `fan_in_1d`, `fan_in_7d`, `fan_out_1d`, `fan_out_7d`,
+  `minutes_since_last_in`, `inflow_share_left_24h`, `is_self_transfer`. Account and bank IDs
+  are never inputs.
+- **LightGBM 4.7.0:** binary objective, 300 rounds, learning rate 0.05, 63 leaves, at least
+  100 rows per leaf, `seed=0`, `deterministic=True`, `force_row_wise=True`, `verbose=-1`,
+  every other setting at its default. No class weighting and no early stopping.
+- **Threshold:** for each model, on its own fitting rows: the score that maximises
+  minority-class F1 over the distinct scores of those rows; the highest score if several tie.
+  A row is flagged if its score is at least the threshold.
+
+## Measures
+
+Every measure is reported for both models. The headline model's figures are the main ones.
+
+### Classification at the threshold
+
+Minority-class (laundering) F1 over test transactions, `2TP / (2TP + FP + FN)` and 0 when
+that is 0, with precision and recall.
+
+### Alert budget
+
+- 100 alerts per day: the 100 highest-scoring transactions of the date, whether or not they
+  reach the threshold. 100 is an assumption, not an industry standard.
+- Periods: 9 September, 10 September, and all later test dates pooled. The pool has one budget
+  of 100 and is reported separately.
+- Equal scores at the 100th place are ordered by `tx_index`, ascending. A period with fewer
+  than 100 transactions has all of them as alerts.
+- Reported: precision and recall among the alerts, and the number of laundering transactions
+  caught. Recall's denominator is all laundering transactions in the period.
+
+### Mule account ranking (secondary)
+
+- Each account is ranked by its highest transaction score as sender in the test period.
+- A true mule is an account that sent or received at least one laundering transaction in the
+  test period.
+- Equal scores at the 100th place are ordered by account key, ascending.
+- Reported: precision among the top 100 accounts.
+
+### Time to detection
+
+The definitions in [evaluation_plan.md](evaluation_plan.md) ("Time to detection") apply
+unchanged, to each model separately. In short:
+
+- the clock starts at the attempt's first transaction in the pattern file;
+- detection is the attempt's earliest test transaction scored at or above the threshold, in
+  minutes from the start of the clock;
+- the never-flagged rate is over all attempts with at least one test transaction; the median
+  is over flagged attempts only; both are stated with and without crossing attempts;
+- **primary:** features may use other transactions from the same minute;
+- **strict-minute (sensitivity check, not a bound):** features use only strictly earlier
+  minutes; each model is refitted on those features of its own training rows, with its
+  threshold chosen again by the same rule.
+
+### Recall by laundering pattern
+
+Recall at each model's threshold for each of bipartite, cycle, fan-in, fan-out,
+gather-scatter, random, scatter-gather and stack, plus a "no pattern" row for laundering
+transactions in no listed pattern. Each figure is given with the number of transactions
+behind it.
+
+## Comparison with the paper
+
+HI-Small, NeurIPS 2023 proceedings, Table 2, minority-class F1 in percent
+(see [baselines.md](baselines.md)):
+
+| Published model | F1 (%) |
+|---|---|
+| GFP + LightGBM | 62.86 ± 0.25 |
+| GFP + XGBoost | 63.23 ± 0.17 |
+
+Known differences:
+
+- **Split code:** MuleNet reimplements the rule in the authors' GNN code. It has not been
+  confirmed that the GFP results used the same split code or history.
+- **History:** MuleNet's is stricter: no transaction later than the one scored. The reference
+  GNN graphs hold every edge up to the end of the split's period.
+- **Features, model settings and threshold rule:** MuleNet's own.
+- **1 September:** not used for training.
+- **Headline training period:** it also trains on the validation days (7–8 September). The
+  second model is trained on the paper's training period apart from 1 September.
+
+MuleNet claims no new method and no result better than the published ones.
+
+## The test run
+
+1. **Pattern read:** it changes to keep rows at or after t2, only behind
+   `MULENET_OPEN_TEST=1`. The numbers of test-period pattern rows and attempts it keeps are
+   recorded.
+
+   Test-period pattern rows and attempts kept: to be filled by the test run.
+2. The test period is scored in **one run**.
+3. All results are reported, whatever they show.
+4. No model or measure changes after the test period is opened.
+5. A bug found after opening is reported with its fix, and with the results both before and
+   after the fix.
