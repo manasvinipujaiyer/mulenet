@@ -51,6 +51,27 @@ detection) and an account-level mule ranking. The paper reports no per-pattern
 results, so those have no published comparison. Exact definitions are fixed
 before the test period is opened.
 
+## Investigator measures
+
+Fixed in Week 12, before the test period is opened.
+
+- **Alert budget:** 100 alerts per day, the 100 highest-scoring transactions of that date.
+  100 is an assumption, not an industry standard.
+- **Reported:** precision and recall among those 100, and the number of laundering
+  transactions caught.
+- **Days:** daily measures cover 9 and 10 September only. The later test dates (about 1,108
+  transactions in all) are pooled and reported separately.
+
+## Mule account ranking
+
+A secondary measure, fixed in Week 12.
+
+- **Ranking:** each account by its highest transaction score as sender in the evaluated
+  period.
+- **True mule:** an account that sent or received at least one laundering transaction in
+  that period.
+- **Reported:** precision among the top 100 accounts.
+
 ## Time to detection
 
 Fixed in Week 11, before the test period is opened. These definitions will be used
