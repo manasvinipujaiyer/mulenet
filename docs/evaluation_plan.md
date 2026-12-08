@@ -29,7 +29,7 @@ Counts are from [`split_v1.json`](../splits/split_v1.json).
 
 - Every modelling decision is made on train and validation only.
 - The test period is scored **once**, after a pre-registration written in
-  Week 12.
+  Week 13.
 - Loaders refuse the test split unless `MULENET_OPEN_TEST=1`.
 - So far, the only thing reported from test labels is the one-time count of
   laundering transactions recorded in the split file. Code also processes them in
@@ -45,22 +45,39 @@ Counts are from [`split_v1.json`](../splits/split_v1.json).
 
 ## Further results
 
-Planned alongside F1: results by laundering pattern, investigator measures
-(alerts per day at a fixed budget, precision among the top alerts, time to
-detection) and an account-level mule ranking. The paper reports no per-pattern
-results, so those have no published comparison. Exact definitions are fixed
-before the test period is opened.
+Alongside F1: results by laundering pattern, investigator measures, an account-level mule
+ranking and time to detection. The paper reports no per-pattern results, so those have no
+published comparison. The definitions are below.
+
+## Models scored
+
+Two models, described in [model.md](model.md) ("Candidate models for the test period"):
+the headline model, fitted on 2–8 September, and a second, fitted on 2–6 September. Both
+are scored in the single test run and both are reported whatever they show. The second
+follows the paper's protocol except that 1 September is not used for training.
+
+F1, results by pattern, the investigator measures, the mule ranking and time to detection
+are reported for each model. The headline model's figures are the main ones.
+
+## Results by laundering pattern
+
+Recall at each model's threshold for each of the 8 pattern types (bipartite, cycle, fan-in,
+fan-out, gather-scatter, random, scatter-gather, stack), plus a "no pattern" row for
+laundering transactions in no listed pattern. Each figure is given with the number of
+transactions behind it.
 
 ## Investigator measures
 
 Fixed in Week 12, before the test period is opened.
 
-- **Alert budget:** 100 alerts per day, the 100 highest-scoring transactions of that date.
-  100 is an assumption, not an industry standard.
+- **Alert budget:** 100 alerts per day, the 100 highest-scoring transactions of that date,
+  whether or not they reach the F1 threshold. Equal scores at the 100th place are ordered by
+  `tx_index`, ascending. 100 is an assumption, not an industry standard.
 - **Reported:** precision and recall among those 100, and the number of laundering
   transactions caught.
 - **Days:** daily measures cover 9 and 10 September only. The later test dates (about 1,108
-  transactions in all) are pooled and reported separately.
+  transactions in all) are pooled, with one budget of 100 for the whole
+  pool, and reported separately from 9 and 10 September.
 
 ## Mule account ranking
 
@@ -70,12 +87,16 @@ A secondary measure, fixed in Week 12.
   period.
 - **True mule:** an account that sent or received at least one laundering transaction in
   that period.
+- **Ties:** equal scores at the 100th place are ordered by account key, ascending.
 - **Reported:** precision among the top 100 accounts.
 
 ## Time to detection
 
+Reported for both models; the headline model's figure is the main one. The definitions
+below apply to each model separately.
+
 Fixed in Week 11, before the test period is opened. These definitions will be used
-unchanged in the Week 12 pre-registration.
+unchanged in the Week 13 pre-registration.
 
 - **Model and threshold:** the frozen model named in the pre-registration, scored
   on the rows of the evaluated period. Its threshold is chosen by the same rule as

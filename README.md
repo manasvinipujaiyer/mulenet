@@ -6,7 +6,8 @@ way an investigator would use them.
 
 **Status:** the data can be loaded, explored, split and matched to laundering
 patterns, and network features can be built for train and validation. A first
-LightGBM model has been compared across feature groups on the validation days
+LightGBM model has been compared across feature groups on the validation days,
+and the two models to be scored on the test period are named
 ([docs/model.md](docs/model.md)). The test period has not been scored, and there
 are no results to compare with the paper yet.
 

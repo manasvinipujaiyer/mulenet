@@ -174,6 +174,33 @@ The gain from leaving 1 September out is +0.0206 (95% interval 0.0053 to 0.0356)
 rule **the exclusion is kept**. The decision used validation labels, so 0.1563 is not an
 independent estimate. Train F1 is over different rows in the two runs.
 
+## Candidate models for the test period
+
+Named in Week 12, before the test period is opened. Neither has been fitted. Both use the
+seven kept features, the settings above and the same threshold rule, each threshold chosen
+on that model's own fitting rows.
+
+| Model | Training rows |
+|---|---|
+| **Headline** | 2–8 September (train and validation without 1 September) |
+| Second | 2–6 September (train without 1 September) |
+
+Both are named before the test period is opened, the test period is opened once and both
+are scored in that run, and both results are reported whatever they show. The headline is
+the model fitted on train plus validation.
+
+**Why this headline:** no train row has a complete 7-day window, while every test row does.
+The gap between the two scores includes what that truncation costs but cannot isolate it,
+because the headline model also has two more, later days and more laundering examples.
+
+**1 September:** left out of the training rows of both models, by the keep rule above, and
+still used as history for later rows' features. It looks like a start-up effect: 45.5% of
+its rows are self-transfers, against about 2.1% on other train days. The second model is
+for comparison with the published figures: it follows the paper's protocol except for this
+exclusion.
+
+**Not built in v1:** short-cycle and 2-hop features.
+
 ## Memory
 
 `model.py` and `diagnostics.py` load every row before `t2` (selected columns only)
