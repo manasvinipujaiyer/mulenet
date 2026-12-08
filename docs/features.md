@@ -3,7 +3,7 @@
 Per-transaction network features, computed by
 [`src/mulenet/features.py`](../src/mulenet/features.py) for the train and
 validation rows (`timestamp < t2`). Test-period rows are not featured until
-Week 12.
+the test period is opened.
 
 ## Notation
 
@@ -129,6 +129,11 @@ peak is 1,337.1 MB ([week10_features.json](../reports/week10_features.json)).
     currency in the last 24 hours. It is small for senders with 20 or more
     earlier transactions (87.2% of validation rows): 35.8% against 38.0%. The
     cause is not known and is left as an open question. No feature was changed.
+  - Week 12 split those missing values by reason
+    ([week12_questions.json](../reports/week12_questions.json)). In validation, 92,565
+    of 92,898 have no inflow of any currency in the last 24 hours, and 333 have one
+    only in another currency. In train the counts are 377,808 and 11,002 of 388,810.
+    So currency is not what drives the gap.
 - **Busy senders:** `fan_out` is very skewed. The median of `fan_out_7d` is 2,
   while its 99th percentile equals its maximum, 14,230
   ([week10_features.json](../reports/week10_features.json)). Large values may

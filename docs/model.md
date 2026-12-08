@@ -137,6 +137,43 @@ to 0.0197, which includes zero. 8.9% of train rows and 9.3% of validation rows h
 least one kept feature that differs between the two versions; `fan_out_1d` changes most.
 The primary fit reproduces the Week 11 "without round" validation F1 exactly.
 
+### Open questions
+
+From [week12_questions.json](../reports/week12_questions.json). Informational: nothing is
+decided from these.
+
+**Extreme busy senders.** The 100 train senders with the highest `fan_out_7d` (each one's
+maximum, 19 or more; ties by account key) have 278,981 train rows with 401 laundering
+transactions, and 102,583 validation rows with 133. With their rows removed from train and
+validation, validation F1 is 0.1418 against 0.1357, a difference of +0.0061 (95% interval
+−0.0120 to 0.0232). Removing rows changes the base rate, so this is not evidence about busy
+accounts.
+
+**7-day features by day.** Each model has its own train threshold.
+
+| Validation date | 7-day window | F1 with | F1 without | Difference (95% interval) |
+|---|---|---|---|---|
+| 7 September | incomplete | 0.135 | 0.066 | +0.069 (0.036 to 0.102) |
+| 8 September | complete | 0.136 | 0.072 | +0.065 (0.036 to 0.095) |
+
+The gain is similar on both dates. This compares scored rows only: both models were fitted on
+train, where no window is complete.
+
+### Candidate change: 1 September as training rows
+
+From [week12_candidates.json](../reports/week12_candidates.json). 1 September holds
+1,114,921 train rows with 322 laundering transactions. Later rows use its transactions as
+history either way.
+
+| Training rows | Train F1 | Validation F1 | Validation precision | Validation recall | Validation TP / flagged | Threshold |
+|---|---|---|---|---|---|---|
+| 1–6 September | 0.275 | 0.1357 | 0.162 | 0.117 | 121 / 747 | 0.084 |
+| 2–6 September | 0.305 | 0.1563 | 0.213 | 0.124 | 128 / 602 | 0.098 |
+
+The gain from leaving 1 September out is +0.0206 (95% interval 0.0053 to 0.0356). By the keep
+rule **the exclusion is kept**. The decision used validation labels, so 0.1563 is not an
+independent estimate. Train F1 is over different rows in the two runs.
+
 ## Memory
 
 `model.py` and `diagnostics.py` load every row before `t2` (selected columns only)
