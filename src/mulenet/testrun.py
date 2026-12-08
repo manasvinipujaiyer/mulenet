@@ -1,0 +1,350 @@
+"""Fit, freeze and score the pre-registered models.
+
+The rules are in ``docs/preregistration.md``. Two modes:
+
+- ``--dry-run`` scores validation with the second model, to show the code runs end to end.
+- Without it, the test run. It needs ``MULENET_OPEN_TEST=1`` and a clean working tree.
+
+Run from the repository root: ``uv run python -m mulenet.testrun --dry-run``
+"""
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+import traceback
+import warnings
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import lightgbm as lgb
+import numpy as np
+import polars as pl
+
+from mulenet import measures
+from mulenet.data import PARQUET_PATH, SPLIT_PATH, load_split, read_boundaries, scan_history
+from mulenet.features import FEATURE_COLUMNS, INPUT_COLUMNS, compute_features
+from mulenet.guards import check_split, refuse_li
+from mulenet.model import (
+    BOOTSTRAP_RESAMPLES,
+    BOOTSTRAP_SEED,
+    INTERVAL,
+    KEPT_FEATURES,
+    LABEL_COLUMN,
+    NUM_ROUNDS,
+    PARAMS,
+    best_threshold,
+    bootstrap_f1,
+    features_matrix,
+    labels_array,
+    metrics,
+)
+from mulenet.patterns import CURRENCY_COLUMNS, MATCH_COLUMNS, candidate_matches, parse_patterns
+from mulenet.runtime import peak_memory_mb, sha256_file
+
+SEEDS = (0, 1, 2, 3, 4)
+MEMORY_LIMIT_MB = 4096
+MEMORY_REPORT_MB = 3072
+PATTERNS_PATH = "data/raw/HI-Small_Patterns.txt"
+RESULTS_PATH = "reports/test_results.json"
+CORRECTED_PATH = "reports/test_results_corrected.json"
+DRY_RUN_PATH = "reports/week13_dryrun.json"
+MODELS_DIR = "models"
+PREREGISTRATION = "docs/preregistration.md"
+PLACEHOLDER = "to be filled with the merge commit of step 2"
+SPLIT_ORDER = ("train", "validation", "test")
+
+
+class Refused(RuntimeError):
+    """A precondition of the test run is not met. Raised before any data is read."""
+
+
+def git(*args: str) -> str:
+    done = subprocess.run(["git", *args], check=True, capture_output=True, text=True)
+    return done.stdout.strip()
+
+
+def write_once(path: str | Path, data: dict) -> None:
+    """Write the whole file in one step, and never over an existing one."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    partial = path.with_name(path.name + ".tmp")
+    try:
+        partial.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        # A hard link fails if the target exists, unlike a rename.
+        os.link(partial, path)
+    finally:
+        partial.unlink(missing_ok=True)
+
+
+def load_rows(split: str, parquet_path, split_path) -> pl.DataFrame:
+    """Every transaction up to the end of ``split``, with features, in ``tx_index`` order."""
+    names = SPLIT_ORDER[: SPLIT_ORDER.index(split) + 1]
+    return pl.concat(
+        [
+            load_split(name, parquet_path, split_path).select(
+                "tx_index", "timestamp", "from_account_key", "to_account_key", LABEL_COLUMN
+            )
+            for name in names
+        ]
+    ).collect().sort("tx_index")
+
+
+def with_features(rows: pl.DataFrame, history: pl.DataFrame, strict_minute: bool) -> pl.DataFrame:
+    features = compute_features(history, strict_minute)
+    table = rows.join(features, on="tx_index", how="inner", validate="1:1").sort("tx_index")
+    if table.height != rows.height:
+        raise ValueError("The features do not cover the rows.")
+    return table.drop([c for c in FEATURE_COLUMNS if c not in KEPT_FEATURES])
+
+
+def fit(table: pl.DataFrame, seed: int) -> tuple[lgb.Booster, float]:
+    """A model and its threshold, both from the given fitting rows only."""
+    x, y = features_matrix(table, KEPT_FEATURES), labels_array(table)
+    booster = lgb.train(
+        {**PARAMS, "seed": seed},
+        lgb.Dataset(x, label=y, feature_name=list(KEPT_FEATURES)),
+        num_boost_round=NUM_ROUNDS,
+    )
+    return booster, best_threshold(booster.predict(x), y)
+
+
+def freeze(booster: lgb.Booster, path: Path) -> dict:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    booster.save_model(path)
+    return {"file": path.name, "sha256": sha256_file(path)}
+
+
+def training_windows(split_path) -> dict[str, tuple[datetime, datetime]]:
+    """1 September is history only, for both models."""
+    split = json.loads(Path(split_path).read_text(encoding="utf-8"))
+    t1, t2 = read_boundaries(split_path)
+    first = datetime.fromisoformat(split["anchor"]) + timedelta(days=1)
+    return {"headline": (first, t2), "second": (first, t1)}
+
+
+def match_patterns(patterns_path, split: str, parquet_path, split_path, t2) -> tuple:
+    """Parsed pattern rows, exact matches and the number of candidates of each row."""
+    pattern = parse_patterns(patterns_path, t2, include_test=split == "test")
+    names = SPLIT_ORDER[: SPLIT_ORDER.index(split) + 1]
+    transactions = (
+        pl.concat([load_split(name, parquet_path, split_path) for name in names])
+        .select("tx_index", *MATCH_COLUMNS, LABEL_COLUMN)
+        .with_columns(pl.col(*CURRENCY_COLUMNS).cast(pl.String))
+    )
+    found = candidate_matches(pattern, transactions)
+    counts = found.group_by("row_id").len()
+    exact = found.join(counts.filter(pl.col("len") == 1), on="row_id", how="semi")
+    return pattern, exact.select("row_id", "tx_index"), counts
+
+
+def pattern_counts(pattern: pl.DataFrame, counts: pl.DataFrame, start: datetime) -> dict:
+    """Rows and attempts of the evaluated period, and the rows left out of membership."""
+    rows = pattern.filter(pl.col("timestamp") >= start)
+    return {
+        "rows_kept": rows.height,
+        "attempts_kept": rows["attempt_id"].n_unique(),
+        "rows_matching_no_transaction": rows.join(counts, on="row_id", how="anti").height,
+        "rows_matching_more_than_one": rows.join(
+            counts.filter(pl.col("len") > 1), on="row_id", how="semi"
+        ).height,
+    }
+
+
+def evaluate(
+    split: str,
+    model_names: tuple[str, ...],
+    parquet_path: str | Path = PARQUET_PATH,
+    split_path: str | Path = SPLIT_PATH,
+    patterns_path: str | Path = PATTERNS_PATH,
+    models_dir: str | Path = MODELS_DIR,
+    resamples: int = BOOTSTRAP_RESAMPLES,
+) -> dict:
+    """Every pre-registered measure, with ``split`` as the evaluated period. Prints nothing."""
+    check_split(split)
+    if split == "train":
+        raise ValueError("The evaluated period is validation or test.")
+    t1, t2 = read_boundaries(split_path)
+    start, end = (t1, t2) if split == "validation" else (t2, None)
+    windows = training_windows(split_path)
+    if any(windows[name][1] > start for name in model_names):
+        raise ValueError("A model's training rows overlap the evaluated period.")
+
+    history = scan_history(split, parquet_path, split_path).select(INPUT_COLUMNS).collect()
+    rows = load_rows(split, parquet_path, split_path)
+    primary = with_features(rows, history, strict_minute=False)
+    strict = with_features(rows, history, strict_minute=True)
+    del history, rows
+    pattern, matches, candidates = match_patterns(
+        patterns_path, split, parquet_path, split_path, t2
+    )
+
+    inside = pl.col("timestamp") >= start
+    if end is not None:
+        inside &= pl.col("timestamp") < end
+    period, period_strict = primary.filter(inside), strict.filter(inside)
+    labels = labels_array(period)
+    x = features_matrix(period, KEPT_FEATURES)
+    x_strict = features_matrix(period_strict, KEPT_FEATURES)
+    membership = matches.join(
+        pattern.select("row_id", "pattern_type"), on="row_id", how="inner"
+    )
+
+    results, flags = {}, {}
+    for name in model_names:
+        low, high = windows[name]
+        fitting_rows = (pl.col("timestamp") >= low) & (pl.col("timestamp") < high)
+        fitting = primary.filter(fitting_rows)
+        seed_f1, hashes = [], {}
+        for seed in SEEDS:
+            booster, threshold = fit(fitting, seed)
+            scores = booster.predict(x)
+            flagged = scores >= threshold
+            seed_f1.append(metrics(labels, flagged)["f1"])
+            if seed == 0:
+                hashes["primary"] = freeze(booster, Path(models_dir) / f"{split}_{name}.txt")
+                main_threshold, main_scores, flags[name] = threshold, scores, flagged
+
+        booster, strict_threshold = fit(strict.filter(fitting_rows), 0)
+        hashes["strict_minute"] = freeze(
+            booster, Path(models_dir) / f"{split}_{name}_strict.txt"
+        )
+        strict_flagged = booster.predict(x_strict) >= strict_threshold
+
+        scored = period.select(
+            "tx_index", "timestamp", "from_account_key", "to_account_key"
+        ).with_columns(
+            pl.Series("label", labels),
+            pl.Series("score", main_scores),
+            pl.Series("flagged", flags[name]),
+        )
+        detection = {
+            version: measures.time_to_detection(
+                pattern, matches, scored.select("tx_index").filter(pl.Series(mask)), start, end
+            )
+            for version, mask in (("primary", flags[name]), ("strict_minute", strict_flagged))
+        }
+        results[name] = {
+            "training_rows": {
+                "from": low.isoformat(),
+                "before": high.isoformat(),
+                "rows": fitting.height,
+            },
+            "threshold": main_threshold,
+            "strict_minute_threshold": strict_threshold,
+            "model_files": hashes,
+            "classification": metrics(labels, flags[name]),
+            "seed_f1": measures.seed_spread(seed_f1),
+            "alerts": measures.alert_budget(scored, measures.alert_periods(start, end)),
+            "mule_ranking": measures.mule_ranking(scored),
+            "time_to_detection": detection,
+            "pattern_recall": measures.pattern_recall(scored, membership),
+        }
+
+    everyone = np.ones(len(labels), dtype=bool)
+    draws = bootstrap_f1(
+        labels, {name: (flags[name], everyone) for name in model_names}, resamples
+    )
+    for name in model_names:
+        low, high = np.percentile(draws[name], INTERVAL)
+        results[name]["bootstrap_f1_ci95"] = [float(low), float(high)]
+
+    return {
+        "evaluated_period": split,
+        "transactions": period.height,
+        "laundering": int(labels.sum()),
+        "features": KEPT_FEATURES,
+        "model": {"rounds": NUM_ROUNDS, **{k: v for k, v in PARAMS.items() if k != "verbose"}},
+        "bootstrap": {"resamples": resamples, "seed": BOOTSTRAP_SEED},
+        "patterns": pattern_counts(pattern, candidates, start),
+        "models": results,
+    }
+
+
+def memory_report() -> dict:
+    peak = peak_memory_mb()
+    return {
+        "peak_memory_mb": peak,
+        "above_report_threshold": peak > MEMORY_REPORT_MB,
+        "above_limit": peak > MEMORY_LIMIT_MB,
+    }
+
+
+def check_preconditions(output: Path, corrects: str | None, changes: str | None) -> str:
+    """Refuse the test run unless everything is in order. Returns the commit hash."""
+    check_split("test")
+    if git("status", "--porcelain"):
+        raise Refused("The working tree is not clean.")
+    if PLACEHOLDER in Path(PREREGISTRATION).read_text(encoding="utf-8"):
+        raise Refused("The pre-registration does not yet name the code commit.")
+    if bool(corrects) != bool(changes):
+        raise Refused("A corrected run needs both --corrects and --changes.")
+    if corrects and not Path(RESULTS_PATH).exists():
+        raise Refused("There is no original result to correct.")
+    if output.exists():
+        raise Refused(f"{output} already exists and is never overwritten.")
+    sources = json.loads(Path("data_sources.json").read_text(encoding="utf-8"))["files"]
+    expected = {f["name"]: f["sha256"] for f in sources}
+    patterns = refuse_li(PATTERNS_PATH)
+    if sha256_file(patterns) != expected[patterns.name]:
+        raise Refused("The pattern file does not match data_sources.json.")
+    return git("rev-parse", "HEAD")
+
+
+def run(output: Path, header: dict, split: str, model_names: tuple[str, ...]) -> None:
+    start = time.perf_counter()
+    result = evaluate(split, model_names)
+    report = {
+        **header,
+        **result,
+        "run": {"total_seconds": round(time.perf_counter() - start, 2), **memory_report()},
+    }
+    write_once(output, report)
+
+
+def quietly(action) -> None:
+    """Run ``action`` and, if it fails, show where without any message or value.
+
+    An exception's message could hold a test-period count, so only its type and the
+    code locations are printed.
+    """
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            action()
+    except BaseException as error:
+        print(f"FAILED: {type(error).__name__}", file=sys.stderr)
+        for frame in traceback.extract_tb(error.__traceback__):
+            print(f"  {frame.filename}:{frame.lineno} in {frame.name}", file=sys.stderr)
+        raise SystemExit(1) from None
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--dry-run", action="store_true", help="score validation only")
+    parser.add_argument("--corrects", help="the bug a corrected run fixes")
+    parser.add_argument("--changes", help="what the fix changed")
+    args = parser.parse_args(argv)
+
+    if args.dry_run:
+        output = Path(DRY_RUN_PATH)
+        Path(output).unlink(missing_ok=True)
+        header = {"purpose": "Dry run on validation. No decision is taken from it."}
+        run(output, header, "validation", ("second",))
+        print(f"Written: {output}")
+        return
+
+    output = Path(CORRECTED_PATH if args.corrects else RESULTS_PATH)
+    commit = check_preconditions(output, args.corrects, args.changes)
+    header = {"commit": commit}
+    if args.corrects:
+        header["label"] = f"run after the test period was opened, to fix {args.corrects}"
+        header["changes"] = args.changes
+    quietly(lambda: run(output, header, "test", ("headline", "second")))
+    print(f"Written: {output}")
+
+
+if __name__ == "__main__":
+    main()

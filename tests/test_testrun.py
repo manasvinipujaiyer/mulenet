@@ -1,0 +1,130 @@
+"""The test-run code on made-up data. MULENET_OPEN_TEST is never set."""
+
+import json
+
+import numpy as np
+import pytest
+from test_patterns import attempt, make_files, write_lines
+
+from mulenet import data, patterns, testrun
+from mulenet.guards import TestSplitLockedError
+
+
+def made_up(day: int, index: int, sender: int, receiver: int, label: int) -> str:
+    return (
+        f"2022/09/0{day} {index // 60:02d}:{index % 60:02d},010,S{sender},010,S{receiver},"
+        f"{index + 1}.00,US Dollar,{index + 1}.00,US Dollar,ACH,{label}"
+    )
+
+
+@pytest.fixture
+def files(tmp_path, monkeypatch):
+    monkeypatch.delenv("MULENET_OPEN_TEST", raising=False)
+    rng = np.random.default_rng(0)
+    transactions = []
+    # Six days, so the 60/20/20 rule leaves several training days.
+    for day in range(1, 7):
+        for index in range(200):
+            sender, receiver = (int(v) for v in rng.integers(0, 15, 2))
+            label = int(index % 17 == 0)
+            transactions.append(made_up(day, index, sender, receiver, label))
+    laundering = [line for line in transactions if line.endswith(",1")]
+    lines = [
+        *attempt("CYCLE", [laundering[-30], laundering[-1]]),
+        *attempt("STACK", [laundering[15], laundering[30]]),
+    ]
+    _, parquet, split = make_files(tmp_path, transactions, lines)
+    return write_lines(tmp_path / "HI-Small_Patterns.txt", lines), parquet, split, tmp_path
+
+
+def evaluate(files, split, names):
+    pattern_path, parquet, split_path, folder = files
+    return testrun.evaluate(
+        split, names, parquet, split_path, pattern_path, folder / "models", resamples=20
+    )
+
+
+def test_test_period_is_refused_while_locked(files):
+    with pytest.raises(TestSplitLockedError):
+        evaluate(files, "test", ("headline",))
+    _, t2 = data.read_boundaries(files[2])
+    with pytest.raises(TestSplitLockedError):
+        patterns.parse_patterns(files[0], t2, include_test=True)
+
+
+def test_pattern_read_keeps_later_rows_only_when_open(files, monkeypatch):
+    _, t2 = data.read_boundaries(files[2])
+    closed = patterns.parse_patterns(files[0], t2)
+    assert closed["timestamp"].max() < t2
+    # The guard is replaced, so the variable itself is never set.
+    monkeypatch.setattr(patterns, "check_split", lambda split: split)
+    opened = patterns.parse_patterns(files[0], t2, include_test=True)
+    assert opened.height == 4 > closed.height
+    assert not opened["attempt_cut_off"].any()
+
+
+def test_dry_run_covers_every_measure(files):
+    result = evaluate(files, "validation", ("second",))
+    model = result["models"]["second"]
+    assert set(model) >= {
+        "classification",
+        "seed_f1",
+        "bootstrap_f1_ci95",
+        "alerts",
+        "mule_ranking",
+        "time_to_detection",
+        "pattern_recall",
+        "model_files",
+    }
+    assert len(model["seed_f1"]["values"]) == 5
+    assert model["classification"]["f1"] == model["seed_f1"]["values"][0]
+    assert set(model["time_to_detection"]) == {"primary", "strict_minute"}
+    assert model["training_rows"]["from"].startswith("2022-09-02")
+
+
+def test_headline_cannot_be_scored_on_its_own_training_rows(files):
+    with pytest.raises(ValueError, match="overlap"):
+        evaluate(files, "validation", ("headline",))
+
+
+def test_the_full_path_runs_on_made_up_data(files, monkeypatch, capsys):
+    for module in (testrun, data, patterns):
+        monkeypatch.setattr(module, "check_split", lambda split: split)
+    result = evaluate(files, "test", ("headline", "second"))
+    assert set(result["models"]) == {"headline", "second"}
+    assert result["patterns"]["rows_matching_no_transaction"] == 0
+    assert capsys.readouterr().out == ""
+
+
+def test_write_once_never_overwrites(tmp_path):
+    path = tmp_path / "result.json"
+    testrun.write_once(path, {"a": 1})
+    with pytest.raises(FileExistsError):
+        testrun.write_once(path, {"a": 2})
+    assert json.loads(path.read_text()) == {"a": 1}
+    assert list(tmp_path.iterdir()) == [path]
+
+
+def test_a_failure_prints_no_message_and_writes_nothing(tmp_path, monkeypatch, capsys):
+    def explode(*args, **kwargs):
+        raise ValueError("secret count 1611")
+
+    monkeypatch.setattr(testrun, "evaluate", explode)
+    output = tmp_path / "result.json"
+    with pytest.raises(SystemExit):
+        testrun.quietly(lambda: testrun.run(output, {}, "test", ("headline",)))
+    captured = capsys.readouterr()
+    assert "ValueError" in captured.err
+    assert "1611" not in captured.err + captured.out
+    assert not list(tmp_path.iterdir())
+
+
+def test_preconditions(tmp_path, monkeypatch):
+    monkeypatch.delenv("MULENET_OPEN_TEST", raising=False)
+    output = tmp_path / "result.json"
+    with pytest.raises(TestSplitLockedError):
+        testrun.check_preconditions(output, None, None)
+    monkeypatch.setattr(testrun, "check_split", lambda split: split)
+    monkeypatch.setattr(testrun, "git", lambda *args: " M file.py")
+    with pytest.raises(testrun.Refused, match="not clean"):
+        testrun.check_preconditions(output, None, None)

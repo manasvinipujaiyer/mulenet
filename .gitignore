@@ -2,6 +2,7 @@
 # rule to the repository root.
 /data/
 /mlruns/
+/models/
 /.review/
 /.venv/
 
