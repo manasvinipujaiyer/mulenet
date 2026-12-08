@@ -64,9 +64,9 @@ Both are reported, for each model.
   are not independent.
 - **Seed variation:** each model is fitted with seeds 0 to 4, everything else fixed, with each
   fit's threshold chosen by the same rule on its own fitting rows. The mean ± standard deviation
-  (sample, n − 1) of test F1 is reported. This is meant to be comparable in kind to
-  the paper's ±, though how the paper produced its ± has not been checked. These settings use
-  no row or feature sampling, so the spread may be small and understate other variation.
+  (sample, n − 1) of test F1 is reported. This is close in kind to the paper's ±
+  but not the same: the paper appears to use 4 seeds and does not say which spread measure it
+  reports (see [baselines.md](baselines.md)). These settings use no row or feature sampling, so the spread may be small and understate other variation.
 
 The seed-0 fit is the pre-registered model for every other measure.
 

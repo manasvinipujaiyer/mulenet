@@ -44,10 +44,15 @@ v1 has no GFP + LightGBM or GFP + XGBoost rows.
 
 ## How these numbers were read
 
-An AI tool read the proceedings and v1 figures from the PDFs; nobody has
-checked them by hand. The proceedings figures were cross-checked against arXiv
-v3, which was read separately through a web-fetch tool. arXiv v2 was not
-checked.
+Table 2's HI-Small figures were read from the proceedings PDF twice by an AI tool
+(30 November and 8 December 2026) and cross-checked against arXiv v3; nobody has
+checked them by hand. The paper does not define the ±. Appendix C mentions
+training four models with different random seeds for the gradient-boosting
+results, so the ± likely reflects variation across seeds, but whether it is a
+standard deviation is not stated.
+
+The v1 figures were also read from the PDF by an AI tool and not checked by hand.
+arXiv v2 was not checked.
 
 ## No results by laundering pattern
 
