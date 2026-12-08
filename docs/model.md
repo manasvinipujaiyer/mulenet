@@ -1,7 +1,8 @@
 # Model and ablations
 
 [`src/mulenet/model.py`](../src/mulenet/model.py) fits LightGBM on the nine
-[features](features.md) and compares feature groups on the validation days. It
+[features](features.md) and compares feature groups on the validation days (the Week 11
+runs; the Week 12 checks below use the seven kept features and have their own reports). It
 reads train and validation rows only. Labels are used to fit on train and to
 score on validation. No test-period row is read.
 
@@ -113,6 +114,97 @@ laundering rows (201 of 1,036). With them removed the model reaches validation F
 −0.004). The base rate differs between the two, so this is not evidence about busy
 accounts, and nothing was decided from it.
 
+## Week 12: checks on the validation days
+
+Validation was used for the keep decisions above and is reused for several further
+comparisons in Week 12, so its F1 is optimistic: none of these numbers is a held-out
+estimate. All of them use the seven kept features, the settings and the threshold rule
+above, one fit per run, and train and validation rows only.
+
+### Strict-minute sensitivity check
+
+From [week12_strict_minute.json](../reports/week12_strict_minute.json). The kept model is
+fitted on strict-minute features (history strictly before the row's minute, see
+[features.md](features.md)) and compared with the same model on the primary features. It
+is a sensitivity check, not a guaranteed bound, and no decision is taken from it.
+
+| Features | Train F1 | Validation F1 | Validation precision | Validation recall | Validation TP / flagged | Threshold |
+|---|---|---|---|---|---|---|
+| Primary | 0.275 | 0.1357 | 0.162 | 0.117 | 121 / 747 | 0.084 |
+| Strict-minute | 0.272 | 0.1396 | 0.191 | 0.110 | 114 / 597 | 0.102 |
+
+The paired difference (strict minus primary) is +0.0039 with a 95% interval from −0.0118
+to 0.0197, which includes zero. 8.9% of train rows and 9.3% of validation rows have at
+least one kept feature that differs between the two versions; `fan_out_1d` changes most.
+The primary fit reproduces the Week 11 "without round" validation F1 exactly.
+
+### Open questions
+
+From [week12_questions.json](../reports/week12_questions.json). Informational: nothing is
+decided from these.
+
+**Extreme busy senders.** The 100 train senders with the highest `fan_out_7d` (each one's
+maximum, 19 or more; ties by account key) have 278,981 train rows with 401 laundering
+transactions, and 102,583 validation rows with 133. With their rows removed from train and
+validation, validation F1 is 0.1418 against 0.1357, a difference of +0.0061 (95% interval
+−0.0120 to 0.0232). Removing rows changes the base rate, so this is not evidence about busy
+accounts.
+
+**7-day features by day.** Each model has its own train threshold.
+
+| Validation date | 7-day window | F1 with | F1 without | Difference (95% interval) |
+|---|---|---|---|---|
+| 7 September | incomplete | 0.135 | 0.066 | +0.069 (0.036 to 0.102) |
+| 8 September | complete | 0.136 | 0.072 | +0.065 (0.036 to 0.095) |
+
+The gain is similar on both dates. This compares scored rows only: both models were fitted on
+train, where no window is complete.
+
+### Candidate change: 1 September as training rows
+
+From [week12_candidates.json](../reports/week12_candidates.json). 1 September holds
+1,114,921 train rows with 322 laundering transactions. Later rows use its transactions as
+history either way.
+
+| Training rows | Train F1 | Validation F1 | Validation precision | Validation recall | Validation TP / flagged | Threshold |
+|---|---|---|---|---|---|---|
+| 1–6 September | 0.275 | 0.1357 | 0.162 | 0.117 | 121 / 747 | 0.084 |
+| 2–6 September | 0.305 | 0.1563 | 0.213 | 0.124 | 128 / 602 | 0.098 |
+
+The gain from leaving 1 September out is +0.0206 (95% interval 0.0053 to 0.0356). By the keep
+rule **the exclusion is kept**. The decision used validation labels, so 0.1563 is not an
+independent estimate. Train F1 is over different rows in the two runs.
+
+## Candidate models for the test period
+
+Named before the test period is opened, to be recorded in the pre-registration. Neither has
+been fitted for the test run (the second model's rows were fitted once on validation checks,
+in the day-0 comparison above). Both use the
+seven kept features, the settings above and the same threshold rule, each threshold chosen
+on that model's own fitting rows.
+
+| Model | Training rows |
+|---|---|
+| **Headline** | 2–8 September (train and validation without 1 September) |
+| Second | 2–6 September (train without 1 September) |
+
+Both are named before the test period is opened, the test period is opened once and both
+are scored in that run, and both results are reported whatever they show. The headline is
+the model fitted on train plus validation.
+
+**Why this headline:** no train row has a complete 7-day window, while every test row does.
+The gap between the two scores includes what that truncation costs but cannot isolate it,
+because the headline model also has two more, later days and more laundering examples.
+
+**1 September:** left out of the training rows of both models, by the keep rule above, and
+still used as history for later rows' features. It looks like a start-up effect: 45.5% of
+its rows are self-transfers, against about 2.1% on other train days. The second model is
+for comparison with the published figures: it is trained on the paper's training period
+except for this exclusion. Its features, history rule and model are MuleNet's own
+([week12_questions.json](../reports/week12_questions.json) holds the daily shares).
+
+**Not built in v1:** short-cycle and 2-hop features.
+
 ## Memory
 
 `model.py` and `diagnostics.py` load every row before `t2` (selected columns only)
@@ -122,6 +214,12 @@ accepted deviation, to be revisited only if a later run peaks above 3 GB
 (the scripts themselves warn above 4 GB)
 ([week11_ablation.json](../reports/week11_ablation.json),
 [week11_diagnostics.json](../reports/week11_diagnostics.json)).
+
+The deviation also covers the Week 12 runs, which peaked at 1,444.5 MB (strict-minute),
+1,404.1 MB (open questions) and 892.7 MB (day-0 candidate)
+([week12_strict_minute.json](../reports/week12_strict_minute.json),
+[week12_questions.json](../reports/week12_questions.json),
+[week12_candidates.json](../reports/week12_candidates.json)).
 
 ## Limits
 

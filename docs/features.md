@@ -3,7 +3,7 @@
 Per-transaction network features, computed by
 [`src/mulenet/features.py`](../src/mulenet/features.py) for the train and
 validation rows (`timestamp < t2`). Test-period rows are not featured until
-Week 12.
+the test period is opened.
 
 ## Notation
 
@@ -70,6 +70,21 @@ differ in 72,170 of 5,078,345 transactions, about 1.4%
 ([week9_eda.json](../reports/week9_eda.json)). The flags compare numbers, so
 what counts as round means different values in different currencies.
 
+## Strict-minute mode
+
+`compute_features(..., strict_minute=True)` changes one rule: a row's history is every
+other non-self transaction **strictly before** its own time, so transactions in the same
+minute are never history. This opens the right end of every window, which becomes
+`[t - w, t)`, and it applies to the fan counts, the last inflow, the 24-hour inflow window
+and the payments counted in the outflow share. Left window ends, window lengths, the
+self-transfer rule and the round flags are unchanged.
+
+Timestamps in the train and validation rows are whole minutes, so "strictly before the minute" and "timestamp
+< t" are the same thing. The mode refuses any input with a timestamp that is not a whole
+minute. It exists for the sensitivity check described in
+[evaluation_plan.md](evaluation_plan.md) ("Strict-minute version"). The primary features,
+and the files in `data/features/`, still use the rule above.
+
 ## Output and memory
 
 `data/features/train.parquet` and `data/features/validation.parquet` hold
@@ -114,6 +129,11 @@ peak is 1,337.1 MB ([week10_features.json](../reports/week10_features.json)).
     currency in the last 24 hours. It is small for senders with 20 or more
     earlier transactions (87.2% of validation rows): 35.8% against 38.0%. The
     cause is not known and is left as an open question. No feature was changed.
+  - Week 12 split the missing values of the 5 to 19 bucket by reason
+    ([week12_questions.json](../reports/week12_questions.json)). In validation, 92,565
+    of 92,898 have no inflow of any currency in the last 24 hours, and 333 have one
+    only in another currency. In train the counts are 377,808 and 11,002 of 388,810.
+    So currency is not what drives the gap.
 - **Busy senders:** `fan_out` is very skewed. The median of `fan_out_7d` is 2,
   while its 99th percentile equals its maximum, 14,230
   ([week10_features.json](../reports/week10_features.json)). Large values may

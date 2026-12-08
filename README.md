@@ -6,9 +6,10 @@ way an investigator would use them.
 
 **Status:** the data can be loaded, explored, split and matched to laundering
 patterns, and network features can be built for train and validation. A first
-LightGBM model has been compared across feature groups on the validation days
-([docs/model.md](docs/model.md)). The test period has not been scored, and there
-are no results to compare with the paper yet.
+LightGBM model has been compared across feature groups on the validation days,
+and two models have been named, but not yet fitted, for a later test run
+([docs/model.md](docs/model.md)). The test period has not been scored: there are
+no test results, and nothing to compare with the paper yet.
 
 ## What MuleNet is
 
@@ -88,7 +89,9 @@ The tests use small made-up files, so they need no data.
    ([week10_features.json](reports/week10_features.json)). The Week 11 runs
    (`mulenet.model`, `mulenet.diagnostics`) peaked at 1,299.6 MB and 1,521.3 MB
    ([week11_ablation.json](reports/week11_ablation.json),
-   [week11_diagnostics.json](reports/week11_diagnostics.json)).
+   [week11_diagnostics.json](reports/week11_diagnostics.json)). The Week 12 runs
+   peaked at no more than 1,444.5 MB
+   ([week12_strict_minute.json](reports/week12_strict_minute.json)).
 
 The split is already committed in [splits/split_v1.json](splits/split_v1.json),
 so it does not need to be computed again.
@@ -116,6 +119,9 @@ the [evaluation plan](docs/evaluation_plan.md).
 | [reports/week10_features.json](reports/week10_features.json) | Features: rows, missing values, summaries, time and memory; no label statistics |
 | [reports/week11_ablation.json](reports/week11_ablation.json) | LightGBM runs on the validation days, feature-group ablations with bootstrap intervals, kept features |
 | [reports/week11_diagnostics.json](reports/week11_diagnostics.json) | Why train and validation differ in three feature quantities: by day and on matched history; no labels |
+| [reports/week12_strict_minute.json](reports/week12_strict_minute.json) | The kept model on strict-minute features against the primary ones |
+| [reports/week12_questions.json](reports/week12_questions.json) | Busy senders, 7-day effect by date, inflow-share gap and daily rows |
+| [reports/week12_candidates.json](reports/week12_candidates.json) | Leaving 1 September out of the training rows |
 | [splits/split_v1.json](splits/split_v1.json) | Split boundaries, counts and history rules |
 | [docs/features.md](docs/features.md) | Feature definitions, tie handling and limits |
 | [docs/model.md](docs/model.md) | The model, threshold rule, feature-group comparison and its limits |

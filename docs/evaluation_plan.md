@@ -28,8 +28,8 @@ Counts are from [`split_v1.json`](../splits/split_v1.json).
 ## The test period
 
 - Every modelling decision is made on train and validation only.
-- The test period is scored **once**, after a pre-registration written in
-  Week 12.
+- The test period is scored **once**. The rules for that run are written down in the
+  pre-registration, before the test period is opened.
 - Loaders refuse the test split unless `MULENET_OPEN_TEST=1`.
 - So far, the only thing reported from test labels is the one-time count of
   laundering transactions recorded in the split file. Code also processes them in
@@ -45,16 +45,61 @@ Counts are from [`split_v1.json`](../splits/split_v1.json).
 
 ## Further results
 
-Planned alongside F1: results by laundering pattern, investigator measures
-(alerts per day at a fixed budget, precision among the top alerts, time to
-detection) and an account-level mule ranking. The paper reports no per-pattern
-results, so those have no published comparison. Exact definitions are fixed
-before the test period is opened.
+Alongside F1: results by laundering pattern, investigator measures, an account-level mule
+ranking and time to detection. The paper reports no per-pattern results, so those have no
+published comparison. The definitions are below.
+
+## Models scored
+
+Two models, described in [model.md](model.md) ("Candidate models for the test period"):
+the headline model, fitted on 2–8 September, and a second, fitted on 2–6 September. Both
+are scored in the single test run and both are reported whatever they show. The second is
+trained on the paper's training period except that 1 September is not used.
+
+F1, results by pattern, the investigator measures, the mule ranking and time to detection
+are reported for each model. The headline model's figures are the main ones.
+
+## Results by laundering pattern
+
+Recall at each model's threshold for each of the 8 pattern types (bipartite, cycle, fan-in,
+fan-out, gather-scatter, random, scatter-gather, stack), plus a "no pattern" row for
+laundering transactions in no listed pattern. Each figure is given with the number of
+transactions behind it.
+
+## Investigator measures
+
+To be recorded in the pre-registration, before the test period is opened.
+
+- **Alert budget:** 100 alerts per day, the 100 highest-scoring transactions of that date
+  (for the pooled later dates, see "Days"), whether or not they reach the F1 threshold. Equal scores at the 100th place are ordered by
+  `tx_index`, ascending. 100 is an assumption, not an industry standard.
+- **Small periods:** if a period has fewer than 100 transactions, all of them are alerts.
+- **Reported:** precision and recall among the alerts, and the number of laundering
+  transactions caught. Recall's denominator is all laundering transactions in that period.
+  A period is 9 September, 10 September or the pooled later dates.
+- **Days:** daily measures cover 9 and 10 September only. The later test dates (about 1,108
+  transactions in all) are pooled and reported separately from 9 and 10
+  September. As an exception to the daily budget, the whole pool has one budget of 100.
+
+## Mule account ranking
+
+A secondary measure, to be recorded in the pre-registration, before the test period is
+opened.
+
+- **Ranking:** each account by its highest transaction score as sender in the evaluated
+  period.
+- **True mule:** an account that sent or received at least one laundering transaction in
+  that period.
+- **Ties:** equal scores at the 100th place are ordered by account key, ascending.
+- **Reported:** precision among the top 100 accounts.
 
 ## Time to detection
 
-Fixed in Week 11, before the test period is opened. These definitions will be used
-unchanged in the Week 12 pre-registration.
+Reported for both models; the headline model's figure is the main one. The definitions
+below apply to each model separately.
+
+These definitions will be used unchanged in the pre-registration, before the test period
+is opened.
 
 - **Model and threshold:** the frozen model named in the pre-registration, scored
   on the rows of the evaluated period. Its threshold is chosen by the same rule as

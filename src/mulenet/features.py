@@ -81,10 +81,13 @@ def distinct_counterparties(
     times: np.ndarray,
     in_history: np.ndarray,
     window: int,
+    strict_minute: bool = False,
 ) -> np.ndarray:
     """For each row, the distinct counterparties of its account in ``[t - window, t]``.
 
-    Only rows marked ``in_history`` count, and never the row being scored.
+    Only rows marked ``in_history`` count, and never the row being scored. In strict-minute
+    mode the window holds only transactions strictly before ``t``, so rows at the same
+    time are never counted.
     """
     result = np.zeros(len(account), dtype=np.uint32)
     order = np.lexsort((times, account))
@@ -93,23 +96,34 @@ def distinct_counterparties(
     current = None
     recent: deque = deque()
     counts: dict[int, int] = {}
-    for (owner, now), same_time in itertools.groupby(rows, key=itemgetter(0, 1)):
-        if owner != current:
-            current, recent, counts = owner, deque(), {}
-        block = list(same_time)
+
+    def record(now: int, block: list) -> None:
         for _, _, other, history, _ in block:
             if history:
                 recent.append((now, other))
                 counts[other] = counts.get(other, 0) + 1
+
+    for (owner, now), same_time in itertools.groupby(rows, key=itemgetter(0, 1)):
+        if owner != current:
+            current, recent, counts = owner, deque(), {}
+        block = list(same_time)
+        if not strict_minute:
+            record(now, block)
         while recent and recent[0][0] < now - window:
             _, old = recent.popleft()
             counts[old] -= 1
             if not counts[old]:
                 del counts[old]
         for _, _, other, history, row in block:
-            # Drop the counterparty if the row being scored is its only transaction.
-            only_itself = history and counts[other] == 1
-            result[row] = len(counts) - only_itself
+            if strict_minute:
+                result[row] = len(counts)
+            else:
+                # Drop the counterparty if the row being scored is its only transaction.
+                only_itself = history and counts[other] == 1
+                result[row] = len(counts) - only_itself
+        if strict_minute:
+            # Added only after scoring, so this block never sees itself.
+            record(now, block)
     return result
 
 
@@ -145,10 +159,12 @@ def flow_features(
     received: np.ndarray,
     received_currency: np.ndarray,
     in_history: np.ndarray,
+    strict_minute: bool = False,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Minutes since the sender's last inflow, and the share of recent inflow already gone.
 
-    Missing values are NaN.
+    Missing values are NaN. In strict-minute mode a row is scored before any money moving
+    at its own time is recorded, so only strictly earlier transactions count.
     """
     count = len(sender)
     history = np.flatnonzero(in_history)
@@ -159,10 +175,14 @@ def flow_features(
         np.array([INFLOW, OUTFLOW, SCORE], dtype=np.int8), [len(history), len(history), count]
     )
     currency = np.concatenate([received_currency[history], paid_currency[history], paid_currency])
-    # When scoring a row, "amount" is its own payment, which must not count.
-    amount = np.concatenate([received[history], paid[history], np.where(in_history, paid, 0.0)])
+    # When scoring a row, "amount" is its own payment, which must not count. In
+    # strict-minute mode it is not recorded yet when the row is scored: nothing to remove.
+    own_payment = np.zeros(count) if strict_minute else np.where(in_history, paid, 0.0)
+    amount = np.concatenate([received[history], paid[history], own_payment])
     row = np.concatenate([history, history, np.arange(count)])
-    order = np.lexsort((kind, when, account))
+    # At one timestamp: money first (primary), or the score first (strict-minute).
+    precedence = np.where(kind == SCORE, -1, kind) if strict_minute else kind
+    order = np.lexsort((precedence, when, account))
     events = stream(
         account[order], when[order], kind[order], currency[order], amount[order], row[order]
     )
@@ -193,13 +213,25 @@ def flow_features(
     return minutes, share
 
 
-def compute_features(transactions: pl.DataFrame) -> pl.DataFrame:
+def misaligned_rows(timestamps: pl.Series) -> int:
+    """How many timestamps are not on a whole minute."""
+    times = timestamps.cast(pl.Datetime("us")).cast(pl.Int64).to_numpy()
+    return int((times % MINUTE != 0).sum())
+
+
+def compute_features(transactions: pl.DataFrame, strict_minute: bool = False) -> pl.DataFrame:
     """Features for every given row, using only the given rows as history.
 
     Reads the columns in ``INPUT_COLUMNS`` and nothing else. The result holds
     ``tx_index`` (a join key, not a feature) and ``FEATURE_COLUMNS``.
+
+    With ``strict_minute`` every feature uses only transactions strictly before the row's
+    own minute. That equals "timestamp < t" only if timestamps are whole minutes, so any
+    other timestamp is refused.
     """
     data = transactions.select(INPUT_COLUMNS)
+    if strict_minute and (bad := misaligned_rows(data["timestamp"])):
+        raise ValueError(f"{bad} timestamps are not whole minutes; strict-minute is undefined.")
     sender, receiver = shared_codes(data["from_account_key"], data["to_account_key"])
     paid_currency, received_currency = shared_codes(
         data["payment_currency"], data["receiving_currency"]
@@ -212,10 +244,10 @@ def compute_features(transactions: pl.DataFrame) -> pl.DataFrame:
     columns: dict[str, pl.Series | np.ndarray] = {"tx_index": data["tx_index"]}
     for suffix, window in FAN_WINDOWS.items():
         columns[f"fan_in_{suffix}"] = distinct_counterparties(
-            receiver, sender, times, in_history, window
+            receiver, sender, times, in_history, window, strict_minute
         )
         columns[f"fan_out_{suffix}"] = distinct_counterparties(
-            sender, receiver, times, in_history, window
+            sender, receiver, times, in_history, window, strict_minute
         )
     minutes, share = flow_features(
         sender,
@@ -226,6 +258,7 @@ def compute_features(transactions: pl.DataFrame) -> pl.DataFrame:
         data["amount_received"].to_numpy(),
         received_currency,
         in_history,
+        strict_minute,
     )
     for name, values in (("minutes_since_last_in", minutes), ("inflow_share_left_24h", share)):
         columns[name] = pl.Series(name, values, nan_to_null=True)
@@ -252,7 +285,9 @@ def summarise(frame: pl.DataFrame) -> dict[str, dict]:
 
 
 def build_features(
-    parquet_path: str | Path = PARQUET_PATH, split_path: str | Path = SPLIT_PATH
+    parquet_path: str | Path = PARQUET_PATH,
+    split_path: str | Path = SPLIT_PATH,
+    strict_minute: bool = False,
 ) -> tuple[dict, dict[str, pl.DataFrame]]:
     """Return the aggregate report and the features of the train and validation rows."""
     start = time.perf_counter()
@@ -261,7 +296,7 @@ def build_features(
     # Everything before t2: the rows to score and all the history they may use.
     history = scan_history("validation", parquet_path, split_path).select(INPUT_COLUMNS).collect()
     load_seconds = time.perf_counter() - start
-    features = compute_features(history)
+    features = compute_features(history, strict_minute)
     feature_seconds = time.perf_counter() - start - load_seconds
 
     frames = {}
@@ -292,6 +327,8 @@ def build_features(
             "peak_memory_mb": peak_memory_mb(),
         },
     }
+    if strict_minute:
+        report["time_rule"] = "strict-minute: history strictly before the row's minute"
     return report, frames
 
 
