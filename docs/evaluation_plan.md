@@ -126,7 +126,8 @@ is opened.
   without them. An attempt flagged only before the evaluated period counts as
   never flagged in it.
 - **Median time to detection:** over flagged attempts only, also stated with and
-  without crossing attempts.
+  without crossing attempts. If no attempt is flagged, it is reported as "none",
+  next to the never-flagged rate.
 - **Primary definition:** a transaction may use other transactions from the same
   minute. A same-minute transaction counts as available at the alert time.
 - **Strict-minute version:** the same measure with the scores **recomputed using

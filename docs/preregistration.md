@@ -66,7 +66,9 @@ Both are reported, for each model.
   fit's threshold chosen by the same rule on its own fitting rows. The mean ± standard deviation
   (sample, n − 1) of test F1 is reported. This is close in kind to the paper's ±
   but not the same: the paper appears to use 4 seeds and does not say which spread measure it
-  reports (see [baselines.md](baselines.md)). These settings use no row or feature sampling, so the spread may be small and understate other variation.
+  reports (see [baselines.md](baselines.md)). These settings
+  use no row or feature sampling in training; the seed affects the rows sampled to build
+  histogram bins. The spread may be small and understate other variation.
 
 The seed-0 fit is the pre-registered model for every other measure.
 
@@ -95,7 +97,7 @@ The seed-0 fit is the pre-registered model for every other measure.
 
 The definitions in [evaluation_plan.md](evaluation_plan.md) ("Time to detection") apply
 unchanged, to each model separately. They are the authoritative text; the list below is only a
-summary, apart from the rule for an empty median, which is added here:
+summary:
 
 - the clock starts at the attempt's first transaction in the pattern file;
 - detection is the attempt's earliest test transaction scored at or above the threshold, in
@@ -153,8 +155,22 @@ MuleNet claims no new method and no result better than the published ones.
 
 The code that builds test-period features, matches test-period patterns, loads test rows and
 scores every measure is written, tested on made-up data and merged before the test period is
-opened. Its merge commit is the code commit above. The run records its peak memory; the limit
-is 4 GB, and a peak above 3 GB is flagged.
+opened. Its merge commit is the code commit above.
+
+**Memory:** the run records its peak. A peak above 3 GB is reported. A peak above 4 GB is
+reported as a breach of the limit; the results stand and there is no re-run. As in the earlier
+runs, the needed columns of every row are held in memory at once, and only the feature pass is
+chunked.
+
+**Nothing seen before the end:** until `reports/test_results.json` is written, the run writes
+nothing about results, to the screen, logs or files: no test scores, metrics, partial metrics
+or counts derived from test labels or test patterns. Error messages must not include them.
+
+**Failure:** if the run fails before writing `reports/test_results.json` (out of memory or any
+other crash), no result has been seen. The failure and its cause are recorded in the run log
+below. Only the memory handling or the bug is changed, without touching models, features,
+thresholds or measures. That change is reviewed and merged, and the run is made once more. After
+any later failure, work stops and the project owner is asked.
 
 1. **Pattern read:** it changes to keep rows at or after t2, only behind
    `MULENET_OPEN_TEST=1`. The numbers of test-period pattern rows and attempts it keeps are
@@ -164,5 +180,9 @@ is 4 GB, and a peak above 3 GB is flagged.
 2. The test period is scored in **one run**.
 3. All results are reported, whatever they show.
 4. No model or measure changes after the test period is opened.
-5. A bug found after opening is reported with its fix, and with the results both before and
-   after the fix.
+5. A bug found after the results are written is reported with its fix, and with the results
+   both before and after the fix.
+
+## Run log
+
+No runs yet.
