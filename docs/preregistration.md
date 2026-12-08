@@ -190,6 +190,11 @@ project owner is asked.
    with the results both before and after the fix. If it is found before the results are
    written, the run is first left to finish.
 
+   There is at most one corrected run. The two results are reported side by side. The corrected
+   one is labelled "run after the test period was opened, to fix <bug>", states what changed,
+   and does not replace the original. Any further bug is reported and work stops: there are no
+   further runs without the project owner's approval.
+
 ## Run log
 
 No runs yet.
