@@ -221,6 +221,9 @@ The deviation also covers the Week 12 runs, which peaked at 1,444.5 MB (strict-m
 [week12_questions.json](../reports/week12_questions.json),
 [week12_candidates.json](../reports/week12_candidates.json)).
 
+The test run is also an accepted deviation, with its own rule for a high peak in the
+[pre-registration](preregistration.md).
+
 ## Limits
 
 - The bootstrap treats transactions as independent, though many belong to one

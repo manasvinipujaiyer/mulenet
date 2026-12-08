@@ -66,9 +66,9 @@ Both are reported, for each model.
   fit's threshold chosen by the same rule on its own fitting rows. The mean ± standard deviation
   (sample, n − 1) of test F1 is reported. This is close in kind to the paper's ±
   but not the same: the paper appears to use 4 seeds and does not say which spread measure it
-  reports (see [baselines.md](baselines.md)). These settings
-  use no row or feature sampling in training; the seed affects the rows sampled to build
-  histogram bins. The spread may be small and understate other variation.
+  reports (see [baselines.md](baselines.md)). These settings use no
+  row or feature sampling in training; the seed affects the rows sampled to build histogram bins.
+  The spread may be small and understate other variation.
 
 The seed-0 fit is the pre-registered model for every other measure.
 
@@ -157,31 +157,38 @@ The code that builds test-period features, matches test-period patterns, loads t
 scores every measure is written, tested on made-up data and merged before the test period is
 opened. Its merge commit is the code commit above.
 
-**Memory:** the run records its peak. A peak above 3 GB is reported. A peak above 4 GB is
-reported as a breach of the limit; the results stand and there is no re-run. As in the earlier
-runs, the needed columns of every row are held in memory at once, and only the feature pass is
-chunked.
+**Memory:** the run records its peak. A peak above 3 GB is reported. If the run completes with a
+peak above 4 GB, that is reported as a breach of the limit; the results stand and there is no
+re-run. The needed columns of every row, test rows included, are held in memory at once, and
+only the feature pass is chunked. This is an accepted deviation from lazy or chunked processing.
 
 **Nothing seen before the end:** until `reports/test_results.json` is written, the run writes
 nothing about results, to the screen, logs or files: no test scores, metrics, partial metrics
-or counts derived from test labels or test patterns. Error messages must not include them.
+or counts derived from test labels or test patterns. Error messages must not include them. Test
+pattern membership is held in memory and not saved before then, and every count named in this
+document, including the pattern counts, is written only in that file. The file is written in
+one atomic step, so it is either complete or absent.
 
 **Failure:** if the run fails before writing `reports/test_results.json` (out of memory or any
 other crash), no result has been seen. The failure and its cause are recorded in the run log
 below. Only the memory handling or the bug is changed, without touching models, features,
-thresholds or measures. That change is reviewed and merged, and the run is made once more. After
-any later failure, work stops and the project owner is asked.
+thresholds, measures, tie rules or any other definition in this document. That change is
+reviewed and merged, and the run is made once more. After any later failure, work stops and the
+project owner is asked.
 
 1. **Pattern read:** it changes to keep rows at or after t2, only behind
    `MULENET_OPEN_TEST=1`. The numbers of test-period pattern rows and attempts it keeps are
-   recorded.
+   recorded in `reports/test_results.json` and then copied here.
 
    Test-period pattern rows and attempts kept: to be filled by the test run.
-2. The test period is scored in **one run**.
+2. The test period is scored in **one run**. The only exceptions are the re-run after a failure,
+   above, and the corrected run after a bug, in item 5.
 3. All results are reported, whatever they show.
-4. No model or measure changes after the test period is opened.
-5. A bug found after the results are written is reported with its fix, and with the results
-   both before and after the fix.
+4. No model, measure or definition changes after the test period is opened.
+5. A bug is code that does not do what this document says; correcting it is not a change under
+   item 4. A bug found after opening that does not stop the run is reported with its fix, and
+   with the results both before and after the fix. If it is found before the results are
+   written, the run is first left to finish.
 
 ## Run log
 
