@@ -1,7 +1,8 @@
 # Model and ablations
 
 [`src/mulenet/model.py`](../src/mulenet/model.py) fits LightGBM on the nine
-[features](features.md) and compares feature groups on the validation days. It
+[features](features.md) and compares feature groups on the validation days (the Week 11
+runs; the Week 12 checks below use the seven kept features and have their own reports). It
 reads train and validation rows only. Labels are used to fit on train and to
 score on validation. No test-period row is read.
 
@@ -177,7 +178,8 @@ independent estimate. Train F1 is over different rows in the two runs.
 ## Candidate models for the test period
 
 Named before the test period is opened, to be recorded in the pre-registration. Neither has
-been fitted. Both use the
+been fitted for the test run (the second model's rows were fitted once on validation checks,
+in the day-0 comparison above). Both use the
 seven kept features, the settings above and the same threshold rule, each threshold chosen
 on that model's own fitting rows.
 
@@ -197,8 +199,9 @@ because the headline model also has two more, later days and more laundering exa
 **1 September:** left out of the training rows of both models, by the keep rule above, and
 still used as history for later rows' features. It looks like a start-up effect: 45.5% of
 its rows are self-transfers, against about 2.1% on other train days. The second model is
-for comparison with the published figures: it follows the paper's protocol except for this
-exclusion.
+for comparison with the published figures: it is trained on the paper's training period
+except for this exclusion. Its features, history rule and model are MuleNet's own
+([week12_questions.json](../reports/week12_questions.json) holds the daily shares).
 
 **Not built in v1:** short-cycle and 2-hop features.
 
@@ -211,6 +214,12 @@ accepted deviation, to be revisited only if a later run peaks above 3 GB
 (the scripts themselves warn above 4 GB)
 ([week11_ablation.json](../reports/week11_ablation.json),
 [week11_diagnostics.json](../reports/week11_diagnostics.json)).
+
+The deviation also covers the Week 12 runs, which peaked at 1,444.5 MB (strict-minute),
+1,404.1 MB (open questions) and 892.7 MB (day-0 candidate)
+([week12_strict_minute.json](../reports/week12_strict_minute.json),
+[week12_questions.json](../reports/week12_questions.json),
+[week12_candidates.json](../reports/week12_candidates.json)).
 
 ## Limits
 

@@ -168,7 +168,8 @@ def inflow_gap_reasons(history: pl.DataFrame, features: dict[str, pl.DataFrame])
         }
     ).filter(pl.Series(sender != receiver))
     any_inflow = has_recent_inflow(rows, inflows, ["account"])
-    # An inflow of nothing leaves the share undefined, like no inflow in that currency.
+    # An inflow of nothing leaves the share undefined, so it is not a usable inflow in the
+    # currency. The data before t2 holds no zero-amount inflow.
     same_currency = has_recent_inflow(
         rows, inflows.filter(pl.col("units") > 0), ["account", "currency"]
     )

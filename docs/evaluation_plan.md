@@ -53,8 +53,8 @@ published comparison. The definitions are below.
 
 Two models, described in [model.md](model.md) ("Candidate models for the test period"):
 the headline model, fitted on 2–8 September, and a second, fitted on 2–6 September. Both
-are scored in the single test run and both are reported whatever they show. The second
-follows the paper's protocol except that 1 September is not used for training.
+are scored in the single test run and both are reported whatever they show. The second is
+trained on the paper's training period except that 1 September is not used.
 
 F1, results by pattern, the investigator measures, the mule ranking and time to detection
 are reported for each model. The headline model's figures are the main ones.
@@ -70,16 +70,16 @@ transactions behind it.
 
 To be recorded in the pre-registration, before the test period is opened.
 
-- **Alert budget:** 100 alerts per day, the 100 highest-scoring transactions of that date,
-  whether or not they reach the F1 threshold. Equal scores at the 100th place are ordered by
+- **Alert budget:** 100 alerts per day, the 100 highest-scoring transactions of that date
+  (for the pooled later dates, see "Days"), whether or not they reach the F1 threshold. Equal scores at the 100th place are ordered by
   `tx_index`, ascending. 100 is an assumption, not an industry standard.
 - **Small periods:** if a period has fewer than 100 transactions, all of them are alerts.
 - **Reported:** precision and recall among the alerts, and the number of laundering
   transactions caught. Recall's denominator is all laundering transactions in that period.
   A period is 9 September, 10 September or the pooled later dates.
 - **Days:** daily measures cover 9 and 10 September only. The later test dates (about 1,108
-  transactions in all) are pooled, with one budget of 100 for the whole
-  pool, and reported separately from 9 and 10 September.
+  transactions in all) are pooled and reported separately from 9 and 10
+  September. As an exception to the daily budget, the whole pool has one budget of 100.
 
 ## Mule account ranking
 

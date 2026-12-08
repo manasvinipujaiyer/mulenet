@@ -89,7 +89,9 @@ The tests use small made-up files, so they need no data.
    ([week10_features.json](reports/week10_features.json)). The Week 11 runs
    (`mulenet.model`, `mulenet.diagnostics`) peaked at 1,299.6 MB and 1,521.3 MB
    ([week11_ablation.json](reports/week11_ablation.json),
-   [week11_diagnostics.json](reports/week11_diagnostics.json)).
+   [week11_diagnostics.json](reports/week11_diagnostics.json)). The Week 12 runs
+   peaked at no more than 1,444.5 MB
+   ([week12_strict_minute.json](reports/week12_strict_minute.json)).
 
 The split is already committed in [splits/split_v1.json](splits/split_v1.json),
 so it does not need to be computed again.
