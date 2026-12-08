@@ -125,6 +125,7 @@ the [evaluation plan](docs/evaluation_plan.md).
 | [reports/week12_strict_minute.json](reports/week12_strict_minute.json) | The kept model on strict-minute features against the primary ones |
 | [reports/week12_questions.json](reports/week12_questions.json) | Busy senders, 7-day effect by date, inflow-share gap and daily rows |
 | [reports/week12_candidates.json](reports/week12_candidates.json) | Leaving 1 September out of the training rows |
+| [reports/week13_dryrun.json](reports/week13_dryrun.json) | The test-run code run on validation with the second model, to show it runs; no decision is taken from it |
 | [splits/split_v1.json](splits/split_v1.json) | Split boundaries, counts and history rules |
 | [docs/features.md](docs/features.md) | Feature definitions, tie handling and limits |
 | [docs/model.md](docs/model.md) | The model, threshold rule, feature-group comparison and its limits |
