@@ -28,8 +28,8 @@ Counts are from [`split_v1.json`](../splits/split_v1.json).
 ## The test period
 
 - Every modelling decision is made on train and validation only.
-- The test period is scored **once**, after a pre-registration written in
-  Week 13.
+- The test period is scored **once**. The rules for that run are written down in the
+  pre-registration, before the test period is opened.
 - Loaders refuse the test split unless `MULENET_OPEN_TEST=1`.
 - So far, the only thing reported from test labels is the one-time count of
   laundering transactions recorded in the split file. Code also processes them in
@@ -68,20 +68,23 @@ transactions behind it.
 
 ## Investigator measures
 
-Fixed in Week 12, before the test period is opened.
+To be recorded in the pre-registration, before the test period is opened.
 
 - **Alert budget:** 100 alerts per day, the 100 highest-scoring transactions of that date,
   whether or not they reach the F1 threshold. Equal scores at the 100th place are ordered by
   `tx_index`, ascending. 100 is an assumption, not an industry standard.
-- **Reported:** precision and recall among those 100, and the number of laundering
-  transactions caught.
+- **Small periods:** if a period has fewer than 100 transactions, all of them are alerts.
+- **Reported:** precision and recall among the alerts, and the number of laundering
+  transactions caught. Recall's denominator is all laundering transactions in that period.
+  A period is 9 September, 10 September or the pooled later dates.
 - **Days:** daily measures cover 9 and 10 September only. The later test dates (about 1,108
   transactions in all) are pooled, with one budget of 100 for the whole
   pool, and reported separately from 9 and 10 September.
 
 ## Mule account ranking
 
-A secondary measure, fixed in Week 12.
+A secondary measure, to be recorded in the pre-registration, before the test period is
+opened.
 
 - **Ranking:** each account by its highest transaction score as sender in the evaluated
   period.
@@ -95,8 +98,8 @@ A secondary measure, fixed in Week 12.
 Reported for both models; the headline model's figure is the main one. The definitions
 below apply to each model separately.
 
-Fixed in Week 11, before the test period is opened. These definitions will be used
-unchanged in the Week 13 pre-registration.
+These definitions will be used unchanged in the pre-registration, before the test period
+is opened.
 
 - **Model and threshold:** the frozen model named in the pre-registration, scored
   on the rows of the evaluated period. Its threshold is chosen by the same rule as

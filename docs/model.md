@@ -176,7 +176,8 @@ independent estimate. Train F1 is over different rows in the two runs.
 
 ## Candidate models for the test period
 
-Named in Week 12, before the test period is opened. Neither has been fitted. Both use the
+Named before the test period is opened, to be recorded in the pre-registration. Neither has
+been fitted. Both use the
 seven kept features, the settings above and the same threshold rule, each threshold chosen
 on that model's own fitting rows.
 
