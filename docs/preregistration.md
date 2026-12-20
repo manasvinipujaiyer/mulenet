@@ -166,7 +166,8 @@ only the feature pass is chunked. This is an accepted deviation from lazy or chu
 
 **Nothing seen before the end:** until `reports/test_results.json` is written, the run writes
 nothing about results, to the screen, logs or files: no test scores, metrics, partial metrics
-or counts derived from test labels or test patterns. Error messages must not include them. Test
+or counts derived from test labels or test patterns. Error messages must not include them,
+with the one exception of clarification 5. Test
 pattern membership is held in memory and not saved before then, and every count named in this
 document, including the pattern counts, is written only in that file. The file is written in
 one atomic step, so it is either complete or absent.
@@ -228,7 +229,8 @@ threshold, measure or tie rule. Where one refines wording of
    - It needs a committed entry in the Run log, headed `### Attempt 1 (crashed)`, with the lines
      `- Commit:`, `- Failure:`, `- Cause:`, `- Fix:` and `- Leftover temporary file:` (yes or
      no), each given once. The commit is the first attempt's.
-   - Code may change, but only after the fix is merged through review. The run records the
+   - The code changes only as the failure rule above allows: the memory handling or the bug,
+     and only after the fix is merged through review. The run records the
      pre-registered code commit, the first attempt's commit and the new commit.
    - It is allowed once: it is refused if the Run log has a `### Re-run after crash` entry.
 5. **Row counts.** Before scoring, the evaluated period's row count and laundering count are
@@ -237,14 +239,15 @@ threshold, measure or tie rule. Where one refines wording of
    which the split file makes public. Nothing else about the test data is printed.
 6. **Start of the clock.** It refines the evaluation plan's "the attempt's first transaction in
    the pattern file": it is the earliest timestamp among the attempt's matched transactions.
-7. **Unmatched pattern rows.** They are left out of membership, as above. An attempt with
+7. **Unmatched pattern rows.** This refines the evaluation plan's never-flagged denominator.
+   Unmatched rows are left out of membership, as above. An attempt with
    a pattern row in the evaluated period but no matched transaction in it is left out of the
    never-flagged denominator and of the median. The number of such attempts is reported, for
    each version of the measure, with the other time-to-detection figures.
-8. **Crossing.** An attempt crosses the evaluated period if at least one of its matched
+8. **Crossing.** This refines the evaluation plan's crossing marker. An attempt crosses the evaluated period if at least one of its matched
    transactions lies outside it, or its pattern rows were cut off at t2 in the closed-mode read.
    Unmatched rows do not make an attempt cross.
-9. **Detection transaction.** It is always a matched transaction. An unmatched or ambiguous
+9. **Detection transaction.** This refines the evaluation plan's detection. It is always a matched transaction. An unmatched or ambiguous
    pattern row cannot be one.
 10. **More than one pattern.** The count of laundering transactions in more than one pattern
     counts pattern types per transaction.
@@ -277,7 +280,7 @@ threshold, measure or tie rule. Where one refines wording of
 23. **Leftover temporary file.** The crash entry in the Run log says, on its required
     `- Leftover temporary file:` line, whether a `.tmp` file was left over. A re-run checks that
     the line is there. Nobody opens the file.
-24. **Minutes.** Time to detection is in minutes as exact decimals. Nothing is rounded.
+24. **Minutes.** This refines the evaluation plan's "at minute resolution". Time to detection is in minutes as exact decimals. Nothing is rounded.
 25. **Median.** The median of an even number of values is the mean of the two middle values.
 26. **Models saved and hashed.** Every fitted model is saved and its SHA-256 hash is in the
     results file: seeds 0 to 4 of both models, and the strict-minute refit of each, 12 files in
@@ -287,7 +290,9 @@ threshold, measure or tie rule. Where one refines wording of
 28. **Model folders.** Each attempt saves its model files in its own folder,
     `models/attempt-<n>/`, and no file is overwritten. The files and hashes of earlier attempts
     stay on record.
-29. **Dry run.** A dry run is not an attempt. It does not count towards the three.
+29. **Dry run.** A dry run is not an attempt. It does not count towards the three, and it is
+    exempt from the run's preconditions: the flag, the clean tree, the Run log and the
+    leftover-file checks.
 
 ## Run log
 

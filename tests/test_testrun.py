@@ -100,6 +100,9 @@ def test_the_full_path_runs_on_made_up_data(files, monkeypatch, capsys):
     assert set(result["models"]) == {"headline", "second"}
     assert result["patterns"]["rows_matching_no_transaction"] == 0
     assert capsys.readouterr().out == ""
+    # The test-mode shape serialises, with the crossing split the dry run hides.
+    shape = json.loads(json.dumps(result))["models"]["headline"]["time_to_detection"]
+    assert {"with_crossing", "without_crossing", "crossing_attempts"} <= set(shape["primary"])
 
 
 def test_write_once_never_overwrites(tmp_path):
@@ -209,6 +212,8 @@ def test_a_corrected_run_keeps_the_original_models(tmp_path, monkeypatch):
     assert seen["header"]["label"].endswith("to fix a bug")
     assert seen["header"]["changes"] == "a fix"
     assert seen["output"] == Path(testrun.CORRECTED_PATH)
+    # The folder exists before the run starts, so a crash cannot shift the numbering.
+    assert Path("models/attempt-1").is_dir()
 
 
 def test_dry_run_refuses_corrected_run_options():

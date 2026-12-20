@@ -170,9 +170,10 @@ def fit(table: pl.DataFrame, seed: int) -> tuple[lgb.Booster, float]:
 
 def freeze(booster: lgb.Booster, path: Path, exclusive: bool = False) -> dict:
     """Save a model and hash it. ``exclusive`` refuses to replace an existing file."""
-    if exclusive and path.exists():
-        raise FileExistsError(f"{path} already exists and is never overwritten.")
     path.parent.mkdir(parents=True, exist_ok=True)
+    if exclusive:
+        # O_EXCL creates the file or fails in one step, so an existing model is never replaced.
+        os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
     booster.save_model(path)
     return {"file": path.name, "sha256": sha256_file(path)}
 
@@ -384,12 +385,13 @@ def check_preconditions(
         raise Refused("The pre-registration does not yet name the code commit.")
     if rerun and (corrects or changes):
         raise Refused("A re-run after a crash is not a corrected run.")
-    if (
-        not corrects
-        and not rerun
-        and git("diff", "--name-only", named[1], "HEAD", "--", *CODE_PATHS)
-    ):
-        raise Refused("The code differs from the pre-registered code commit.")
+    if not corrects and not rerun:
+        try:
+            changed = git("diff", "--name-only", named[1], "HEAD", "--", *CODE_PATHS)
+        except subprocess.CalledProcessError:
+            raise Refused("The pre-registered code commit is not in this history.") from None
+        if changed:
+            raise Refused("The code differs from the pre-registered code commit.")
     if bool(corrects) != bool(changes):
         raise Refused("A corrected run needs both --corrects and --changes.")
     if corrects and not Path(RESULTS_PATH).exists():
@@ -497,6 +499,8 @@ def main(argv: list[str] | None = None) -> None:
     # Each attempt keeps its models in its own folder, and nothing is overwritten.
     models_dir = next_attempt_dir()
     header["models_dir"] = str(models_dir)
+    # Made before any data is read, so a crash early on still leaves the attempt's folder.
+    models_dir.mkdir(parents=True)
     quietly(lambda: run(output, header, "test", ("headline", "second"), write_once, models_dir))
     print(f"Written: {output}")
 
