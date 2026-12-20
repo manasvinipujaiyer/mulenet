@@ -7,7 +7,6 @@ from pathlib import Path
 import polars as pl
 from alertpilot_helpers import HASH, T2, alert_row, at, frame, tx
 
-from mulenet import data, patterns
 from mulenet.alertpilot import packs
 from mulenet.model import KEPT_FEATURES
 
@@ -33,24 +32,7 @@ def test_pack_building_code_imports_no_label_or_pattern_code():
     assert "is_laundering" not in SOURCE.read_text(encoding="utf-8")
 
 
-def test_building_packs_reads_no_label_and_no_pattern_file(monkeypatch):
-    def refuse(*args, **kwargs):
-        raise AssertionError("pack building must not read labels or patterns")
-
-    for module, name in [
-        (data, "load_split"),
-        (patterns, "build_patterns"),
-        (patterns, "parse_patterns"),
-    ]:
-        monkeypatch.setattr(module, name, refuse)
-    original = Path.read_text
-
-    def guarded(path, *args, **kwargs):
-        if "Patterns" in path.name:
-            raise AssertionError("the pattern file must not be read")
-        return original(path, *args, **kwargs)
-
-    monkeypatch.setattr(Path, "read_text", guarded)
+def test_packs_built_from_frames_hold_no_label_or_pattern_words():
     rows = [alert_row(), tx(1, at(-5), "A", "C")]
     alerts = (
         frame(rows)

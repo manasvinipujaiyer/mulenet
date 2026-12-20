@@ -1,9 +1,11 @@
 """Evidence packs: one JSON file per alert, built from the transaction data alone.
 
 A pack holds the alert, its seven feature values, the transactions of the sender and the receiver
-around it, and simple counts. It holds no label and no true pattern. This module never reads the
-label column or the pattern file: its transactions come from ``scan_history``, which drops the
-label, and nothing here imports the pattern code. Labels and patterns belong to ``answer_key``.
+around it, and simple counts. It holds no label and no true pattern. Building the packs never reads
+the label column or the pattern file: the transactions come from ``scan_history``, which drops the
+label, and this module imports no pattern code. The refit that scores the alerts (``scoring``)
+reads train labels to fit the model and nothing else. Validation labels and patterns belong to
+``answer_key``.
 
 Rules (documented in ``docs/alertpilot.md``):
 
@@ -233,12 +235,32 @@ def build_packs(
     return [build_pack(row, near, t2, model_sha256, cap) for row in detail.iter_rows(named=True)]
 
 
+def load_history(lazy: pl.LazyFrame, alerts: pl.DataFrame) -> pl.DataFrame:
+    """The unlabelled rows of the alerts' accounts from 24 hours before the first alert.
+
+    The filter runs before the collect, so the whole history is never held in memory.
+    """
+    ends = (
+        lazy.filter(pl.col("tx_index").is_in(alerts["tx_index"].implode()))
+        .select("from_account_key", "to_account_key")
+        .collect()
+    )
+    keys = pl.concat([ends["from_account_key"], ends["to_account_key"]]).unique().implode()
+    earliest = alerts["timestamp"].min() - timedelta(hours=WINDOW_HOURS)
+    return lazy.filter(
+        (pl.col("from_account_key").is_in(keys) | pl.col("to_account_key").is_in(keys))
+        & (pl.col("timestamp") >= earliest)
+    ).collect()
+
+
 def sizes(values: list[int]) -> dict:
     return {"min": min(values), "median": statistics.median(values), "max": max(values)}
 
 
 def summarise(packs: list[dict], check: dict, seconds: float) -> dict:
     """The report: counts and sizes only. No label and no pattern."""
+    if not packs:
+        raise ValueError("There are no packs to report.")
     per_pack = [
         sum(len(a["context"]["before"]) + len(a["context"]["after"]) for a in p["accounts"])
         for p in packs
@@ -288,12 +310,13 @@ def summarise(packs: list[dict], check: dict, seconds: float) -> dict:
 
 def write_packs(packs: list[dict], folder: str | Path) -> None:
     """Validate and write one file per alert, replacing any earlier packs in the folder."""
+    for pack in packs:
+        validate_pack(pack)  # Every pack is checked before any old pack is removed.
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     for old in folder.glob("alert_*.json"):
         old.unlink()
     for pack in packs:
-        validate_pack(pack)
         write_json(folder / f"alert_{pack['alert']['tx_index']:07d}.json", pack)
 
 
@@ -315,7 +338,9 @@ def run(
         parquet_path, split_path, features_dir, model_path, results_path
     )
     _, t2 = read_boundaries(split_path)
-    history = scan_history("validation", parquet_path, split_path).select(FIELDS).collect()
+    history = load_history(
+        scan_history("validation", parquet_path, split_path).select(FIELDS), alerts
+    )
     packs = build_packs(alerts, history, t2, check["refit_sha256"])
     write_packs(packs, packs_dir)
     report = summarise(packs, check, time.perf_counter() - start)

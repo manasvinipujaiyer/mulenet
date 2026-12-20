@@ -5,9 +5,10 @@ type and attempt, from MuleNet's existing pattern membership for validation. The
 ``data/alertpilot/answer_key_validation.json`` (git-ignored). The committed
 ``reports/week15_answer_key.json`` holds counts only.
 
-This is the only AlertPilot module that reads labels or the pattern file, and the pack-building
-code does not import it. Validation only: the key covers train and validation matching, as the
-Week 9 membership does, and never the test period.
+This is the only AlertPilot module that reads validation labels or the pattern file, and the
+pack-building code does not import it. (``scoring`` reads train labels, to fit the model.)
+Validation only: the key covers train and validation matching, as the Week 9 membership does, and
+never the test period.
 
 Run from the repository root: ``uv run python -m mulenet.alertpilot.answer_key``
 """

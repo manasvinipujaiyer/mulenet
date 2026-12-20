@@ -7,6 +7,7 @@ import numpy as np
 import polars as pl
 import pytest
 
+from mulenet import patterns
 from mulenet.alertpilot import packs, scoring
 from mulenet.alertpilot.schema import validate_pack
 from mulenet.features import FEATURE_COLUMNS, compute_features
@@ -173,3 +174,41 @@ def test_rerunning_replaces_the_old_packs(dataset):
     packs.run(**arguments)
     assert not stale.exists()
     assert len(list(arguments["packs_dir"].glob("alert_*.json"))) == 200
+
+
+def test_the_pack_command_reads_train_labels_only_and_no_pattern_file(dataset, monkeypatch):
+    requested, scanned = [], []
+    real_load, real_scan = scoring.load_split, packs.scan_history
+
+    def recording_load(split, *args, **kwargs):
+        requested.append(split)
+        return real_load(split, *args, **kwargs)
+
+    def checked_scan(*args, **kwargs):
+        frame = real_scan(*args, **kwargs)
+        scanned.append(frame.collect_schema().names())
+        return frame
+
+    def refuse(*args, **kwargs):
+        raise AssertionError("the pack command must not read the pattern file")
+
+    monkeypatch.setattr(scoring, "load_split", recording_load)
+    monkeypatch.setattr(packs, "scan_history", checked_scan)
+    monkeypatch.setattr(patterns, "build_patterns", refuse)
+    monkeypatch.setattr(patterns, "parse_patterns", refuse)
+    arguments = paths(dataset, results_with(dataset["tmp"] / "r.json", frozen(dataset)))
+    requested.clear()  # Ignore the loads made to compute the expected hash above.
+    packs.run(**arguments)
+    # Labels are read for the training rows only, to fit. Validation labels are never loaded.
+    assert requested == ["train"]
+    assert scanned and all("is_laundering" not in names for names in scanned)
+
+
+def test_a_failing_pack_leaves_the_old_packs_in_place(dataset):
+    arguments = paths(dataset, results_with(dataset["tmp"] / "r.json", frozen(dataset)))
+    packs.run(**arguments)
+    before = sorted(p.name for p in arguments["packs_dir"].glob("alert_*.json"))
+    bad = {"schema_version": "not a number"}
+    with pytest.raises(ValueError, match="does not match the schema"):
+        packs.write_packs([bad], arguments["packs_dir"])
+    assert sorted(p.name for p in arguments["packs_dir"].glob("alert_*.json")) == before

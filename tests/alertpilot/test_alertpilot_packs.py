@@ -3,6 +3,7 @@
 from datetime import datetime
 
 import polars as pl
+import pytest
 from alertpilot_helpers import (
     ALERT_TIME,
     T2,
@@ -196,3 +197,13 @@ def test_report_separates_lists_of_exactly_the_cap_from_lists_with_rows_left_out
     assert report["packs_with_rows_left_out"] == 1
     assert report["rows_left_out"] == {"before": 1, "after": 0, "total": 1}
     assert report["context_rows_per_pack"] == {"min": 4, "median": 4, "max": 4}
+
+
+def test_the_report_flags_a_run_above_the_memory_limit_and_refuses_no_packs(monkeypatch):
+    pack = pack_for([alert_row(), tx(1, at(-5), "A", "C")])
+    monkeypatch.setattr(packs, "peak_memory_mb", lambda: 1000.0)
+    assert packs.summarise([pack], {}, 1.0)["run"]["above_limit"] is False
+    monkeypatch.setattr(packs, "peak_memory_mb", lambda: 5000.0)
+    assert packs.summarise([pack], {}, 1.0)["run"]["above_limit"] is True
+    with pytest.raises(ValueError, match="no packs"):
+        packs.summarise([], {}, 1.0)
