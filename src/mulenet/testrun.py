@@ -11,6 +11,7 @@ Run from the repository root: ``uv run python -m mulenet.testrun --dry-run``
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -42,7 +43,7 @@ from mulenet.model import (
     metrics,
 )
 from mulenet.patterns import CURRENCY_COLUMNS, MATCH_COLUMNS, candidate_matches, parse_patterns
-from mulenet.runtime import peak_memory_mb, sha256_file
+from mulenet.runtime import peak_memory_mb, sha256_file, write_json
 
 SEEDS = (0, 1, 2, 3, 4)
 MEMORY_LIMIT_MB = 4096
@@ -53,7 +54,9 @@ CORRECTED_PATH = "reports/test_results_corrected.json"
 DRY_RUN_PATH = "reports/week13_dryrun.json"
 MODELS_DIR = "models"
 PREREGISTRATION = "docs/preregistration.md"
-PLACEHOLDER = "to be filled with the merge commit of step 2"
+CODE_COMMIT = re.compile(r"\*\*Code commit:\*\*\s*`?([0-9a-f]{7,40})\b")
+# What must be unchanged between the pre-registered code commit and the run.
+CODE_PATHS = ("src", "splits", "data_sources.json", "pyproject.toml", "uv.lock")
 SPLIT_ORDER = ("train", "validation", "test")
 
 
@@ -82,14 +85,18 @@ def write_once(path: str | Path, data: dict) -> None:
 def load_rows(split: str, parquet_path, split_path) -> pl.DataFrame:
     """Every transaction up to the end of ``split``, with features, in ``tx_index`` order."""
     names = SPLIT_ORDER[: SPLIT_ORDER.index(split) + 1]
-    return pl.concat(
-        [
-            load_split(name, parquet_path, split_path).select(
-                "tx_index", "timestamp", "from_account_key", "to_account_key", LABEL_COLUMN
-            )
-            for name in names
-        ]
-    ).collect().sort("tx_index")
+    return (
+        pl.concat(
+            [
+                load_split(name, parquet_path, split_path).select(
+                    "tx_index", "timestamp", "from_account_key", "to_account_key", LABEL_COLUMN
+                )
+                for name in names
+            ]
+        )
+        .collect()
+        .sort("tx_index")
+    )
 
 
 def with_features(rows: pl.DataFrame, history: pl.DataFrame, strict_minute: bool) -> pl.DataFrame:
@@ -128,6 +135,9 @@ def training_windows(split_path) -> dict[str, tuple[datetime, datetime]]:
 def match_patterns(patterns_path, split: str, parquet_path, split_path, t2) -> tuple:
     """Parsed pattern rows, exact matches and the number of candidates of each row."""
     pattern = parse_patterns(patterns_path, t2, include_test=split == "test")
+    # A type outside the list would be missing from every row of the recall table.
+    if not set(pattern["pattern_type"]) <= set(measures.PATTERN_TYPES):
+        raise ValueError("The pattern file holds a type that is not pre-registered.")
     names = SPLIT_ORDER[: SPLIT_ORDER.index(split) + 1]
     transactions = (
         pl.concat([load_split(name, parquet_path, split_path) for name in names])
@@ -172,14 +182,14 @@ def evaluate(
     if any(windows[name][1] > start for name in model_names):
         raise ValueError("A model's training rows overlap the evaluated period.")
 
+    pattern, matches, candidates = match_patterns(
+        patterns_path, split, parquet_path, split_path, t2
+    )
     history = scan_history(split, parquet_path, split_path).select(INPUT_COLUMNS).collect()
     rows = load_rows(split, parquet_path, split_path)
     primary = with_features(rows, history, strict_minute=False)
     strict = with_features(rows, history, strict_minute=True)
     del history, rows
-    pattern, matches, candidates = match_patterns(
-        patterns_path, split, parquet_path, split_path, t2
-    )
 
     inside = pl.col("timestamp") >= start
     if end is not None:
@@ -188,9 +198,7 @@ def evaluate(
     labels = labels_array(period)
     x = features_matrix(period, KEPT_FEATURES)
     x_strict = features_matrix(period_strict, KEPT_FEATURES)
-    membership = matches.join(
-        pattern.select("row_id", "pattern_type"), on="row_id", how="inner"
-    )
+    membership = matches.join(pattern.select("row_id", "pattern_type"), on="row_id", how="inner")
 
     results, flags = {}, {}
     for name in model_names:
@@ -208,9 +216,7 @@ def evaluate(
                 main_threshold, main_scores, flags[name] = threshold, scores, flagged
 
         booster, strict_threshold = fit(strict.filter(fitting_rows), 0)
-        hashes["strict_minute"] = freeze(
-            booster, Path(models_dir) / f"{split}_{name}_strict.txt"
-        )
+        hashes["strict_minute"] = freeze(booster, Path(models_dir) / f"{split}_{name}_strict.txt")
         strict_flagged = booster.predict(x_strict) >= strict_threshold
 
         scored = period.select(
@@ -226,6 +232,12 @@ def evaluate(
             )
             for version, mask in (("primary", flags[name]), ("strict_minute", strict_flagged))
         }
+        if split == "validation":
+            # Splitting attempts by crossing would show how many continue past t2.
+            detection = {
+                version: {"all_attempts": value["with_crossing"]}
+                for version, value in detection.items()
+            }
         results[name] = {
             "training_rows": {
                 "from": low.isoformat(),
@@ -244,9 +256,7 @@ def evaluate(
         }
 
     everyone = np.ones(len(labels), dtype=bool)
-    draws = bootstrap_f1(
-        labels, {name: (flags[name], everyone) for name in model_names}, resamples
-    )
+    draws = bootstrap_f1(labels, {name: (flags[name], everyone) for name in model_names}, resamples)
     for name in model_names:
         low, high = np.percentile(draws[name], INTERVAL)
         results[name]["bootstrap_f1_ci95"] = [float(low), float(high)]
@@ -272,13 +282,16 @@ def memory_report() -> dict:
     }
 
 
-def check_preconditions(output: Path, corrects: str | None, changes: str | None) -> str:
-    """Refuse the test run unless everything is in order. Returns the commit hash."""
+def check_preconditions(output: Path, corrects: str | None, changes: str | None) -> dict:
+    """Refuse the test run unless everything is in order. Returns the commit hashes."""
     check_split("test")
     if git("status", "--porcelain"):
         raise Refused("The working tree is not clean.")
-    if PLACEHOLDER in Path(PREREGISTRATION).read_text(encoding="utf-8"):
+    named = CODE_COMMIT.search(Path(PREREGISTRATION).read_text(encoding="utf-8"))
+    if not named:
         raise Refused("The pre-registration does not yet name the code commit.")
+    if not corrects and git("diff", "--name-only", named[1], "HEAD", "--", *CODE_PATHS):
+        raise Refused("The code differs from the pre-registered code commit.")
     if bool(corrects) != bool(changes):
         raise Refused("A corrected run needs both --corrects and --changes.")
     if corrects and not Path(RESULTS_PATH).exists():
@@ -290,10 +303,11 @@ def check_preconditions(output: Path, corrects: str | None, changes: str | None)
     patterns = refuse_li(PATTERNS_PATH)
     if sha256_file(patterns) != expected[patterns.name]:
         raise Refused("The pattern file does not match data_sources.json.")
-    return git("rev-parse", "HEAD")
+    # A corrected run's code differs by design, so it names its own commit.
+    return {"code_commit": named[1], "run_commit": git("rev-parse", "HEAD")}
 
 
-def run(output: Path, header: dict, split: str, model_names: tuple[str, ...]) -> None:
+def run(output: Path, header: dict, split: str, model_names: tuple[str, ...], write) -> None:
     start = time.perf_counter()
     result = evaluate(split, model_names)
     report = {
@@ -301,24 +315,38 @@ def run(output: Path, header: dict, split: str, model_names: tuple[str, ...]) ->
         **result,
         "run": {"total_seconds": round(time.perf_counter() - start, 2), **memory_report()},
     }
-    write_once(output, report)
+    write(output, report)
 
 
 def quietly(action) -> None:
-    """Run ``action`` and, if it fails, show where without any message or value.
+    """Run ``action`` with all output discarded; if it fails, show only where.
 
-    An exception's message could hold a test-period count, so only its type and the
-    code locations are printed.
+    An exception's message could hold a test-period count, and native libraries write
+    straight to the file descriptors, so both are redirected while it runs.
     """
+    sys.stdout.flush()
+    sys.stderr.flush()
+    saved = os.dup(1), os.dup(2)
+    sink = os.open(os.devnull, os.O_WRONLY)
+    failure = None
     try:
+        os.dup2(sink, 1)
+        os.dup2(sink, 2)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             action()
     except BaseException as error:
-        print(f"FAILED: {type(error).__name__}", file=sys.stderr)
-        for frame in traceback.extract_tb(error.__traceback__):
+        failure = type(error).__name__, traceback.extract_tb(error.__traceback__)
+    finally:
+        os.dup2(saved[0], 1)
+        os.dup2(saved[1], 2)
+        for descriptor in (*saved, sink):
+            os.close(descriptor)
+    if failure:
+        print(f"FAILED: {failure[0]}", file=sys.stderr)
+        for frame in failure[1]:
             print(f"  {frame.filename}:{frame.lineno} in {frame.name}", file=sys.stderr)
-        raise SystemExit(1) from None
+        raise SystemExit(1)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -330,19 +358,20 @@ def main(argv: list[str] | None = None) -> None:
 
     if args.dry_run:
         output = Path(DRY_RUN_PATH)
-        Path(output).unlink(missing_ok=True)
-        header = {"purpose": "Dry run on validation. No decision is taken from it."}
-        run(output, header, "validation", ("second",))
+        header = {
+            "purpose": "Dry run on validation. No decision is taken from it.",
+            "commit": git("rev-parse", "HEAD"),
+        }
+        run(output, header, "validation", ("second",), write_json)
         print(f"Written: {output}")
         return
 
     output = Path(CORRECTED_PATH if args.corrects else RESULTS_PATH)
-    commit = check_preconditions(output, args.corrects, args.changes)
-    header = {"commit": commit}
+    header = check_preconditions(output, args.corrects, args.changes)
     if args.corrects:
         header["label"] = f"run after the test period was opened, to fix {args.corrects}"
         header["changes"] = args.changes
-    quietly(lambda: run(output, header, "test", ("headline", "second")))
+    quietly(lambda: run(output, header, "test", ("headline", "second"), write_once))
     print(f"Written: {output}")
 
 

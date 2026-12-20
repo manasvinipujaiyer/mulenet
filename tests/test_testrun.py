@@ -79,6 +79,8 @@ def test_dry_run_covers_every_measure(files):
     assert len(model["seed_f1"]["values"]) == 5
     assert model["classification"]["f1"] == model["seed_f1"]["values"][0]
     assert set(model["time_to_detection"]) == {"primary", "strict_minute"}
+    # The dry run never says how many attempts cross the period's edges.
+    assert "crossing" not in json.dumps(model["time_to_detection"])
     assert model["training_rows"]["from"].startswith("2022-09-02")
 
 
@@ -112,7 +114,7 @@ def test_a_failure_prints_no_message_and_writes_nothing(tmp_path, monkeypatch, c
     monkeypatch.setattr(testrun, "evaluate", explode)
     output = tmp_path / "result.json"
     with pytest.raises(SystemExit):
-        testrun.quietly(lambda: testrun.run(output, {}, "test", ("headline",)))
+        testrun.quietly(lambda: testrun.run(output, {}, "test", ("headline",), testrun.write_once))
     captured = capsys.readouterr()
     assert "ValueError" in captured.err
     assert "1611" not in captured.err + captured.out
@@ -127,4 +129,38 @@ def test_preconditions(tmp_path, monkeypatch):
     monkeypatch.setattr(testrun, "check_split", lambda split: split)
     monkeypatch.setattr(testrun, "git", lambda *args: " M file.py")
     with pytest.raises(testrun.Refused, match="not clean"):
+        testrun.check_preconditions(output, None, None)
+
+
+def test_unregistered_pattern_type_is_refused(files):
+    pattern_path = files[0]
+    pattern_path.write_text(pattern_path.read_text().replace("STACK", "SPIRAL"))
+    with pytest.raises(ValueError, match="not pre-registered"):
+        evaluate(files, "validation", ("second",))
+
+
+def test_code_commit_and_corrected_run_preconditions(tmp_path, monkeypatch):
+    changed = {"files": ""}
+
+    def fake_git(*args):
+        return changed["files"] if args[0] == "diff" else ""
+
+    document = tmp_path / "preregistration.md"
+    monkeypatch.setattr(testrun, "check_split", lambda split: split)
+    monkeypatch.setattr(testrun, "git", fake_git)
+    monkeypatch.setattr(testrun, "PREREGISTRATION", str(document))
+    output = tmp_path / "result.json"
+
+    document.write_text("**Code commit:** to be filled with the merge commit of step 2\n")
+    with pytest.raises(testrun.Refused, match="name the code commit"):
+        testrun.check_preconditions(output, None, None)
+    document.write_text("**Code commit:** `0123abc`\n")
+    changed["files"] = "src/mulenet/model.py"
+    with pytest.raises(testrun.Refused, match="differs"):
+        testrun.check_preconditions(output, None, None)
+    changed["files"] = ""
+    with pytest.raises(testrun.Refused, match="both"):
+        testrun.check_preconditions(output, "a bug", None)
+    output.write_text("{}")
+    with pytest.raises(testrun.Refused, match="never overwritten"):
         testrun.check_preconditions(output, None, None)

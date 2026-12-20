@@ -3,6 +3,7 @@
 /data/
 /mlruns/
 /models/
+/reports/*.tmp
 /.review/
 /.venv/
 
