@@ -14,16 +14,19 @@ Packs hold no label and no true pattern. The pack-building functions in
 `src/mulenet/alertpilot/packs.py` (`load_history`, `build_pack`, `build_packs`) never read the
 `is_laundering` column or the pattern file, and tests fail if either appears in a pack. The pack
 command also refits the model first (`scoring.py`), which reads **train** labels only, to fit it,
-and no other label. The answer key (`answer_key.py`) is the only code that reads validation labels
-and the pattern file, with train labels for matching as in Week 9. It is separate and never given
-to the LLM.
+and no other label. The answer key (`answer_key.py`) is the only AlertPilot code that reads
+validation labels and the pattern file. It does so through MuleNet's `patterns.build_patterns`,
+which also reads train labels for matching, as in Week 9. It is separate and never given to the
+LLM.
 
 ## Which alerts
 
 The development set is the **validation period** (7 and 8 September 2022). No test-period
-transaction, label, feature or score is read, and `MULENET_OPEN_TEST` stays unset. The one
-test-period data touched is lines of the pattern file: the answer key's parser, as in v1, parses
-every line of that file and drops those at or after t2.
+transaction, label, feature or score is read, and `MULENET_OPEN_TEST` stays unset. The loaders
+filter the parquet file by timestamp, and, as for v1, whether the reader touched test-period row
+groups on the way was not verified ([limits.md](limits.md)). The one test-period data touched
+knowingly is lines of the pattern file: the answer key's parser, as in v1, parses every line of
+that file and drops those at or after t2.
 
 - **Model:** MuleNet's second model, with its frozen settings: fitted on 2-6 September, seed 0,
   the seven kept features, the threshold rule unchanged ([model.md](model.md)). It is refitted
@@ -305,7 +308,8 @@ both accounts' `before` lists.
 ## The answer key
 
 `src/mulenet/alertpilot/answer_key.py` is the only AlertPilot module that reads validation
-labels or the pattern file (and train labels, for matching). For each alert in the written packs
+labels or the pattern file, through `patterns.build_patterns` (which also reads train labels, for
+matching). For each alert in the written packs
 it records the laundering label and, if the transaction is in a listed pattern, its true pattern
 type and attempt, from MuleNet's existing pattern membership for validation. The key is
 `data/alertpilot/answer_key_validation.json` (git-ignored) and is never given to the LLM.
