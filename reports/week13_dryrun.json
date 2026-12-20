@@ -1,6 +1,7 @@
 {
   "purpose": "Dry run on validation. No decision is taken from it.",
-  "commit": "1b4d5b793396dcc2e8c6a5920dbb8cfee1cee390",
+  "commit": "0635f4707f3040fabdc92e4c512c9e11465ba8d8",
+  "working_tree_clean": true,
   "evaluated_period": "validation",
   "transactions": 965524,
   "laundering": 1036,
@@ -44,8 +45,26 @@
       "strict_minute_threshold": 0.09697960460737257,
       "model_files": {
         "primary": {
-          "file": "validation_second.txt",
-          "sha256": "ffb18c4af9a45b3776e34a5c0bc4288e0974a49ee2dd7aed3a46b4ab2ef26c43"
+          "seed_0": {
+            "file": "validation_second_seed0.txt",
+            "sha256": "ffb18c4af9a45b3776e34a5c0bc4288e0974a49ee2dd7aed3a46b4ab2ef26c43"
+          },
+          "seed_1": {
+            "file": "validation_second_seed1.txt",
+            "sha256": "0570de74e4595d31e5e314b89d396f97aa1161a7c366f279cf8ec3315725dd63"
+          },
+          "seed_2": {
+            "file": "validation_second_seed2.txt",
+            "sha256": "9ede5c74636ef9b398d64fef2b3453a79a69359e5d667ce35e9bbc6356f89e79"
+          },
+          "seed_3": {
+            "file": "validation_second_seed3.txt",
+            "sha256": "3a4fb4bdc95a6c9babe12c9a39ca32c23495313f1a9323bb8ca87fb83f65d125"
+          },
+          "seed_4": {
+            "file": "validation_second_seed4.txt",
+            "sha256": "974ddcdde69771b0bba72cd4f9af3ac216f1f91a01e49695ba1cf44a1de2c445"
+          }
         },
         "strict_minute": {
           "file": "validation_second_strict.txt",
@@ -175,8 +194,8 @@
     }
   },
   "run": {
-    "total_seconds": 148.82,
-    "peak_memory_mb": 1514.1,
+    "total_seconds": 143.89,
+    "peak_memory_mb": 1633.0,
     "above_report_threshold": false,
     "above_limit": false
   }
