@@ -91,11 +91,23 @@ def first_attempt_commit(preregistration: str) -> str:
     if RERUN_ENTRY in log:
         raise Refused("The run log already has a re-run after a crash.")
     entry = CRASH_ENTRY.search(log)
-    fields = (
-        dict(re.findall(r"^- (Commit|Failure|Cause|Fix): (\S.*)$", entry[1], re.M)) if entry else {}
+    found = (
+        re.findall(
+            r"^- (Commit|Failure|Cause|Fix|Leftover temporary file): (\S.*)$", entry[1], re.M
+        )
+        if entry
+        else []
     )
-    if set(fields) != {"Commit", "Failure", "Cause", "Fix"}:
-        raise Refused("The run log needs an entry with the commit, failure, cause and fix.")
+    fields = dict(found)
+    if len(fields) != len(found):
+        raise Refused("A field of the run log entry is given twice.")
+    if set(fields) != {"Commit", "Failure", "Cause", "Fix", "Leftover temporary file"}:
+        raise Refused(
+            "The run log needs an entry with the commit, failure, cause, fix and "
+            "whether a temporary file was left over."
+        )
+    if fields["Leftover temporary file"].strip().lower() not in ("yes", "no"):
+        raise Refused("The run log's leftover temporary file line must be yes or no.")
     commit = re.fullmatch(r"`?([0-9a-f]{7,40})`?", fields["Commit"].strip())
     if not commit:
         raise Refused("The run log entry does not name the first attempt's commit.")
@@ -156,10 +168,23 @@ def fit(table: pl.DataFrame, seed: int) -> tuple[lgb.Booster, float]:
     return booster, best_threshold(booster.predict(x), y)
 
 
-def freeze(booster: lgb.Booster, path: Path) -> dict:
+def freeze(booster: lgb.Booster, path: Path, exclusive: bool = False) -> dict:
+    """Save a model and hash it. ``exclusive`` refuses to replace an existing file."""
+    if exclusive and path.exists():
+        raise FileExistsError(f"{path} already exists and is never overwritten.")
     path.parent.mkdir(parents=True, exist_ok=True)
     booster.save_model(path)
     return {"file": path.name, "sha256": sha256_file(path)}
+
+
+def next_attempt_dir(root: str | Path = MODELS_DIR) -> Path:
+    """The folder of this attempt's models: ``attempt-<n>``, after any earlier ones."""
+    taken = [
+        int(m[1])
+        for d in Path(root).glob("attempt-*")
+        if (m := re.fullmatch(r"attempt-(\d+)", d.name))
+    ]
+    return Path(root) / f"attempt-{max(taken, default=0) + 1}"
 
 
 def training_windows(split_path) -> dict[str, tuple[datetime, datetime]]:
@@ -247,21 +272,24 @@ def evaluate(
         low, high = windows[name]
         fitting_rows = (pl.col("timestamp") >= low) & (pl.col("timestamp") < high)
         fitting = primary.filter(fitting_rows)
-        seed_f1, hashes = [], {}
+        seed_f1, hashes, exclusive = [], {"primary": {}}, split == "test"
         for seed in SEEDS:
             booster, threshold = fit(fitting, seed)
             scores = booster.predict(x)
             flagged = scores >= threshold
             seed_f1.append(metrics(labels, flagged)["f1"])
+            # Every fitted model is saved and hashed, not only the pre-registered seed 0.
+            hashes["primary"][f"seed_{seed}"] = freeze(
+                booster, Path(models_dir) / f"{split}_{name}_seed{seed}.txt", exclusive
+            )
             if seed == 0:
-                hashes["primary"] = freeze(booster, Path(models_dir) / f"{split}_{name}.txt")
                 main_threshold, main_scores, flags[name] = threshold, scores, flagged
 
         strict_threshold, versions = None, [("primary", flags[name])]
         if strict is not None:
             booster, strict_threshold = fit(strict.filter(fitting_rows), 0)
             hashes["strict_minute"] = freeze(
-                booster, Path(models_dir) / f"{split}_{name}_strict.txt"
+                booster, Path(models_dir) / f"{split}_{name}_strict.txt", exclusive
             )
             versions.append(("strict_minute", booster.predict(x_strict) >= strict_threshold))
 
@@ -466,8 +494,9 @@ def main(argv: list[str] | None = None) -> None:
     if args.corrects:
         header["label"] = f"run after the test period was opened, to fix {args.corrects}"
         header["changes"] = args.changes
-    # A corrected run never replaces the original run's frozen models.
-    models_dir = Path(MODELS_DIR) / "corrected" if args.corrects else MODELS_DIR
+    # Each attempt keeps its models in its own folder, and nothing is overwritten.
+    models_dir = next_attempt_dir()
+    header["models_dir"] = str(models_dir)
     quietly(lambda: run(output, header, "test", ("headline", "second"), write_once, models_dir))
     print(f"Written: {output}")
 

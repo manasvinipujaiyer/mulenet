@@ -222,11 +222,12 @@ threshold, measure or tie rule. Where one refines wording of
 3. **Corrected run.** The original `reports/test_results.json` is committed straight after the
    run, before any corrected run, and the clean-tree check stays: the file is not excluded from
    it. The corrected run writes `reports/test_results_corrected.json`, never overwrites it, and
-   is allowed once. Its models are saved apart from the original's.
+   is allowed once. Its models are saved apart from the original's (clarification 28).
 4. **Re-run after a crash** (`--rerun-after-crash`):
    - It needs that `reports/test_results.json` does not exist.
    - It needs a committed entry in the Run log, headed `### Attempt 1 (crashed)`, with the lines
-     `- Commit:`, `- Failure:`, `- Cause:` and `- Fix:`. The commit is the first attempt's.
+     `- Commit:`, `- Failure:`, `- Cause:`, `- Fix:` and `- Leftover temporary file:` (yes or
+     no), each given once. The commit is the first attempt's.
    - Code may change, but only after the fix is merged through review. The run records the
      pre-registered code commit, the first attempt's commit and the new commit.
    - It is allowed once: it is refused if the Run log has a `### Re-run after crash` entry.
@@ -260,7 +261,7 @@ threshold, measure or tie rule. Where one refines wording of
     The project owner approves any further run.
 15. **Dry-run report.** `reports/week13_dryrun.json` is committed. No decision is taken from it.
 16. **Model hashes.** The SHA-256 hash of every fitted model file is published in the results
-    file.
+    file (see clarification 26).
 17. **Percentile method.** The bootstrap interval uses NumPy's default (linear) percentile
     method.
 18. **Writing the result.** `write_once` needs a file system with hard links, as on macOS. If
@@ -268,6 +269,25 @@ threshold, measure or tie rule. Where one refines wording of
 19. **What "read" means.** Until the test period is opened, no row at or after t2 is kept or
     scored. The pattern file is still read line by line, and the timestamp of a dropped row is
     parsed to decide that it is dropped.
+20. **Crashed corrected run.** It is not retried. Work stops and the project owner is asked.
+21. **Crashed first run.** It produces no result. The next attempt is the one re-run
+    (clarification 4). If the re-run crashes, work stops and the project owner is asked.
+22. **Count mismatch.** A mismatch with the split file (clarification 5) is a failure. Work
+    stops and the project owner is asked. No code change is made under the re-run for it.
+23. **Leftover temporary file.** The crash entry in the Run log says, on its required
+    `- Leftover temporary file:` line, whether a `.tmp` file was left over. A re-run checks that
+    the line is there. Nobody opens the file.
+24. **Minutes.** Time to detection is in minutes as exact decimals. Nothing is rounded.
+25. **Median.** The median of an even number of values is the mean of the two middle values.
+26. **Models saved and hashed.** Every fitted model is saved and its SHA-256 hash is in the
+    results file: seeds 0 to 4 of both models, and the strict-minute refit of each, 12 files in
+    all. If the strict-minute refit is not computed (clarification 13), 10 files.
+27. **Error messages.** Where the rules above say error messages show no counts, clarification
+    5 is the exception: its message shows the expected and observed counts, and nothing else.
+28. **Model folders.** Each attempt saves its model files in its own folder,
+    `models/attempt-<n>/`, and no file is overwritten. The files and hashes of earlier attempts
+    stay on record.
+29. **Dry run.** A dry run is not an attempt. It does not count towards the three.
 
 ## Run log
 

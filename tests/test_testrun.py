@@ -196,6 +196,7 @@ def test_pattern_counts_separate_unmatched_and_ambiguous_rows(files):
 
 def test_a_corrected_run_keeps_the_original_models(tmp_path, monkeypatch):
     seen = {}
+    monkeypatch.chdir(tmp_path)
 
     def fake_run(output, header, split, names, write, models_dir):
         seen.update(output=output, header=header, models_dir=models_dir)
@@ -203,7 +204,8 @@ def test_a_corrected_run_keeps_the_original_models(tmp_path, monkeypatch):
     monkeypatch.setattr(testrun, "check_preconditions", lambda *a: {"run_commit": "abc"})
     monkeypatch.setattr(testrun, "run", fake_run)
     testrun.main(["--corrects", "a bug", "--changes", "a fix"])
-    assert seen["models_dir"] != testrun.MODELS_DIR
+    assert seen["models_dir"] == Path("models/attempt-1")
+    assert seen["header"]["models_dir"] == "models/attempt-1"
     assert seen["header"]["label"].endswith("to fix a bug")
     assert seen["header"]["changes"] == "a fix"
     assert seen["output"] == Path(testrun.CORRECTED_PATH)
@@ -221,6 +223,7 @@ RUN_LOG_ENTRY = """## Run log
 - Failure: out of memory
 - Cause: the feature pass held two copies
 - Fix: free the first copy
+- Leftover temporary file: no
 """
 
 
@@ -253,6 +256,9 @@ def test_a_leftover_temporary_file_stops_the_run(tmp_path, monkeypatch):
             "needs an entry",
         ),
         (RUN_LOG_ENTRY.replace("`0123abc`", "unknown"), "does not name"),
+        (RUN_LOG_ENTRY.replace("file: no", "file: maybe"), "yes or no"),
+        (RUN_LOG_ENTRY.replace("- Leftover temporary file: no\n", ""), "needs an entry"),
+        (RUN_LOG_ENTRY + "- Fix: a second fix\n", "given twice"),
         (RUN_LOG_ENTRY + "\n### Re-run after crash\n- Commit: `4567def`\n", "already has"),
     ],
 )
@@ -322,6 +328,7 @@ def test_off_minute_timestamps_skip_only_the_strict_minute_detection(files, monk
     }
     assert "all_attempts" in model["time_to_detection"]["primary"]
     assert set(model["model_files"]) == {"primary"}
+    assert set(model["model_files"]["primary"]) == {f"seed_{n}" for n in range(5)}
     assert model["strict_minute_threshold"] is None
     assert model["classification"]["f1"] == model["seed_f1"]["values"][0]
 
@@ -344,3 +351,29 @@ def test_a_plain_run_needs_an_empty_run_log(tmp_path, monkeypatch):
         '{"files": [{"name": "HI-Small_Patterns.txt", "sha256": "x"}]}'
     )
     assert testrun.check_preconditions(output, None, None)["code_commit"] == "0123abc"
+
+
+def test_every_fitted_model_is_saved_and_hashed(files):
+    model = evaluate(files, "validation", ("second",))["models"]["second"]["model_files"]
+    assert set(model["primary"]) == {f"seed_{n}" for n in range(5)}
+    assert model["strict_minute"]["sha256"]
+    saved = sorted(p.name for p in (files[3] / "models").glob("*.txt"))
+    assert len(saved) == 6
+
+
+def test_attempts_keep_their_models_apart_and_never_overwrite(tmp_path):
+    assert testrun.next_attempt_dir(tmp_path) == tmp_path / "attempt-1"
+    (tmp_path / "attempt-1").mkdir()
+    (tmp_path / "attempt-3").mkdir()
+    (tmp_path / "attempt-x").mkdir()
+    assert testrun.next_attempt_dir(tmp_path) == tmp_path / "attempt-4"
+
+    class Booster:
+        def save_model(self, path):
+            Path(path).write_text("model")
+
+    target = tmp_path / "attempt-4" / "m.txt"
+    testrun.freeze(Booster(), target, exclusive=True)
+    with pytest.raises(FileExistsError):
+        testrun.freeze(Booster(), target, exclusive=True)
+    testrun.freeze(Booster(), target)
