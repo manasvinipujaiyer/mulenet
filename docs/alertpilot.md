@@ -319,9 +319,20 @@ uv run python -m mulenet.alertpilot.answer_key
 
 The first refits the model, checks its hash, writes the packs and
 [reports/week15_packs.json](../reports/week15_packs.json): the number of packs, the context sizes
-(minimum, median, maximum rows per pack), how many context lists reached the cap, the runtime, the
-peak memory and the hash check. It holds no label. Memory is limited to 4,096 MiB, and the report
+(minimum, median, maximum rows per pack), how many context lists hold exactly 25 rows, how many
+had rows left out, and the left-out rows by side, the runtime, the peak memory and the hash check. It holds no label. Memory is limited to 4,096 MiB, and the report
 flags a run above it. The second reads the packs and writes the key and its counts.
+
+## Planned Week 19 measures
+
+Fixed now, before any LLM output exists, so they cannot be chosen after seeing it. The answer key
+([reports/week15_answer_key.json](../reports/week15_answer_key.json)) has 200 alerts: 95
+laundering, all in a listed pattern, and 105 that are not laundering.
+
+- **False pattern rate.** On the 105 non-laundering alerts the correct answer is "no clear
+  pattern". Week 19 reports how often a pattern is claimed for them.
+- **Pattern-naming accuracy.** Scored on the 95 laundering alerts only, all of which are in a
+  listed pattern.
 
 ## Limits
 
