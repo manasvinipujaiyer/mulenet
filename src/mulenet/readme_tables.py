@@ -203,8 +203,9 @@ def render(results: dict) -> dict[str, str]:
         rows,
     )
     out["ttd_note"] = (
-        f"{count(crossing)} of the {count(attempts)} attempts cross the edge of the test period, "
-        f'so they are only partly covered. "Without" leaves them out.\n'
+        f"For {count(crossing)} of the {count(attempts)} attempts the clock starts before 9 "
+        f"September; their earlier rows are included, and nothing is cut off. "
+        f'"Without" leaves those attempts out.\n'
     )
 
     patterns = head["pattern_recall"]["by_pattern"]

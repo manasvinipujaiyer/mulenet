@@ -215,8 +215,8 @@ The bootstrap interval is too narrow, because transactions in one attempt are no
 
 ### Time to detection
 
-Minutes from the start of the clock. "Never flagged" is out of the attempts counted. 97 of the
-183 attempts cross the period's edge.
+Minutes from the start of the clock. "Never flagged" is out of the attempts counted. For 97 of the 183
+attempts the clock starts before 9 September; their earlier rows are included, and nothing is cut off.
 
 | Model | Version | Crossing | Attempts | Never flagged | Rate | Median minutes |
 |---|---|---|---|---|---|---|

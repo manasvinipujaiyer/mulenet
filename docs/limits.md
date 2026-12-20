@@ -8,13 +8,14 @@ explained. Nothing here is new: if a limit changes, change its source document a
 - **Synthetic data only.** HI-Small is IBM's simulated data. Nothing here shows how MuleNet
   would behave on real transactions ([README](../README.md)).
 - **Dates and counts differ from the paper.** The data has transactions on 18 dates, while the
-  paper's Table 4 says 10 days; the last 8 dates hold 1,108 transactions, all in the test
+  paper's Table 4 (arXiv v3) says 10 days; the last 8 dates hold 1,108 transactions, all in the test
   period. The data has 5,177 laundering transactions (1 in 980.9); the paper's table gives 3.6K
   and 1 per 981, which do not agree with each other
   ([evaluation plan, limits of the comparison](evaluation_plan.md#limits-of-the-comparison)).
 - **Pattern coverage.** In train and validation 1,597 of 3,566 laundering transactions (44.8%)
-  belong to no listed pattern. In the test period 371 of 1,611 do. An attempt that crosses the
-  edge of a period is only partly covered
+  belong to no listed pattern. In the test period 371 of 1,611 do. In the closed read used for validation, an attempt that
+  crosses t2 is only partly covered; in the test run nothing is cut off (see the post-run note in
+  the [run log](preregistration.md#run-log))
   ([week9_patterns.json](../reports/week9_patterns.json),
   [evaluation plan](evaluation_plan.md#limits-of-the-comparison)).
 - **Time zones.** The reference code converts timestamps with the machine's time zone; MuleNet
@@ -55,8 +56,8 @@ explained. Nothing here is new: if a limit changes, change its source document a
 - **Validation F1 is not comparable with the paper's test F1** ([model](model.md#limits)).
 - **Busy-account checks.** Removing rows changes the base rate, so a change in F1 is not
   evidence about busy accounts ([model](model.md#result-of-the-busy-account-check)).
-- **Memory.** The model and diagnostics runs load every row before the test period at once. This
-  is an accepted deviation, to be revisited only if a run peaks above 3 GB
+- **Memory.** The model and diagnostics runs, and the test run, hold every needed column in memory at once.
+  This is an accepted deviation, to be revisited only if a run peaks above 3 GB
   ([model](model.md#memory)).
 - **Units.** "MB" in earlier reports and documents means MiB, as the code computes it
   (`mulenet.runtime.peak_memory_mb`). The older reports and documents were left as they are.
@@ -77,8 +78,8 @@ explained. Nothing here is new: if a limit changes, change its source document a
   models ([evaluation plan](evaluation_plan.md#recall-by-laundering-pattern)).
 - **Strict-minute is a sensitivity check,** not a guaranteed bound: the refitted model can score
   better or worse ([evaluation plan](evaluation_plan.md#time-to-detection)).
-- **Time to detection** covers 183 attempts, of which 97 cross the edge of the test period, so
-  they are only partly covered; more than half are never flagged
+- **Time to detection** covers 183 attempts, for 97 of which the clock starts before 9 September
+  (their earlier rows are included, and nothing is cut off); more than half are never flagged
   ([evaluation plan](evaluation_plan.md#time-to-detection)).
 - **Reads of the test period before it was opened** (clarification 38 of the
   [pre-registration](preregistration.md)): conversion read, sorted and wrote every raw row and
@@ -87,6 +88,8 @@ explained. Nothing here is new: if a limit changes, change its source document a
   code scans the whole file lazily, and whether the reader touched test row groups was not
   verified; the pattern read parsed and dropped rows at or after the test period. No test label
   or pattern row was knowingly used, and none was used to choose a model, feature or measure.
+- **Pattern-read wording.** The pre-registration says the test read "keeps rows at or after t2";
+  the code kept every row. See the post-run note in the [run log](preregistration.md#run-log).
 - **Run log.** One attempt, no crash, no re-run, no corrected run, and no departure from the
   pre-registration found ([run log](preregistration.md#run-log)).
 

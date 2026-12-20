@@ -391,3 +391,7 @@ two differ, whatever else this document says of that plan.
 - **Leftover temporary file:** none was found.
 - **Flag:** `MULENET_OPEN_TEST=1` was set for that one command only.
 - **Departures from this document:** none found.
+
+**Post-run note (20 December 2026):** the test-mode pattern read kept every pattern row, including
+rows before t2, as clarification 1 implies. The wording "keeps rows at or after t2" describes the
+change from the closed read, not a filter. This did not affect any result.

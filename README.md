@@ -19,7 +19,8 @@ The models, features, threshold rule and measures were written down in the
 [pre-registration](docs/preregistration.md) before the test period was opened, and the test
 period was scored once. Both models are reported whatever they show. Every figure below is
 generated from [reports/test_results.json](reports/test_results.json) by
-`mulenet.readme_tables`, and a test checks that the README matches it.
+`mulenet.readme_tables`, and a test checks that these generated blocks match it. The prose
+around them is not checked by the test.
 
 <!-- results:begin results_table -->
 | Model | Training rows | Threshold | Flagged | TP / FP / FN | Precision | Recall | F1 (seed 0) | Bootstrap 95% interval | Seeds 0-4, mean ± sd |
@@ -41,7 +42,8 @@ bootstrap interval resamples transactions and is too narrow (see [Limits](#limit
 
 The closest published method is graph features with LightGBM on the same dataset: GFP + LightGBM
 62.86 ± 0.25 and GFP + XGBoost 63.23 ± 0.17 (HI-Small, minority-class F1 in percent, Table 2 of
-the NeurIPS 2023 proceedings; see [docs/baselines.md](docs/baselines.md)).
+the NeurIPS 2023 proceedings; see [docs/baselines.md](docs/baselines.md)). These figures were
+read from the paper's PDF by an AI tool and have not been checked by hand.
 
 <!-- results:begin comparison_table -->
 | Model | F1 (%) |
@@ -58,8 +60,8 @@ MuleNet is far below the published figures, as the table shows. This project doe
 the gap. These are the differences, all of them recorded before the run:
 
 - **Features:** seven simple, named features (fan-in and fan-out over 1 and 7 days, minutes since
-  the last inflow, an outflow share, a self-transfer flag) against the paper's richer graph
-  feature set. See [docs/features.md](docs/features.md).
+  the last inflow, an outflow share, a self-transfer flag) against the graph features of the
+  paper's Graph Feature Preprocessor (GFP), which this repository does not list. See [docs/features.md](docs/features.md).
 - **History:** stricter. A row uses only transactions at or before its own time. The reference
   GNN graphs hold every edge up to the end of the split's period, later edges included.
 - **Split code:** MuleNet reimplements the rule in the authors' GNN code. Whether the published
@@ -73,7 +75,7 @@ the gap. These are the differences, all of them recorded before the run:
 - **The ±:** the paper does not define it and appears to use 4 seeds. MuleNet uses seeds 0 to 4
   and the sample standard deviation.
 
-**What is reproduced and what is new.** The temporal split rule and the metric follow the
+**What is reproduced and what is new.** The temporal split rule (the authors' Multi-GNN code's rule) and the metric follow the
 paper's. The published results themselves are not reproduced: MuleNet is a different, simpler
 pipeline and scores far lower. New here are the investigator measures and the results by
 laundering pattern, which the paper does not report.
@@ -117,8 +119,8 @@ at least one laundering transaction in the period.
 
 ### Time to detection
 
-Minutes from an attempt's first transaction in the pattern file to its first flagged transaction
-in the test period. The strict-minute version recomputes the features with only strictly earlier
+Minutes from the timestamp of an attempt's earliest matched transaction to its first flagged
+transaction in the test period (clarification 6 of the pre-registration). The strict-minute version recomputes the features with only strictly earlier
 minutes and refits the model; it is a sensitivity check, not a bound.
 
 <!-- results:begin ttd_table -->
@@ -135,7 +137,7 @@ minutes and refits the model; it is a sensitivity check, not a bound.
 <!-- results:end ttd_table -->
 
 <!-- results:begin ttd_note -->
-97 of the 183 attempts cross the edge of the test period, so they are only partly covered. "Without" leaves them out.
+For 97 of the 183 attempts the clock starts before 9 September; their earlier rows are included, and nothing is cut off. "Without" leaves those attempts out.
 <!-- results:end ttd_note -->
 
 The median is over flagged attempts only; the rate column counts the attempts never flagged.
@@ -185,8 +187,8 @@ The full list, with links, is in [docs/limits.md](docs/limits.md). The main ones
 
 ## What I'd do next
 
-- **Richer graph features,** as in the paper: short cycles, 2-hop counts and more. v1 does not
-  build them.
+- **Richer graph features,** in the spirit of the paper's GFP: short cycles, 2-hop counts and
+  more. v1 does not build them.
 - **LI-Small and the alert-budget objective for v2:** train for a fixed daily alert budget and
   evaluate on LI-Small, which v1 never touches.
 - **Catching laundering outside the listed patterns:** almost none of it was caught here, and
@@ -251,6 +253,7 @@ You need [uv](https://docs.astral.sh/uv/). It installs Python 3.12 if needed, an
    uv run python -m mulenet.features
    ```
 
+   These commands also rewrite the committed `week9_*` and `week10_features.json` reports.
    The split is already committed in [splits/split_v1.json](splits/split_v1.json). Recomputing it
    (`mulenet.split`) counts test labels and needs `MULENET_OPEN_TEST=1`; it is not needed.
 
@@ -264,8 +267,8 @@ You need [uv](https://docs.astral.sh/uv/). It installs Python 3.12 if needed, an
    uv run python -m mulenet.candidates
    ```
 
-5. **Dry run** of the test-run code on validation with the second model. It shows the code runs,
-   and no decision is taken from it:
+5. **Dry run** of the test-run code on validation with the second model. It rewrites
+   `reports/week13_dryrun.json`, shows the code runs, and no decision is taken from it:
 
    ```bash
    uv run python -m mulenet.testrun --dry-run
