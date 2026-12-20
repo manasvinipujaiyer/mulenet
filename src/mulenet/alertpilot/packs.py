@@ -2,10 +2,10 @@
 
 A pack holds the alert, its seven feature values, the transactions of the sender and the receiver
 around it, and simple counts. It holds no label and no true pattern. Building the packs never reads
-the label column or the pattern file: the transactions come from ``scan_history``, which drops the
-label, and this module imports no pattern code. The refit that scores the alerts (``scoring``)
-reads train labels to fit the model and nothing else. Validation labels and patterns belong to
-``answer_key``.
+the label column or the pattern file: ``load_history``, ``build_pack`` and ``build_packs`` work
+on ``scan_history`` rows, which have no label, and this module imports no pattern code. The
+command ``run`` first refits the model (``scoring``), which reads train labels to fit it and no
+other label. Validation labels and patterns belong to ``answer_key``.
 
 Rules (documented in ``docs/alertpilot.md``):
 

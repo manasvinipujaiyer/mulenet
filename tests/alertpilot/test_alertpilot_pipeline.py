@@ -1,13 +1,15 @@
 """Refit, hash check, scoring and pack files on a small made-up dataset. No real data."""
 
+import copy
 import json
 from datetime import datetime
+from pathlib import Path
 
 import numpy as np
 import polars as pl
 import pytest
+from alertpilot_helpers import alert_row, pack_for
 
-from mulenet import patterns
 from mulenet.alertpilot import packs, scoring
 from mulenet.alertpilot.schema import validate_pack
 from mulenet.features import FEATURE_COLUMNS, compute_features
@@ -176,7 +178,7 @@ def test_rerunning_replaces_the_old_packs(dataset):
     assert len(list(arguments["packs_dir"].glob("alert_*.json"))) == 200
 
 
-def test_the_pack_command_reads_train_labels_only_and_no_pattern_file(dataset, monkeypatch):
+def test_the_pack_command_reads_train_labels_only_and_opens_no_pattern_file(dataset, monkeypatch):
     requested, scanned = [], []
     real_load, real_scan = scoring.load_split, packs.scan_history
 
@@ -189,26 +191,39 @@ def test_the_pack_command_reads_train_labels_only_and_no_pattern_file(dataset, m
         scanned.append(frame.collect_schema().names())
         return frame
 
-    def refuse(*args, **kwargs):
-        raise AssertionError("the pack command must not read the pattern file")
+    opened = []
+    real_read_text, real_open = Path.read_text, Path.open
+
+    def reading(self, *args, **kwargs):
+        opened.append(self.name)
+        return real_read_text(self, *args, **kwargs)
+
+    def opening(self, *args, **kwargs):
+        opened.append(self.name)
+        return real_open(self, *args, **kwargs)
 
     monkeypatch.setattr(scoring, "load_split", recording_load)
     monkeypatch.setattr(packs, "scan_history", checked_scan)
-    monkeypatch.setattr(patterns, "build_patterns", refuse)
-    monkeypatch.setattr(patterns, "parse_patterns", refuse)
+    monkeypatch.setattr(Path, "read_text", reading)
+    monkeypatch.setattr(Path, "open", opening)
     arguments = paths(dataset, results_with(dataset["tmp"] / "r.json", frozen(dataset)))
     requested.clear()  # Ignore the loads made to compute the expected hash above.
     packs.run(**arguments)
     # Labels are read for the training rows only, to fit. Validation labels are never loaded.
     assert requested == ["train"]
     assert scanned and all("is_laundering" not in names for names in scanned)
+    # No pattern file is opened, and nothing from MuleNet's pattern code is called.
+    assert not [name for name in opened if "pattern" in name.lower()]
 
 
-def test_a_failing_pack_leaves_the_old_packs_in_place(dataset):
-    arguments = paths(dataset, results_with(dataset["tmp"] / "r.json", frozen(dataset)))
-    packs.run(**arguments)
-    before = sorted(p.name for p in arguments["packs_dir"].glob("alert_*.json"))
+def test_a_failing_pack_leaves_the_old_packs_in_place(tmp_path):
+    folder = tmp_path / "packs"
+    old = pack_for([alert_row()])
+    packs.write_packs([old], folder)
+    newer = copy.deepcopy(old)
+    newer["alert"]["tx_index"] = 101
     bad = {"schema_version": "not a number"}
+    # A valid pack followed by a bad one: nothing is removed or written.
     with pytest.raises(ValueError, match="does not match the schema"):
-        packs.write_packs([bad], arguments["packs_dir"])
-    assert sorted(p.name for p in arguments["packs_dir"].glob("alert_*.json")) == before
+        packs.write_packs([newer, bad], folder)
+    assert sorted(p.name for p in folder.glob("alert_*.json")) == ["alert_0000100.json"]
