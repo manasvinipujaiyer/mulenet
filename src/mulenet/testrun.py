@@ -345,9 +345,12 @@ def check_preconditions(
     check_split("test")
     if git("status", "--porcelain"):
         raise Refused("The working tree is not clean.")
-    if output.with_name(output.name + ".tmp").exists():
-        raise Refused("A temporary result file is left over. Delete it unread and log it.")
+    for result in {Path(RESULTS_PATH), output}:
+        if result.with_name(result.name + ".tmp").exists():
+            raise Refused("A temporary result file is left over. Delete it unread and log it.")
     text = Path(PREREGISTRATION).read_text(encoding="utf-8")
+    if not corrects and not rerun and re.search(r"^### (Attempt|Re-run)", text, re.M):
+        raise Refused("The run log records an earlier attempt. Use --rerun-after-crash or ask.")
     named = CODE_COMMIT.search(text)
     if not named:
         raise Refused("The pre-registration does not yet name the code commit.")
@@ -376,7 +379,7 @@ def check_preconditions(
     sources = json.loads(Path("data_sources.json").read_text(encoding="utf-8"))["files"]
     expected = {f["name"]: f["sha256"] for f in sources}
     patterns = refuse_li(PATTERNS_PATH)
-    if sha256_file(patterns) != expected[patterns.name]:
+    if sha256_file(patterns) != expected.get(patterns.name):
         raise Refused("The pattern file does not match data_sources.json.")
     # A corrected run's code differs by design, so it names its own commit.
     commits = {"code_commit": named[1], "run_commit": git("rev-parse", "HEAD")}
@@ -452,6 +455,7 @@ def main(argv: list[str] | None = None) -> None:
         header = {
             "purpose": "Dry run on validation. No decision is taken from it.",
             "commit": git("rev-parse", "HEAD"),
+            "working_tree_clean": not git("status", "--porcelain"),
         }
         run(output, header, "validation", ("second",), write_json)
         print(f"Written: {output}")

@@ -163,3 +163,12 @@ def test_an_unmatched_row_outside_the_period_does_not_make_an_attempt_cross():
     result = measures.time_to_detection(pattern, matches, flagged, at(0), None)
     assert result["crossing_attempts"] == 1
     assert result["without_crossing"]["attempts"] == 1
+
+
+def test_a_cut_off_attempt_crosses_even_with_every_matched_row_inside():
+    pattern = pattern_frame([(0, 0, at(0, 1), True), (1, 0, at(0, 2), True)])
+    matches = pl.DataFrame({"row_id": [0, 1], "tx_index": [51, 52]})
+    flagged = pl.DataFrame({"tx_index": [52]})
+    result = measures.time_to_detection(pattern, matches, flagged, at(0), at(1))
+    assert result["crossing_attempts"] == 1
+    assert result["without_crossing"]["attempts"] == 0

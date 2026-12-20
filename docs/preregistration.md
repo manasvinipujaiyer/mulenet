@@ -102,7 +102,8 @@ summary:
 - the clock starts at the attempt's earliest matched transaction (clarification 6);
 - detection is the attempt's earliest test transaction scored at or above the threshold, in
   minutes from the start of the clock;
-- the never-flagged rate is over all attempts with at least one test transaction; the median
+- the never-flagged rate is over all attempts with at least one matched test transaction
+  (clarification 7); the median
   is over flagged attempts only; both are stated with and without crossing attempts;
 - if no attempt is flagged, the median is reported as "none", next to the never-flagged rate;
 - **primary:** features may use other transactions from the same minute;
@@ -212,7 +213,7 @@ threshold, measure or tie rule. Where one refines wording of
 
 1. **Cut-off marker.** In the test-mode pattern read no attempt is cut off at t2, so the marker
    is false for every row by definition. Whether an attempt crosses the evaluated period is
-   decided by its rows outside that period.
+   decided by its matched transactions outside that period (clarification 8).
 2. **Temporary results file.** The result is still written in one atomic step, through
    `reports/test_results.json.tmp`.
    - The entry point refuses to start if that `.tmp` file exists.

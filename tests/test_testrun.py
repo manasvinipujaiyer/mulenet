@@ -272,8 +272,8 @@ def test_a_rerun_allows_code_changes_and_records_both_commits(tmp_path, monkeypa
     result = testrun.check_preconditions(output, None, None, True)
     assert result["first_attempt_commit"] == "0123abc"
     assert result["code_commit"] == "0123abc"
-    # The same code change is refused for an ordinary run.
-    with pytest.raises(testrun.Refused, match="differs"):
+    # An ordinary run is refused once the run log records an attempt.
+    with pytest.raises(testrun.Refused, match="earlier attempt"):
         testrun.check_preconditions(output, None, None)
     # A re-run is for a run that wrote nothing.
     output.parent.mkdir()
@@ -324,3 +324,23 @@ def test_off_minute_timestamps_skip_only_the_strict_minute_detection(files, monk
     assert set(model["model_files"]) == {"primary"}
     assert model["strict_minute_threshold"] is None
     assert model["classification"]["f1"] == model["seed_f1"]["values"][0]
+
+
+def test_a_corrected_run_is_stopped_by_the_results_files_leftover_too(tmp_path, monkeypatch):
+    rerun_setup(tmp_path, monkeypatch, log="## Run log\n\nNo runs yet.\n")
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    (reports / "test_results.json").write_text("{}")
+    (reports / "test_results.json.tmp").write_text("{}")
+    with pytest.raises(testrun.Refused, match="left over"):
+        testrun.check_preconditions(reports / "test_results_corrected.json", "a bug", "a fix")
+
+
+def test_a_plain_run_needs_an_empty_run_log(tmp_path, monkeypatch):
+    output = rerun_setup(tmp_path, monkeypatch, log="## Run log\n\nNo runs yet.\n", changed="")
+    monkeypatch.setattr(testrun, "sha256_file", lambda path: "x")
+    monkeypatch.setattr(testrun, "PATTERNS_PATH", "HI-Small_Patterns.txt")
+    (tmp_path / "data_sources.json").write_text(
+        '{"files": [{"name": "HI-Small_Patterns.txt", "sha256": "x"}]}'
+    )
+    assert testrun.check_preconditions(output, None, None)["code_commit"] == "0123abc"
