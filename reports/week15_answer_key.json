@@ -1,0 +1,34 @@
+{
+  "scope": "Counts only, for the validation alerts. The answer key itself is not committed.",
+  "alerts": 200,
+  "laundering": 95,
+  "laundering_in_a_listed_pattern": 95,
+  "laundering_in_no_listed_pattern": 0,
+  "not_laundering_but_in_a_pattern": 0,
+  "by_day": {
+    "2022-09-07": {
+      "alerts": 100,
+      "laundering": 49
+    },
+    "2022-09-08": {
+      "alerts": 100,
+      "laundering": 46
+    }
+  },
+  "laundering_by_pattern_type": {
+    "BIPARTITE": 3,
+    "CYCLE": 12,
+    "FAN-IN": 17,
+    "FAN-OUT": 7,
+    "GATHER-SCATTER": 16,
+    "RANDOM": 5,
+    "SCATTER-GATHER": 17,
+    "STACK": 18
+  },
+  "distinct_attempts": 56,
+  "run": {
+    "total_seconds": 0.72,
+    "peak_memory_mb": 598.3,
+    "above_limit": false
+  }
+}

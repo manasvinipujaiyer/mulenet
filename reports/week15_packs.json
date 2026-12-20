@@ -1,0 +1,36 @@
+{
+  "scope": "Validation (7-8 September). Built from the transaction data alone.",
+  "schema_version": 1,
+  "rules": {
+    "window_hours": 24,
+    "cap_per_side": 25
+  },
+  "model_check": {
+    "model": "second",
+    "seed": 0,
+    "expected_sha256": "ffb18c4af9a45b3776e34a5c0bc4288e0974a49ee2dd7aed3a46b4ab2ef26c43",
+    "refit_sha256": "ffb18c4af9a45b3776e34a5c0bc4288e0974a49ee2dd7aed3a46b4ab2ef26c43",
+    "match": true,
+    "fitting_rows": 2134000,
+    "threshold": 0.09756965330668928
+  },
+  "packs": 200,
+  "packs_by_day": {
+    "2022-09-07": 100,
+    "2022-09-08": 100
+  },
+  "context_rows_per_pack": {
+    "min": 2,
+    "median": 15.0,
+    "max": 70
+  },
+  "context_lists": 800,
+  "context_lists_at_the_cap": 14,
+  "packs_with_a_list_at_the_cap": 12,
+  "rows_left_out": 168,
+  "run": {
+    "total_seconds": 19.91,
+    "peak_memory_mb": 661.5,
+    "above_limit": false
+  }
+}
