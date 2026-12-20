@@ -123,7 +123,7 @@ at least one laundering transaction in the period.
 <!-- results:end mule_table -->
 
 <!-- results:begin mule_baseline -->
-At most 3,222 accounts (two per laundering transaction, 1,611 × 2) touch a laundering transaction, so at most 1.5% of the 215,415 sender accounts are true mules; a random top 100 would hold at most about 1.5. This is an upper bound from counts.
+At most 3,222 accounts (two per laundering transaction, 1,611 × 2) touch a laundering transaction, so at most 1.5% of the 215,415 sender accounts are true mules; 100 randomly chosen sender accounts would hold on average at most about 1.5. This is an upper bound from counts.
 <!-- results:end mule_baseline -->
 
 ### Time to detection

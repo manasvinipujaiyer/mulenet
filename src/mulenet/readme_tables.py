@@ -2,7 +2,9 @@
 
 Every number between a pair of ``<!-- results:begin NAME -->`` and ``<!-- results:end NAME -->``
 markers in the README is generated here from the committed report, so the README cannot drift
-from it. Nothing is computed beyond rounding and the shares named in the text.
+from it. Nothing is computed beyond rounding, the shares named in the text and simple
+arithmetic on committed counts: the expected laundering among 100 random transactions, and an
+upper bound on true mules (two accounts per laundering transaction) scaled to 100 accounts.
 
 Run from the repository root: ``uv run python -m mulenet.readme_tables`` rewrites the blocks,
 and ``--check`` only reports whether they are up to date.
@@ -190,13 +192,15 @@ def render(results: dict) -> dict[str, str]:
     )
 
     ranking = head["mule_ranking"]
+    # Each laundering transaction has one sender and one receiver, so it touches at most two
+    # accounts (one for a self-transfer). Arithmetic on committed counts only.
     touching = 2 * results["laundering"]
     upper = touching / ranking["sender_accounts"]
     out["mule_baseline"] = (
         f"At most {count(touching)} accounts (two per laundering transaction, "
         f"{count(results['laundering'])} × 2) touch a laundering transaction, so at most "
         f"{upper:.1%} of the {count(ranking['sender_accounts'])} sender accounts are true mules; "
-        f"a random top {ranking['ranked']} would hold at most about "
+        f"{ranking['ranked']} randomly chosen sender accounts would hold on average at most about "
         f"{ranking['ranked'] * upper:.1f}. This is an upper bound from counts.\n"
     )
 

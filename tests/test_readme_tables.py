@@ -72,9 +72,9 @@ def test_random_baselines_are_computed_from_the_counts(results):
         "laundering transactions on 9 September (514 of 654,467) and 0.21 on 10 September "
         "(442 of 208,325).\n"
     )
-    assert blocks["mule_baseline"].startswith(
+    assert blocks["mule_baseline"] == (
         "At most 3,222 accounts (two per laundering transaction, 1,611 × 2) touch a laundering "
         "transaction, so at most 1.5% of the 215,415 sender accounts are true mules; "
-        "a random top 100 would hold at most about 1.5."
+        "100 randomly chosen sender accounts would hold on average at most about 1.5. "
+        "This is an upper bound from counts.\n"
     )
-    assert "upper bound" in blocks["mule_baseline"]
