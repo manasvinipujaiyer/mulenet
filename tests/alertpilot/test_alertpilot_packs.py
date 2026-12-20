@@ -14,6 +14,7 @@ from alertpilot_helpers import (
     tx,
 )
 
+from mulenet.alertpilot import packs
 from mulenet.alertpilot.scoring import top_alerts
 
 
@@ -178,3 +179,20 @@ def test_the_alert_is_not_its_own_context_and_features_keep_their_names():
         "inflow_share_left_24h",
         "is_self_transfer",
     ]
+
+
+def test_report_separates_lists_of_exactly_the_cap_from_lists_with_rows_left_out():
+    rows = [alert_row()]
+    rows += [tx(10 + i, at(-i), "A", f"C{i}") for i in range(1, 4)]  # 3 before, cap 2
+    rows += [tx(20 + i, at(i), f"D{i}", "A") for i in range(1, 3)]  # exactly 2 after
+    pack = pack_for(rows, cap=2)
+    report = packs.summarise([pack], {"match": True}, 1.0)
+    assert report["packs"] == 1
+    assert report["context_lists"] == 4  # two accounts, two sides
+    # Both of A's lists hold 2 rows, but only the "before" list had a row left out.
+    assert report["lists_holding_exactly_cap_rows"] == 2
+    assert report["lists_with_rows_left_out"] == 1
+    assert report["packs_with_a_list_holding_cap_rows"] == 1
+    assert report["packs_with_rows_left_out"] == 1
+    assert report["rows_left_out"] == {"before": 1, "after": 0, "total": 1}
+    assert report["context_rows_per_pack"] == {"min": 4, "median": 4, "max": 4}

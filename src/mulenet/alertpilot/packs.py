@@ -243,18 +243,22 @@ def summarise(packs: list[dict], check: dict, seconds: float) -> dict:
         sum(len(a["context"]["before"]) + len(a["context"]["after"]) for a in p["accounts"])
         for p in packs
     ]
+    sides = ("before", "after")
     lists = [
-        (len(a["context"][side]), a["left_out"][side])
+        (len(a["context"][side]), a["left_out"][side], side)
         for p in packs
         for a in p["accounts"]
-        for side in ("before", "after")
+        for side in sides
     ]
     cap = packs[0]["rules"]["cap_per_side"]
-    at_cap = sum(1 for kept, _ in lists if kept == cap)
-    with_cap = sum(
-        1
-        for p in packs
-        if any(len(a["context"][s]) == cap for a in p["accounts"] for s in ("before", "after"))
+    exactly_cap = [item for item in lists if item[0] == cap]
+    left_out = [item for item in lists if item[1] > 0]
+    by_side = {side: sum(n for _, n, s in lists if s == side) for side in sides}
+    with_cap_size = sum(
+        1 for p in packs if any(len(a["context"][s]) == cap for a in p["accounts"] for s in sides)
+    )
+    with_left_out = sum(
+        1 for p in packs if any(a["left_out"][s] > 0 for a in p["accounts"] for s in sides)
     )
     peak = peak_memory_mb()
     return {
@@ -269,9 +273,11 @@ def summarise(packs: list[dict], check: dict, seconds: float) -> dict:
         },
         "context_rows_per_pack": sizes(per_pack),
         "context_lists": len(lists),
-        "context_lists_at_the_cap": at_cap,
-        "packs_with_a_list_at_the_cap": with_cap,
-        "rows_left_out": sum(left_out for _, left_out in lists),
+        "lists_holding_exactly_cap_rows": len(exactly_cap),
+        "lists_with_rows_left_out": len(left_out),
+        "packs_with_a_list_holding_cap_rows": with_cap_size,
+        "packs_with_rows_left_out": with_left_out,
+        "rows_left_out": {**by_side, "total": sum(by_side.values())},
         "run": {
             "total_seconds": round(seconds, 2),
             "peak_memory_mb": peak,
