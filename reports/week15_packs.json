@@ -35,8 +35,8 @@
     "total": 168
   },
   "run": {
-    "total_seconds": 19.47,
-    "peak_memory_mb": 671.0,
+    "total_seconds": 16.92,
+    "peak_memory_mb": 645.2,
     "above_limit": false
   }
 }
