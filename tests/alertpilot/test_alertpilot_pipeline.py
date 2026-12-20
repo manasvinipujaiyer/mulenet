@@ -1,7 +1,9 @@
 """Refit, hash check, scoring and pack files on a small made-up dataset. No real data."""
 
+import builtins
 import copy
 import json
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -10,6 +12,7 @@ import polars as pl
 import pytest
 from alertpilot_helpers import alert_row, pack_for
 
+from mulenet import patterns
 from mulenet.alertpilot import packs, scoring
 from mulenet.alertpilot.schema import validate_pack
 from mulenet.features import FEATURE_COLUMNS, compute_features
@@ -202,17 +205,31 @@ def test_the_pack_command_reads_train_labels_only_and_opens_no_pattern_file(data
         opened.append(self.name)
         return real_open(self, *args, **kwargs)
 
+    real_builtin_open = builtins.open
+
+    def builtin_open(file, *args, **kwargs):
+        if isinstance(file, str | os.PathLike):
+            opened.append(Path(file).name)
+        return real_builtin_open(file, *args, **kwargs)
+
+    def refuse(*args, **kwargs):
+        raise AssertionError("the pack command must not call MuleNet's pattern code")
+
     monkeypatch.setattr(scoring, "load_split", recording_load)
     monkeypatch.setattr(packs, "scan_history", checked_scan)
     monkeypatch.setattr(Path, "read_text", reading)
     monkeypatch.setattr(Path, "open", opening)
+    monkeypatch.setattr(builtins, "open", builtin_open)
+    # The real pattern reader opens the file with the builtin open, so it is refused by name too.
+    monkeypatch.setattr(patterns, "build_patterns", refuse)
+    monkeypatch.setattr(patterns, "parse_patterns", refuse)
     arguments = paths(dataset, results_with(dataset["tmp"] / "r.json", frozen(dataset)))
     requested.clear()  # Ignore the loads made to compute the expected hash above.
     packs.run(**arguments)
     # Labels are read for the training rows only, to fit. Validation labels are never loaded.
     assert requested == ["train"]
     assert scanned and all("is_laundering" not in names for names in scanned)
-    # No pattern file is opened, and nothing from MuleNet's pattern code is called.
+    # No pattern file is opened by any route, and MuleNet's pattern code is never called.
     assert not [name for name in opened if "pattern" in name.lower()]
 
 

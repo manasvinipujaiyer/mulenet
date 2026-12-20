@@ -7,8 +7,9 @@ type and attempt, from MuleNet's existing pattern membership for validation. The
 
 This is the only AlertPilot module that reads validation labels or the pattern file, and the
 pack-building code does not import it. (``scoring`` reads train labels, to fit the model, and
-the matching here reads train labels too, as the Week 9 membership does.) Validation only: it never
-reads the test period's transactions or labels.
+the matching here reads train labels too, as the Week 9 membership does.) Validation only: it reads
+no test-period transaction or label. Like v1, the pattern parser does read the timestamps of the
+pattern file's lines at or after t2 and drops them, and the file is hashed as a whole.
 
 Run from the repository root: ``uv run python -m mulenet.alertpilot.answer_key``
 """
