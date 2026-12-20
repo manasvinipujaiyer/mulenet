@@ -63,3 +63,18 @@ def test_minutes_and_labels():
     assert rt.minutes(12.5) == "12.5"
     assert rt.minutes("none") == "none"
     assert rt.f4(0.17958) == "0.1796"
+
+
+def test_random_baselines_are_computed_from_the_counts(results):
+    blocks = rt.render(results)
+    assert blocks["alerts_baseline"] == (
+        "For comparison, 100 randomly chosen transactions would hold on average 0.08 "
+        "laundering transactions on 9 September (514 of 654,467) and 0.21 on 10 September "
+        "(442 of 208,325).\n"
+    )
+    assert blocks["mule_baseline"].startswith(
+        "At most 3,222 accounts (two per laundering transaction, 1,611 × 2) touch a laundering "
+        "transaction, so at most 1.5% of the 215,415 sender accounts are true mules; "
+        "a random top 100 would hold at most about 1.5."
+    )
+    assert "upper bound" in blocks["mule_baseline"]

@@ -147,6 +147,22 @@ def render(results: dict) -> dict[str, str]:
         rows,
     )
 
+    # Arithmetic on counts already in the committed report. No new run, no new data read.
+    days = [key for key in head["alerts"] if not key.startswith("later")]
+    parts = []
+    for number, key in enumerate(days):
+        a = head["alerts"][key]
+        expected = a["alerts"] * a["laundering"] / a["transactions"]
+        noun = " laundering transactions" if number == 0 else ""
+        parts.append(
+            f"{expected:.2f}{noun} on {day_label(key)} "
+            f"({count(a['laundering'])} of {count(a['transactions'])})"
+        )
+    out["alerts_baseline"] = (
+        f"For comparison, {head['alerts'][days[0]]['alerts']} randomly chosen transactions would "
+        f"hold on average {' and '.join(parts)}.\n"
+    )
+
     pooled = head["alerts"]["later dates"]
     pooled_second = second["alerts"]["later dates"]
     share = pooled["laundering"] / pooled["transactions"]
@@ -171,6 +187,17 @@ def render(results: dict) -> dict[str, str]:
             ]
             for name, model in models.items()
         ],
+    )
+
+    ranking = head["mule_ranking"]
+    touching = 2 * results["laundering"]
+    upper = touching / ranking["sender_accounts"]
+    out["mule_baseline"] = (
+        f"At most {count(touching)} accounts (two per laundering transaction, "
+        f"{count(results['laundering'])} × 2) touch a laundering transaction, so at most "
+        f"{upper:.1%} of the {count(ranking['sender_accounts'])} sender accounts are true mules; "
+        f"a random top {ranking['ranked']} would hold at most about "
+        f"{ranking['ranked'] * upper:.1f}. This is an upper bound from counts.\n"
     )
 
     rows = []

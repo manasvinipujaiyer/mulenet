@@ -102,6 +102,10 @@ threshold.
 |  |  | Second (2–6 September) | 35 | 0.3500 | 0.0792 |
 <!-- results:end alerts_table -->
 
+<!-- results:begin alerts_baseline -->
+For comparison, 100 randomly chosen transactions would hold on average 0.08 laundering transactions on 9 September (514 of 654,467) and 0.21 on 10 September (442 of 208,325).
+<!-- results:end alerts_baseline -->
+
 <!-- results:begin pooled_note -->
 The pooled later dates (1,108 transactions in all) have one budget of 100 alerts, reported apart from the two days. Their alert precision (0.99 for the headline model, 1.00 for the second) reflects their makeup, not model skill: 655 of those 1,108 transactions are laundering (59.1%), against 0.19% of all test transactions.
 <!-- results:end pooled_note -->
@@ -117,6 +121,10 @@ at least one laundering transaction in the period.
 | **Headline (2–8 September)** | 215,415 | 82 | 0.82 |
 | Second (2–6 September) | 215,415 | 77 | 0.77 |
 <!-- results:end mule_table -->
+
+<!-- results:begin mule_baseline -->
+At most 3,222 accounts (two per laundering transaction, 1,611 × 2) touch a laundering transaction, so at most 1.5% of the 215,415 sender accounts are true mules; a random top 100 would hold at most about 1.5. This is an upper bound from counts.
+<!-- results:end mule_baseline -->
 
 ### Time to detection
 
