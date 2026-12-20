@@ -98,8 +98,10 @@ period is opened.
 Reported for both models; the headline model's figure is the main one. The definitions
 below apply to each model separately.
 
-These definitions will be used unchanged in the pre-registration, before the test period
-is opened.
+These definitions will be used in the pre-registration, before the test period is
+opened, as refined by clarifications 6 to 9 and 24 there (the start of the clock, unmatched
+rows and the never-flagged denominator, crossing, the detection transaction, and minutes).
+Where they differ, the clarifications govern.
 
 - **Model and threshold:** the frozen model named in the pre-registration, scored
   on the rows of the evaluated period. Its threshold is chosen by the same rule as
@@ -155,7 +157,8 @@ is opened.
   attempts it keeps. Without it this measure cannot be
   computed for the test period. Partial coverage is stated wherever the measure is
   reported.
-- Nothing is computed for this measure yet.
+- Computed on validation by the dry run (`reports/week13_dryrun.json`), to show the code
+  runs; no decision is taken from it. Nothing is computed for the test period yet.
 
 ## LI-Small
 

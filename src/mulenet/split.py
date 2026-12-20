@@ -26,8 +26,7 @@ from mulenet.runtime import peak_memory_mb, sha256_file, write_json
 TARGET_SHARES = (0.6, 0.2, 0.2)
 MICROSECONDS_PER_DAY = 86_400 * 1_000_000
 REFERENCE = (
-    "https://github.com/IBM/Multi-GNN/blob/"
-    "252b0252afca109d1d216c411c59ff70753b25fc/data_loading.py"
+    "https://github.com/IBM/Multi-GNN/blob/252b0252afca109d1d216c411c59ff70753b25fc/data_loading.py"
 )
 
 
@@ -79,9 +78,7 @@ def choose_split_days(daily_transactions: Sequence[int]) -> tuple[int, int]:
 
 def find_boundaries(parquet_path: str | Path) -> Boundaries:
     """Compute the split from the timestamp column alone. No labels are read."""
-    timestamps = (
-        pl.scan_parquet(refuse_li(parquet_path)).select("timestamp").collect().to_series()
-    )
+    timestamps = pl.scan_parquet(refuse_li(parquet_path)).select("timestamp").collect().to_series()
     microseconds = timestamps.cast(pl.Int64)
     days = ((microseconds - microseconds.min()) // MICROSECONDS_PER_DAY).to_numpy()
     daily = np.bincount(days).tolist()

@@ -2,7 +2,8 @@
 
 Rows at or after t2 are dropped while the file is read, and nothing about them is
 reported. An attempt that also has earlier rows is marked cut off in the membership
-table only, never counted in the report.
+table only, never counted in the report. The test run reads the file with
+``include_test``, which keeps those rows, so no attempt is cut off there.
 
 Run from the repository root: ``uv run python -m mulenet.patterns``
 """
@@ -18,7 +19,7 @@ import polars as pl
 
 from mulenet.convert import TIMESTAMP_FORMAT
 from mulenet.data import PARQUET_PATH, SPLIT_PATH, load_split, read_boundaries
-from mulenet.guards import refuse_li
+from mulenet.guards import check_split, refuse_li
 from mulenet.runtime import peak_memory_mb, sha256_file, write_json
 
 BEGIN = "BEGIN LAUNDERING ATTEMPT - "
@@ -76,12 +77,15 @@ def parse_row(line: str, number: int) -> dict:
     return row
 
 
-def parse_patterns(path: str | Path, t2: datetime) -> pl.DataFrame:
-    """One row per pattern transaction before t2.
+def parse_patterns(path: str | Path, t2: datetime, include_test: bool = False) -> pl.DataFrame:
+    """One row per pattern transaction before t2, or all of them with ``include_test``.
 
     Attempts are numbered from 0 in file order, counting only those with at least
-    one row before t2.
+    one kept row. ``include_test`` keeps rows at or after t2 as well, and is refused
+    unless the test split is open. Only the test run uses it.
     """
+    if include_test:
+        check_split("test")
     rows: list[dict] = []
     attempts = 0
     current = None
@@ -114,7 +118,7 @@ def parse_patterns(path: str | Path, t2: datetime) -> pl.DataFrame:
                 current = None
             elif current is None:
                 raise ValueError(f"Line {number}: text outside an attempt.")
-            elif parse_time(line, number) >= t2:
+            elif parse_time(line, number) >= t2 and not include_test:
                 cut_off = True
             else:
                 kept.append(parse_row(line, number))
@@ -188,9 +192,7 @@ def build_patterns(
     t1, t2 = read_boundaries(split_path)
     pattern = parse_patterns(patterns_path, t2)
 
-    frames = {
-        name: load_split(name, parquet_path, split_path) for name in ("train", "validation")
-    }
+    frames = {name: load_split(name, parquet_path, split_path) for name in ("train", "validation")}
     transactions = (
         pl.concat(frames.values())
         .select("tx_index", *MATCH_COLUMNS, "is_laundering")
@@ -243,9 +245,9 @@ def build_patterns(
             "pattern_rows_sharing_a_transaction": exact.height
             - exact_matches["tx_index"].n_unique(),
             "transactions_in_more_than_one_attempt": repeated,
-            "matched_but_not_labelled_laundering": exact_matches.filter(
-                ~pl.col("is_laundering")
-            )["tx_index"].n_unique(),
+            "matched_but_not_labelled_laundering": exact_matches.filter(~pl.col("is_laundering"))[
+                "tx_index"
+            ].n_unique(),
         },
         "laundering_by_pattern_membership": {
             name: coverage(frame, membership) for name, frame in laundering.items()

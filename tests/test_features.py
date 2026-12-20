@@ -231,9 +231,7 @@ def brute_force(rows, strict=False):
             )
         incoming = [o for o in history if o["to_account_key"] == sender]
         values["minutes_since_last_in"] = (
-            (now - max(o["timestamp"] for o in incoming)).total_seconds() / 60
-            if incoming
-            else None
+            (now - max(o["timestamp"] for o in incoming)).total_seconds() / 60 if incoming else None
         )
         currency = row["payment_currency"]
         inflows = [

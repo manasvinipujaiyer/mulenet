@@ -88,8 +88,8 @@ def files(tmp_path, monkeypatch):
 
 def test_parser_reads_attempts_and_drops_rows_from_t2(files):
     parsed = parse_patterns(files[0], T2)
-    attempts = parsed.select("attempt_id", "pattern_type", "attempt_cut_off").unique().sort(
-        "attempt_id"
+    attempts = (
+        parsed.select("attempt_id", "pattern_type", "attempt_cut_off").unique().sort("attempt_id")
     )
     assert attempts.rows() == [(0, "FAN-OUT", False), (1, "CYCLE", False), (2, "STACK", True)]
     assert parsed.height == 8
