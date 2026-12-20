@@ -19,7 +19,10 @@ def flatten(value, prefix: str = "") -> dict[str, str]:
     if isinstance(value, dict) and value:
         out: dict[str, str] = {}
         for key, item in value.items():
-            out.update(flatten(item, f"{prefix}.{key}" if prefix else str(key)))
+            for path, text in flatten(item, f"{prefix}.{key}" if prefix else str(key)).items():
+                if path in out:
+                    raise ValueError(f"Two values share the path {path}.")
+                out[path] = text
         return out
     return {prefix or "(whole file)": value if isinstance(value, str) else json.dumps(value)}
 

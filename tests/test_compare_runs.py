@@ -65,3 +65,10 @@ def test_every_flattened_path_of_both_files_is_in_the_table(tmp_path):
         "only_corrected": ("-", "3"),
     }
     assert rows == expected
+
+
+def test_two_values_with_one_path_are_refused():
+    import pytest
+
+    with pytest.raises(ValueError, match="share the path"):
+        compare_runs.flatten({"a.b": 1, "a": {"b": 2}})

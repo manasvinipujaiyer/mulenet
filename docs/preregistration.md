@@ -95,9 +95,9 @@ The seed-0 fit is the pre-registered model for every other measure.
 
 ### Time to detection
 
-The definitions in [evaluation_plan.md](evaluation_plan.md) ("Time to detection") apply
-unchanged, to each model separately. They are the authoritative text; the list below is only a
-summary:
+The definitions in [evaluation_plan.md](evaluation_plan.md) ("Time to detection") apply, as
+refined by clarifications 6 to 9 and 24, to each model separately. They are the authoritative
+text; the list below is only a summary:
 
 - the clock starts at the attempt's earliest matched transaction (clarification 6);
 - detection is the attempt's earliest test transaction scored at or above the threshold, in
@@ -115,8 +115,8 @@ summary:
 
 Recall at each model's threshold for each of bipartite, cycle, fan-in, fan-out,
 gather-scatter, random, scatter-gather and stack, plus a "no pattern" row for laundering
-transactions in no listed pattern. Each figure is given with the number of transactions
-behind it.
+transactions in no listed pattern (see clarification 7 for rows that match no transaction or
+more than one). Each figure is given with the number of transactions behind it.
 
 - A laundering transaction in more than one pattern counts in each of those patterns' recall.
   The number of such transactions is reported.
@@ -132,7 +132,8 @@ bank codes, adds a row to membership.
 ## Comparison with the paper
 
 HI-Small, NeurIPS 2023 proceedings, Table 2, minority-class F1 in percent
-(see [baselines.md](baselines.md)):
+(see [baselines.md](baselines.md); the figures were read from the PDF by an AI tool and not
+checked by hand):
 
 | Published model | F1 (%) |
 |---|---|
@@ -238,11 +239,14 @@ two differ, whatever else this document says of that plan.
 5. **Row counts.** Before scoring, the evaluated period's row count and laundering count are
    checked against [split_v1.json](../splits/split_v1.json) (863,900 and 1,611 for the test
    split). On a mismatch the run stops and its error shows the expected and observed counts,
-   which the split file makes public. Nothing else about the test data is printed.
+   which is the one exception to the rule above: the expected counts are public in the split
+   file, and the observed ones are shown so that a wrong split is seen. Nothing else about the
+   test data is printed.
 6. **Start of the clock.** It refines the evaluation plan's "the attempt's first transaction in
    the pattern file": it is the earliest timestamp among the attempt's matched transactions.
 7. **Unmatched pattern rows.** This refines the evaluation plan's never-flagged denominator.
-   Unmatched rows are left out of membership, as above. An attempt with
+   Unmatched rows are left out of membership, as above, so a laundering transaction listed
+   only in unmatched or ambiguous rows is in the "no pattern" row. An attempt with
    a pattern row in the evaluated period but no matched transaction in it is left out of the
    never-flagged denominator and of the median. The number of such attempts is reported, for
    each version of the measure, with the other time-to-detection figures.
@@ -261,7 +265,9 @@ two differ, whatever else this document says of that plan.
     evaluated-period timestamp is tested for being a whole minute. If any is not, the run does
     not crash and does not round. The strict-minute time to detection is reported as "not
     computed", with the number of non-whole-minute rows, and everything else is computed as
-    planned. The strict-minute refit is then not made either.
+    planned. The strict-minute refit is then not made either. This covers the evaluated period.
+    Every row of the history was already whole-minute in validation, and conversion parses
+    minutes only, so no strict-minute crash is expected.
 14. **Attempt limit.** It is enforced by procedure (the existing-file checks and the Run log)
     and by the attempt folders (clarification 30). The project owner approves any further run.
 15. **Dry-run report.** `reports/week13_dryrun.json` is committed. No decision is taken from it.
@@ -295,12 +301,14 @@ two differ, whatever else this document says of that plan.
 29. **Dry run.** A dry run is not an attempt. It does not count towards the three, and it is
     exempt from the run's preconditions: the flag, the clean tree, the Run log, the
     leftover-file checks, the code-commit check and the pattern-file hash.
-30. **Attempt folders.** Every check that reads no test-period data runs first: the flag, the
-    clean tree, the leftover `.tmp` file, the code commit, the pattern-file hash and the Run
-    log. A refusal there is not an attempt and creates no folder, and its reason is always
+30. **Attempt folders.** Every check that parses, counts or scores no test-period row runs
+    first: the flag, the clean tree, the leftover `.tmp` file, the code commit, the Run log,
+    the training windows and the pattern-file hash (which reads the file's bytes, test rows
+    included, without parsing any). A refusal there is not an attempt and creates no folder, and its reason is always
     shown. Then the attempt creates its `models/attempt-<n>/` folder, before any test-period
-    row is read. Only the checks that read test-period rows (for example the row and laundering
-    counts, the whole-minute check and the pattern-type check) run inside an attempt, so a crash at any point after the folder
+    row is parsed. Everything that parses, counts or scores test-period rows runs inside an
+    attempt: the pattern read and its pattern-type check, the row and laundering counts, the
+    whole-minute check, the features and all the measures, so a crash at any point after the folder
     still counts as an attempt. The entry point refuses any attempt once `models/attempt-3`
     exists, and refuses an ordinary run if an earlier attempt folder exists.
 31. **Unlogged crash.** A crash that was not logged is still an attempt. The next attempt must
@@ -326,22 +334,31 @@ two differ, whatever else this document says of that plan.
     `docs/features.md` or `docs/evaluation_plan.md`. A corrected run and a re-run after a crash
     are exempt from that check, because their code changes by design. Review, not the code,
     holds those changes to the memory handling or the bug (clarification 4).
-38. **Reads of test-period rows before the test period was opened.** These are all of them.
-    None goes through the `MULENET_OPEN_TEST` guard, and all predate the step 2 code.
+38. **Reads of test-period rows before the test period was opened.** Here "opened" means the
+    test run of this document. These are the reads known to touch test-period rows, and all
+    predate the step 2 code.
     - Conversion read, sorted and wrote every raw row, all columns, test rows included. It
       checked that every label is present and is 0 or 1, and reported nothing about the test
       rows. The raw files were hashed as a whole.
-    - The split was computed from the timestamps. The one-time count of laundering
-      transactions per split, test included, read the labels only to count them. The counts
-      are in `split_v1.json` (863,900 rows and 1,611 laundering transactions for test).
+    - The split was computed from the timestamps. The one-time count of rows and laundering
+      transactions per split, test included, read the labels only to count them. That command
+      needs `MULENET_OPEN_TEST=1` (`split.py`). It was run once, with the flag set, using
+      `uv run python -m mulenet.split`; the resulting `split_v1.json` was committed on 1
+      December 2026 (`be1a48e`). The run date itself is known only from that commit. The flag
+      was set for that count only. The counts are in `split_v1.json` (863,900 rows and 1,611 laundering
+      transactions for test).
     - The Week 9 descriptive statistics over all days, test days included, were computed
-      without labels: counts by date, payment format, currency and account, and the
-      self-transfer count. They are in `reports/week9_eda.json`, with the laundering counts
-      copied from the split file.
+      without labels: counts by date, payment format, currency and account, the
+      self-transfer count and the first and last timestamps. They are in
+      `reports/week9_eda.json`, with the laundering counts copied from the split file. The
+      account summary over all rows is in `reports/week9_load.json`.
+    - Later code reads train and validation rows only, through loaders that refuse the test
+      split. It scans the whole file lazily and filters by timestamp. Whether the reader
+      touched test-period row groups on the way was not verified.
     - The pattern read parsed the pattern file and dropped every row at or after t2, without
       reporting anything about them.
 
-    No other test label or test pattern row was read, and no model, feature or measure was
+    No test label or test pattern row was knowingly used, and no model, feature or measure was
     chosen with them. The project owner accepts this list.
 
 ## Run log

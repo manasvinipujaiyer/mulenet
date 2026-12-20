@@ -155,7 +155,8 @@ is opened.
   attempts it keeps. Without it this measure cannot be
   computed for the test period. Partial coverage is stated wherever the measure is
   reported.
-- Nothing is computed for this measure yet.
+- Computed on validation by the dry run (`reports/week13_dryrun.json`), to show the code
+  runs; no decision is taken from it. Nothing is computed for the test period yet.
 
 ## LI-Small
 
