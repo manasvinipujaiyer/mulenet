@@ -508,3 +508,19 @@ def test_a_training_window_reaching_the_period_is_a_refusal_before_the_folder(mo
     with pytest.raises(testrun.Refused, match="overlap"):
         testrun.check_windows("test", ("headline",))
     testrun.check_windows("validation", ())
+
+
+def test_a_crashed_corrected_run_is_not_retried(tmp_path, monkeypatch):
+    rerun_setup(tmp_path, monkeypatch, log="## Run log\n\nNo runs yet.\n")
+    monkeypatch.setattr(testrun, "check_pattern_file", lambda: None)
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    (reports / "test_results.json").write_text("{}")
+    corrected = reports / "test_results_corrected.json"
+    (tmp_path / "models" / "attempt-1").mkdir(parents=True)
+    # Only the original run exists: one corrected run is allowed.
+    assert testrun.check_preconditions(corrected, "a bug", "a fix")["code_commit"] == "0123abc"
+    # A second folder is a corrected run that crashed before writing its file.
+    (tmp_path / "models" / "attempt-2").mkdir()
+    with pytest.raises(testrun.Refused, match="not retried"):
+        testrun.check_preconditions(corrected, "a bug", "a fix")

@@ -397,6 +397,12 @@ def check_preconditions(
     if not corrects and not rerun and any(Path(MODELS_DIR).glob("attempt-*")):
         raise Refused("An earlier attempt exists. Log it in the run log and re-run, or ask.")
     text = Path(PREREGISTRATION).read_text(encoding="utf-8")
+    if corrects:
+        # The original run is attempt 1, or attempt 2 after a logged crash. A further folder is
+        # a corrected run that crashed, and that is never retried (clarification 20).
+        allowed = 2 if RERUN_ENTRY in text.partition(RUN_LOG)[2] else 1
+        if len(list(Path(MODELS_DIR).glob("attempt-*"))) > allowed:
+            raise Refused("A corrected run crashed. It is not retried. Ask the project owner.")
     if not corrects and not rerun and re.search(r"^### (Attempt|Re-run)", text, re.M):
         raise Refused("The run log records an earlier attempt. Use --rerun-after-crash or ask.")
     named = CODE_COMMIT.search(text)

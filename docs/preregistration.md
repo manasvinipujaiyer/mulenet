@@ -217,7 +217,7 @@ two differ, whatever else this document says of that plan.
 
 1. **Cut-off marker.** In the test-mode pattern read no attempt is cut off at t2, so the marker
    is false for every row by definition. Whether an attempt crosses the evaluated period is
-   decided as in clarification 8, where the marker plays no part in the test run.
+   decided as in clarification 8, where the marker is always false in the test run.
 2. **Temporary results file.** The result is still written in one atomic step, through
    `reports/test_results.json.tmp`.
    - The entry point refuses to start if that `.tmp` file exists.
@@ -251,7 +251,8 @@ two differ, whatever else this document says of that plan.
    never-flagged denominator and of the median. The number of such attempts is reported, for
    each version of the measure, with the other time-to-detection figures.
 8. **Crossing.** This refines the evaluation plan's crossing marker. An attempt crosses the evaluated period if at least one of its matched
-   transactions lies outside it, or its pattern rows were cut off at t2 in the closed-mode read.
+   transactions lies outside it, or its pattern rows were cut off at t2 in the closed-mode read (the marker
+   is always false in the test run, clarification 1).
    Unmatched rows do not make an attempt cross.
 9. **Detection transaction.** This refines the evaluation plan's detection. It is always a matched transaction. An unmatched or ambiguous
    pattern row cannot be one.
@@ -351,7 +352,8 @@ two differ, whatever else this document says of that plan.
       without labels: counts by date, payment format, currency and account, the
       self-transfer count and the first and last timestamps. They are in
       `reports/week9_eda.json`, with the laundering counts copied from the split file. The
-      account summary over all rows is in `reports/week9_load.json`.
+      account summary over all rows is in `reports/week9_load.json`, and the per-account
+      transaction counts are in `reports/week9_eda.json`.
     - Later code reads train and validation rows only, through loaders that refuse the test
       split. It scans the whole file lazily and filters by timestamp. Whether the reader
       touched test-period row groups on the way was not verified.
