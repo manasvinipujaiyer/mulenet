@@ -177,9 +177,11 @@ independent estimate. Train F1 is over different rows in the two runs.
 
 ## Candidate models for the test period
 
-Named before the test period is opened and recorded in the
-[pre-registration](preregistration.md). Neither has been fitted for the test run (the second
-model's configuration was fitted once, in "Candidate change: 1 September as training rows"). Both use the
+Named before the test period was opened and recorded in the
+[pre-registration](preregistration.md). Neither was fitted for the test run before it (the
+second model's configuration was fitted once, in "Candidate change: 1 September as training
+rows"). Both were then fitted and scored in the one test run; the results are in the
+[evaluation plan](evaluation_plan.md) and [reports/test_results.json](../reports/test_results.json). Both use the
 seven kept features, the settings above and the same threshold rule, each threshold chosen
 on that model's own fitting rows.
 

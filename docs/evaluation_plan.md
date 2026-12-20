@@ -31,17 +31,16 @@ Counts are from [`split_v1.json`](../splits/split_v1.json).
 - The test period is scored **once**. The rules for that run are written down in the
   pre-registration, before the test period is opened.
 - Loaders refuse the test split unless `MULENET_OPEN_TEST=1`.
-- So far, the only thing reported from test labels is the one-time count of
-  laundering transactions recorded in the split file. Code also processes them in
+- Before the run, the only thing reported from test labels was the one-time count of
+  laundering transactions recorded in the split file. Code also processed them in
   three other ways without reporting anything about them: conversion checks that
   every label, test rows included, is present and is 0 or 1, and reads, sorts and
   writes every raw row; the raw files are hashed as a whole; and the pattern read
   parses the pattern file and drops every row at or after t2.
-- Pattern membership for the test period is built when the period is opened, only
-  after the pre-registration is committed and only behind `MULENET_OPEN_TEST=1`.
-  The pattern read then changes to keep rows at or after t2. Until it does, the
-  parsed pattern data holds no test-period rows, and time to detection cannot be
-  computed for the test period.
+- Pattern membership for the test period was built when the period was opened, after the
+  pre-registration was committed and behind `MULENET_OPEN_TEST=1`. The pattern read then
+  kept rows at or after t2: 1,240 rows in 183 attempts. Before that, the parsed pattern data
+  held no test-period rows. The test period has been scored once; see "Test results" below.
 
 ## Further results
 
@@ -94,6 +93,8 @@ period is opened.
 - **Reported:** precision among the top 100 accounts.
 
 ## Time to detection
+
+Superseded in part by clarifications 6–9 and 24 in docs/preregistration.md, which governed the test run.
 
 Reported for both models; the headline model's figure is the main one. The definitions
 below apply to each model separately.
