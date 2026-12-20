@@ -307,9 +307,16 @@ def check_preconditions(output: Path, corrects: str | None, changes: str | None)
     return {"code_commit": named[1], "run_commit": git("rev-parse", "HEAD")}
 
 
-def run(output: Path, header: dict, split: str, model_names: tuple[str, ...], write) -> None:
+def run(
+    output: Path,
+    header: dict,
+    split: str,
+    model_names: tuple[str, ...],
+    write,
+    models_dir: str | Path = MODELS_DIR,
+) -> None:
     start = time.perf_counter()
-    result = evaluate(split, model_names)
+    result = evaluate(split, model_names, models_dir=models_dir)
     report = {
         **header,
         **result,
@@ -355,6 +362,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--corrects", help="the bug a corrected run fixes")
     parser.add_argument("--changes", help="what the fix changed")
     args = parser.parse_args(argv)
+    if args.dry_run and (args.corrects or args.changes):
+        parser.error("--dry-run cannot be combined with --corrects or --changes.")
 
     if args.dry_run:
         output = Path(DRY_RUN_PATH)
@@ -371,7 +380,9 @@ def main(argv: list[str] | None = None) -> None:
     if args.corrects:
         header["label"] = f"run after the test period was opened, to fix {args.corrects}"
         header["changes"] = args.changes
-    quietly(lambda: run(output, header, "test", ("headline", "second"), write_once))
+    # A corrected run never replaces the original run's frozen models.
+    models_dir = Path(MODELS_DIR) / "corrected" if args.corrects else MODELS_DIR
+    quietly(lambda: run(output, header, "test", ("headline", "second"), write_once, models_dir))
     print(f"Written: {output}")
 
 

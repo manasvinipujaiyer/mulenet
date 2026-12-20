@@ -1,8 +1,10 @@
 """The test-run code on made-up data. MULENET_OPEN_TEST is never set."""
 
 import json
+from pathlib import Path
 
 import numpy as np
+import polars as pl
 import pytest
 from test_patterns import attempt, make_files, write_lines
 
@@ -164,3 +166,47 @@ def test_code_commit_and_corrected_run_preconditions(tmp_path, monkeypatch):
     output.write_text("{}")
     with pytest.raises(testrun.Refused, match="never overwritten"):
         testrun.check_preconditions(output, None, None)
+
+
+def test_training_windows_leave_out_the_first_day(files):
+    windows = testrun.training_windows(files[2])
+    t1, t2 = data.read_boundaries(files[2])
+    assert windows["headline"][1] == t2
+    assert windows["second"][1] == t1
+    assert windows["headline"][0] == windows["second"][0]
+    assert windows["headline"][0].day == 2
+
+
+def test_pattern_counts_separate_unmatched_and_ambiguous_rows(files):
+    _, t2 = data.read_boundaries(files[2])
+    pattern = patterns.parse_patterns(files[0], t2)
+    ids = pattern["row_id"].to_list()
+    # Row 0 has two candidates, row 1 has none, every other row has one.
+    candidates = pl.DataFrame(
+        {"row_id": [ids[0], *ids[2:]], "len": [2, *[1] * len(ids[2:])]},
+        schema={"row_id": pl.Int64, "len": pl.UInt32},
+    )
+    counts = testrun.pattern_counts(pattern, candidates, pattern["timestamp"].min())
+    assert counts["rows_kept"] == pattern.height
+    assert counts["rows_matching_no_transaction"] == 1
+    assert counts["rows_matching_more_than_one"] == 1
+
+
+def test_a_corrected_run_keeps_the_original_models(tmp_path, monkeypatch):
+    seen = {}
+
+    def fake_run(output, header, split, names, write, models_dir):
+        seen.update(output=output, header=header, models_dir=models_dir)
+
+    monkeypatch.setattr(testrun, "check_preconditions", lambda *a: {"run_commit": "abc"})
+    monkeypatch.setattr(testrun, "run", fake_run)
+    testrun.main(["--corrects", "a bug", "--changes", "a fix"])
+    assert seen["models_dir"] != testrun.MODELS_DIR
+    assert seen["header"]["label"].endswith("to fix a bug")
+    assert seen["header"]["changes"] == "a fix"
+    assert seen["output"] == Path(testrun.CORRECTED_PATH)
+
+
+def test_dry_run_refuses_corrected_run_options():
+    with pytest.raises(SystemExit):
+        testrun.main(["--dry-run", "--corrects", "a bug"])
