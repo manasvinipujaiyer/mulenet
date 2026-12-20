@@ -158,7 +158,120 @@ Where they differ, the clarifications govern.
   computed for the test period. Partial coverage is stated wherever the measure is
   reported.
 - Computed on validation by the dry run (`reports/week13_dryrun.json`), to show the code
-  runs; no decision is taken from it. Nothing is computed for the test period yet.
+  runs; no decision is taken from it. Computed for the test period in the pre-registered run;
+  see "Test results" below.
+
+## Test results
+
+The pre-registered run, once, on the test period (9 September 2022 onward): 863,900
+transactions, 1,611 of them laundering. Code commit `58a5db5`, one attempt, 277.77 s, peak
+memory 1,713.9 MiB. Every figure is copied from
+[`reports/test_results.json`](../reports/test_results.json), rounded to four decimals except
+counts and minutes. The headline model is first. No analysis was added to these figures, and no
+decision was taken from them.
+
+Test-period pattern rows kept: 1,240 in 183 attempts. No row matched no transaction and none
+matched more than one. No laundering transaction is in more than one pattern. No attempt is
+without a matched transaction.
+
+### Classification at the threshold
+
+| Model | Training rows | Threshold | Flagged | TP | FP | FN | Precision | Recall | F1 |
+|---|---|---|---|---|---|---|---|---|---|
+| **Headline** (2-8 Sep) | 3,099,524 | 0.1008 | 828 | 219 | 609 | 1,392 | 0.2645 | 0.1359 | **0.1796** |
+| Second (2-6 Sep) | 2,134,000 | 0.0976 | 1,000 | 215 | 785 | 1,396 | 0.2150 | 0.1335 | 0.1647 |
+
+The headline number is the headline model's seed-0 F1, 0.1796.
+
+### Uncertainty
+
+| Model | Bootstrap 95% interval of F1 | Seeds 0-4: F1 values | Mean ± sd (n − 1) |
+|---|---|---|---|
+| **Headline** | 0.1579 to 0.1993 | 0.1796, 0.1735, 0.1678, 0.1751, 0.1778 | 0.1748 ± 0.0045 |
+| Second | 0.1445 to 0.1840 | 0.1647, 0.1726, 0.1524, 0.1573, 0.1746 | 0.1643 ± 0.0096 |
+
+The bootstrap interval is too narrow, because transactions in one attempt are not independent.
+
+### Alert budget (100 alerts per day)
+
+| Period | Transactions | Laundering | Model | Caught | Precision | Recall |
+|---|---|---|---|---|---|---|
+| 9 September | 654,467 | 514 | **Headline** | 47 | 0.4700 | 0.0914 |
+| | | | Second | 30 | 0.3000 | 0.0584 |
+| 10 September | 208,325 | 442 | **Headline** | 40 | 0.4000 | 0.0905 |
+| | | | Second | 35 | 0.3500 | 0.0792 |
+| Later dates, pooled | 1,108 | 655 | **Headline** | 99 | 0.9900 | 0.1511 |
+| | | | Second | 100 | 1.0000 | 0.1527 |
+
+### Mule account ranking (secondary)
+
+215,415 sender accounts were ranked, 100 of them in the top.
+
+| Model | True mules in the top 100 | Precision |
+|---|---|---|
+| **Headline** | 82 | 0.82 |
+| Second | 77 | 0.77 |
+
+### Time to detection
+
+Minutes from the start of the clock. "Never flagged" is out of the attempts counted. 97 of the
+183 attempts cross the period's edge.
+
+| Model | Version | Crossing | Attempts | Never flagged | Rate | Median minutes |
+|---|---|---|---|---|---|---|
+| **Headline** | primary | with | 183 | 102 | 0.5574 | 3,423 |
+| | | without | 86 | 54 | 0.6279 | 1,320 |
+| | strict-minute | with | 183 | 98 | 0.5355 | 3,024 |
+| | | without | 86 | 52 | 0.6047 | 941 |
+| Second | primary | with | 183 | 103 | 0.5628 | 3,032 |
+| | | without | 86 | 54 | 0.6279 | 941 |
+| | strict-minute | with | 183 | 100 | 0.5464 | 3,198 |
+| | | without | 86 | 51 | 0.5930 | 1,638 |
+
+The strict-minute thresholds are 0.1544 (headline) and 0.0970 (second), from each model's own
+refit. The strict-minute version is a sensitivity check, not a bound.
+
+### Recall by laundering pattern
+
+| Pattern | Transactions | Headline flagged | Headline recall | Second flagged | Second recall |
+|---|---|---|---|---|---|
+| BIPARTITE | 66 | 6 | 0.0909 | 8 | 0.1212 |
+| CYCLE | 99 | 11 | 0.1111 | 5 | 0.0505 |
+| FAN-IN | 123 | 40 | 0.3252 | 48 | 0.3902 |
+| FAN-OUT | 131 | 15 | 0.1145 | 15 | 0.1145 |
+| GATHER-SCATTER | 381 | 81 | 0.2126 | 81 | 0.2126 |
+| RANDOM | 84 | 22 | 0.2619 | 16 | 0.1905 |
+| SCATTER-GATHER | 239 | 26 | 0.1088 | 27 | 0.1130 |
+| STACK | 117 | 17 | 0.1453 | 14 | 0.1197 |
+| no pattern | 371 | 1 | 0.0027 | 1 | 0.0027 |
+
+### Comparison with the paper
+
+HI-Small, minority-class F1 in percent. The published figures are from Table 2 of the NeurIPS
+2023 proceedings, as in [baselines.md](baselines.md), which also gives their source.
+
+| Model | F1 (%) |
+|---|---|
+| GFP + LightGBM (published) | 62.86 ± 0.25 |
+| GFP + XGBoost (published) | 63.23 ± 0.17 |
+| **MuleNet headline**, seed 0 | **17.96** |
+| MuleNet headline, seeds 0-4 | 17.48 ± 0.45 |
+| MuleNet second, seed 0 | 16.47 |
+| MuleNet second, seeds 0-4 | 16.43 ± 0.96 |
+
+MuleNet's F1 is below the published figures for both models. MuleNet claims no new method and
+no result better than the published ones. The differences between the two, as pre-registered:
+
+- **Split code:** MuleNet reimplements the rule in the authors' GNN code. It has not been
+  confirmed that the published results used the same split code or history.
+- **History:** MuleNet's is stricter: no transaction later than the one scored. The reference
+  GNN graphs hold every edge up to the end of the split's period.
+- **Features, model settings and threshold rule:** MuleNet's own.
+- **1 September:** not used as training rows by either model.
+- **Headline training period:** it also trains on the validation days (7-8 September). The
+  second model is trained on the paper's training period apart from 1 September.
+- **Seed variation:** the paper appears to use 4 seeds and does not say which spread measure it
+  reports. MuleNet uses seeds 0 to 4 and the sample standard deviation.
 
 ## LI-Small
 
