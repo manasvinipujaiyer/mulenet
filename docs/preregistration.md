@@ -233,8 +233,9 @@ two differ, whatever else this document says of that plan.
      `- Commit:`, `- Failure:`, `- Cause:`, `- Fix:` and `- Leftover temporary file:` (yes or
      no), each given once. The commit is the first attempt's.
    - The code changes only as the failure rule above allows: the memory handling or the bug,
-     and only after the fix is merged through review. The run records the
-     pre-registered code commit, the first attempt's commit and the new commit.
+     and only after the fix is merged through review. The entry point cannot check what
+     changed, so review holds it to that. The run records the pre-registered code commit, the
+     first attempt's commit and the new commit.
    - It is allowed once: it is refused if the Run log has a `### Re-run after crash` entry, and
      unless exactly one attempt folder exists, that of the crashed first attempt.
    - Once the re-run has written its result, a docs-only commit adds its `### Re-run after
@@ -276,6 +277,9 @@ two differ, whatever else this document says of that plan.
 14. **Attempt limit.** It is enforced by procedure (the existing-file checks and the Run log)
     and by the attempt folders (clarification 30). The project owner approves any further run.
 15. **Dry-run report.** `reports/week13_dryrun.json` is committed. No decision is taken from it.
+    It leaves out the split of time to detection by crossing, which the results file reports
+    (main text, "Time to detection"). The number of attempts that cross the edge of a period
+    depends on where the pattern file is cut at t2, so it is not published before the results.
 16. **Model hashes.** The SHA-256 hash of every fitted model file is published in the results
     file (see clarification 26).
 17. **Percentile method.** The bootstrap interval uses NumPy's default (linear) percentile
@@ -286,10 +290,13 @@ two differ, whatever else this document says of that plan.
     scored. The pattern file is still read line by line, and the timestamp of a dropped row is
     parsed to decide that it is dropped.
 20. **Crashed corrected run.** It is not retried. Work stops and the project owner is asked.
+    If it is logged, it goes under its own heading, `### Corrected run crashed`, never under
+    `### Attempt 1 (crashed)` or `### Re-run after crash`.
 21. **Crashed first run.** It produces no result. The next attempt is the one re-run
     (clarification 4). If the re-run crashes, work stops and the project owner is asked.
 22. **Count mismatch.** A mismatch with the split file (clarification 5) is a failure. Work
-    stops and the project owner is asked. There is no re-run for it: the owner decides.
+    stops and the project owner is asked. There is no re-run for it: the owner decides. This is
+    procedure: the entry point cannot tell a count mismatch from another crash.
 23. **Leftover temporary file.** The crash entry in the Run log says, on its required
     `- Leftover temporary file:` line, whether a `.tmp` file was left over. A re-run checks that
     the line is there. Nobody opens the file.

@@ -561,3 +561,22 @@ def test_a_crashed_rerun_is_not_retried(tmp_path, monkeypatch):
         (tmp_path / "models" / name).mkdir(parents=True)
     with pytest.raises(testrun.Refused, match="exactly one crashed attempt"):
         testrun.check_preconditions(output, None, None, True)
+
+
+def test_a_second_corrected_run_cannot_borrow_the_rerun_heading(tmp_path, monkeypatch):
+    # The Re-run heading without a crash entry does not make room for a second folder.
+    log = "## Run log\n\n### Re-run after crash\n- Commit: `4567def`\n"
+    rerun_setup(tmp_path, monkeypatch, log=log)
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    (reports / "test_results.json").write_text("{}")
+    for name in ("attempt-1", "attempt-2"):
+        (tmp_path / "models" / name).mkdir(parents=True)
+    with pytest.raises(testrun.Refused, match="more attempt folders"):
+        testrun.check_preconditions(reports / "c.json", "a bug", "a fix")
+
+
+def test_a_rerun_needs_the_crashed_attempts_folder(tmp_path, monkeypatch):
+    output = rerun_setup(tmp_path, monkeypatch)
+    with pytest.raises(testrun.Refused, match="exactly one crashed attempt"):
+        testrun.check_preconditions(output, None, None, True)

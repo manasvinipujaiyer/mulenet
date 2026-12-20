@@ -400,7 +400,8 @@ def check_preconditions(
     if corrects:
         # The original run is attempt 1, or attempt 2 after a logged crash. A further folder is
         # a corrected run that crashed, and that is never retried (clarification 20).
-        allowed = 2 if RERUN_ENTRY in text.partition(RUN_LOG)[2] else 1
+        log = text.partition(RUN_LOG)[2]
+        allowed = 2 if RERUN_ENTRY in log and CRASH_ENTRY.search(log) else 1
         if len(list(Path(MODELS_DIR).glob("attempt-*"))) > allowed:
             raise Refused(
                 "There are more attempt folders than the Run log accounts for, for example a "
