@@ -377,6 +377,10 @@ def check_preconditions(
     for result in {Path(RESULTS_PATH), output}:
         if result.with_name(result.name + ".tmp").exists():
             raise Refused("A temporary result file is left over. Delete it unread and log it.")
+    if Path(MODELS_DIR, "attempt-3").exists():
+        raise Refused("Three attempts have been made. Ask the project owner.")
+    if not corrects and not rerun and any(Path(MODELS_DIR).glob("attempt-*")):
+        raise Refused("An earlier attempt exists. Log it in the run log and re-run, or ask.")
     text = Path(PREREGISTRATION).read_text(encoding="utf-8")
     if not corrects and not rerun and re.search(r"^### (Attempt|Re-run)", text, re.M):
         raise Refused("The run log records an earlier attempt. Use --rerun-after-crash or ask.")

@@ -249,8 +249,8 @@ threshold, measure or tie rule. Where one refines wording of
    Unmatched rows do not make an attempt cross.
 9. **Detection transaction.** This refines the evaluation plan's detection. It is always a matched transaction. An unmatched or ambiguous
    pattern row cannot be one.
-10. **More than one pattern.** The count of laundering transactions in more than one pattern
-    counts pattern types per transaction.
+10. **More than one pattern.** A laundering transaction in two or more patterns counts once in
+    each of those patterns' recall. The number of such transactions is reported.
 11. **Strict-minute refits.** Each model's strict-minute refit uses seed 0 only: two refits in
     all, one for each model.
 12. **Flagged only before the period.** An attempt flagged only before the evaluated period
@@ -260,8 +260,8 @@ threshold, measure or tie rule. Where one refines wording of
     not crash and does not round. The strict-minute time to detection is reported as "not
     computed", with the number of non-whole-minute rows, and everything else is computed as
     planned. The strict-minute refit is then not made either.
-14. **Attempt limit.** It is enforced by procedure: the existing-file checks and the Run log.
-    The project owner approves any further run.
+14. **Attempt limit.** It is enforced by procedure (the existing-file checks and the Run log)
+    and by the attempt folders (clarification 30). The project owner approves any further run.
 15. **Dry-run report.** `reports/week13_dryrun.json` is committed. No decision is taken from it.
 16. **Model hashes.** The SHA-256 hash of every fitted model file is published in the results
     file (see clarification 26).
@@ -276,7 +276,7 @@ threshold, measure or tie rule. Where one refines wording of
 21. **Crashed first run.** It produces no result. The next attempt is the one re-run
     (clarification 4). If the re-run crashes, work stops and the project owner is asked.
 22. **Count mismatch.** A mismatch with the split file (clarification 5) is a failure. Work
-    stops and the project owner is asked. No code change is made under the re-run for it.
+    stops and the project owner is asked. There is no re-run for it: the owner decides.
 23. **Leftover temporary file.** The crash entry in the Run log says, on its required
     `- Leftover temporary file:` line, whether a `.tmp` file was left over. A re-run checks that
     the line is there. Nobody opens the file.
@@ -293,6 +293,24 @@ threshold, measure or tie rule. Where one refines wording of
 29. **Dry run.** A dry run is not an attempt. It does not count towards the three, and it is
     exempt from the run's preconditions: the flag, the clean tree, the Run log and the
     leftover-file checks.
+30. **Attempt folders.** Each attempt creates its `models/attempt-<n>/` folder first, before
+    loading any data, so a crash at any point still counts as an attempt. The entry point
+    refuses any attempt once `models/attempt-3` exists, and refuses an ordinary run if an
+    earlier attempt folder exists.
+31. **Unlogged crash.** A crash that was not logged is still an attempt. The next attempt must
+    log it first (clarification 4).
+32. **Killed run.** An out-of-memory kill is a crash. It is logged with the failure "killed".
+33. **Zero denominators.** A precision, recall or rate whose denominator is zero is reported as
+    0.0, next to its counts.
+34. **Model files.** They are kept locally in the git-ignored `models/attempt-<n>/`. Only their
+    hashes are published.
+35. **Side-by-side report.** If a corrected run exists, `mulenet.compare_runs` writes
+    `docs/test_run_comparison.md` from `reports/test_results.json` and
+    `reports/test_results_corrected.json`. It lists every value of both files under its path,
+    adds no analysis, and a test checks that the table matches both files. It does nothing if
+    there is no corrected run.
+36. **Filling in this document after the run.** The counts at item 1 of the test run, the code
+    commit and the Run log are filled in by a docs-only commit after the results commit.
 
 ## Run log
 

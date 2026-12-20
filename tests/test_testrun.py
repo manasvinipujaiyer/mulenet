@@ -382,3 +382,13 @@ def test_attempts_keep_their_models_apart_and_never_overwrite(tmp_path):
     with pytest.raises(FileExistsError):
         testrun.freeze(Booster(), target, exclusive=True)
     testrun.freeze(Booster(), target)
+
+
+def test_attempt_folders_limit_and_order_the_attempts(tmp_path, monkeypatch):
+    output = rerun_setup(tmp_path, monkeypatch, log="## Run log\n\nNo runs yet.\n", changed="")
+    (tmp_path / "models" / "attempt-1").mkdir(parents=True)
+    with pytest.raises(testrun.Refused, match="earlier attempt exists"):
+        testrun.check_preconditions(output, None, None)
+    (tmp_path / "models" / "attempt-3").mkdir()
+    with pytest.raises(testrun.Refused, match="Three attempts"):
+        testrun.check_preconditions(output, None, None, True)
