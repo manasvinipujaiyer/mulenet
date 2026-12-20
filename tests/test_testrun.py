@@ -1,6 +1,7 @@
 """The test-run code on made-up data. MULENET_OPEN_TEST is never set."""
 
 import json
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -242,6 +243,7 @@ def rerun_setup(tmp_path, monkeypatch, log=RUN_LOG_ENTRY, changed="src/mulenet/m
     monkeypatch.setattr(testrun, "PREREGISTRATION", str(document))
     monkeypatch.setattr(testrun, "git", lambda *a: changed if a[0] == "diff" else "")
     monkeypatch.setattr(testrun, "refuse_li", lambda path: Path(path))
+    monkeypatch.setattr(testrun, "check_windows", lambda *args, **kwargs: None)
     return tmp_path / "reports" / "test_results.json"
 
 
@@ -495,3 +497,14 @@ def test_the_checked_paths_cover_code_ci_environment_and_definitions():
     assert {"docs/model.md", "docs/features.md", "docs/evaluation_plan.md"} <= set(
         testrun.CODE_PATHS
     )
+
+
+def test_a_training_window_reaching_the_period_is_a_refusal_before_the_folder(monkeypatch):
+    t2 = datetime(2022, 9, 9)
+    monkeypatch.setattr(testrun, "read_boundaries", lambda path: (datetime(2022, 9, 7), t2))
+    monkeypatch.setattr(
+        testrun, "training_windows", lambda path: {"headline": (t2, t2 + timedelta(days=1))}
+    )
+    with pytest.raises(testrun.Refused, match="overlap"):
+        testrun.check_windows("test", ("headline",))
+    testrun.check_windows("validation", ())

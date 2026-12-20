@@ -431,9 +431,19 @@ def check_preconditions(
     if output.exists():
         raise Refused(f"{output} already exists and is never overwritten.")
     check_pattern_file()
+    check_windows("test", ("headline", "second"))
     # A corrected run's code differs by design, so it names its own commit.
     commits = {"code_commit": named[1], "run_commit": git("rev-parse", "HEAD")}
     return {**commits, "first_attempt_commit": first} if first else commits
+
+
+def check_windows(split: str, model_names: tuple[str, ...], split_path=SPLIT_PATH) -> None:
+    """Refuse a model whose training rows reach the evaluated period. Reads the split file only."""
+    t1, t2 = read_boundaries(split_path)
+    start = t1 if split == "validation" else t2
+    windows = training_windows(split_path)
+    if any(windows[name][1] > start for name in model_names):
+        raise Refused("A model's training rows overlap the evaluated period.")
 
 
 def check_pattern_file() -> None:

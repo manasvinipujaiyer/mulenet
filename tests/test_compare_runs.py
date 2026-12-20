@@ -46,3 +46,22 @@ def test_an_existing_table_is_never_replaced(tmp_path):
     with pytest.raises(FileExistsError):
         compare_runs.main(str(first), str(second), str(out))
     assert compare_runs.flatten({}) == {"(whole file)": "{}"}
+
+
+def test_every_flattened_path_of_both_files_is_in_the_table(tmp_path):
+    original = {"a": {"b": 1, "c": [1, 2]}, "only_original": "x", "empty": {}}
+    corrected = {"a": {"b": 2, "c": [1, 2]}, "only_corrected": 3}
+    first, second, out = write(tmp_path, original, corrected)
+    compare_runs.main(str(first), str(second), str(out))
+    rows = {}
+    for line in out.read_text().splitlines()[7:]:
+        path, left, right = (part.strip() for part in line.strip("|").split(" | "))
+        rows[path] = (left, right)
+    expected = {
+        "a.b": ("1", "2"),
+        "a.c": ("[1, 2]", "[1, 2]"),
+        "only_original": ("x", "-"),
+        "empty": ("{}", "-"),
+        "only_corrected": ("-", "3"),
+    }
+    assert rows == expected

@@ -211,7 +211,8 @@ without approval.
 Written on 2026-12-20, during the review of the step 2 code and before the test period was
 opened. They settle points the rules above left open. They change no model, feature,
 threshold, measure or tie rule. Where one refines wording of
-[evaluation_plan.md](evaluation_plan.md), it says so, and the clarification applies.
+[evaluation_plan.md](evaluation_plan.md), it says so, and the clarification governs where the
+two differ, whatever else this document says of that plan.
 
 1. **Cut-off marker.** In the test-mode pattern read no attempt is cut off at t2, so the marker
    is false for every row by definition. Whether an attempt crosses the evaluated period is
@@ -292,14 +293,14 @@ threshold, measure or tie rule. Where one refines wording of
     `models/attempt-<n>/`, and no file is overwritten. The files and hashes of earlier attempts
     stay on record.
 29. **Dry run.** A dry run is not an attempt. It does not count towards the three, and it is
-    exempt from the run's preconditions: the flag, the clean tree, the Run log and the
-    leftover-file checks.
+    exempt from the run's preconditions: the flag, the clean tree, the Run log, the
+    leftover-file checks, the code-commit check and the pattern-file hash.
 30. **Attempt folders.** Every check that reads no test-period data runs first: the flag, the
     clean tree, the leftover `.tmp` file, the code commit, the pattern-file hash and the Run
     log. A refusal there is not an attempt and creates no folder, and its reason is always
     shown. Then the attempt creates its `models/attempt-<n>/` folder, before any test-period
-    row is read. Only the checks that read test-period rows (the row and laundering counts and
-    the whole-minute check) run inside an attempt, so a crash at any point after the folder
+    row is read. Only the checks that read test-period rows (for example the row and laundering
+    counts, the whole-minute check and the pattern-type check) run inside an attempt, so a crash at any point after the folder
     still counts as an attempt. The entry point refuses any attempt once `models/attempt-3`
     exists, and refuses an ordinary run if an earlier attempt folder exists.
 31. **Unlogged crash.** A crash that was not logged is still an attempt. The next attempt must
@@ -322,13 +323,26 @@ threshold, measure or tie rule. Where one refines wording of
     test-period pattern counts at item 1 of the test run and the Run log. The run refuses to
     start if the code differs from the code commit in `src`, `tests`, `.github`, `splits`,
     `data_sources.json`, `pyproject.toml`, `uv.lock`, `.python-version`, `docs/model.md`,
-    `docs/features.md` or `docs/evaluation_plan.md`.
-38. **Reads of test-period rows before the test period is opened.** The only ones are
-    timestamp-only: the split computed from timestamps, and the unlabelled daily counts of
-    Week 9, whose totals are public in `split_v1.json`. Conversion also checked that every
-    label, test rows included, is present and is 0 or 1, without reporting anything about
-    them, as [evaluation_plan.md](evaluation_plan.md) says. No test labels or test patterns
-    were otherwise read.
+    `docs/features.md` or `docs/evaluation_plan.md`. A corrected run and a re-run after a crash
+    are exempt from that check, because their code changes by design. Review, not the code,
+    holds those changes to the memory handling or the bug (clarification 4).
+38. **Reads of test-period rows before the test period was opened.** These are all of them.
+    None goes through the `MULENET_OPEN_TEST` guard, and all predate the step 2 code.
+    - Conversion read, sorted and wrote every raw row, all columns, test rows included. It
+      checked that every label is present and is 0 or 1, and reported nothing about the test
+      rows. The raw files were hashed as a whole.
+    - The split was computed from the timestamps. The one-time count of laundering
+      transactions per split, test included, read the labels only to count them. The counts
+      are in `split_v1.json` (863,900 rows and 1,611 laundering transactions for test).
+    - The Week 9 descriptive statistics over all days, test days included, were computed
+      without labels: counts by date, payment format, currency and account, and the
+      self-transfer count. They are in `reports/week9_eda.json`, with the laundering counts
+      copied from the split file.
+    - The pattern read parsed the pattern file and dropped every row at or after t2, without
+      reporting anything about them.
+
+    No other test label or test pattern row was read, and no model, feature or measure was
+    chosen with them. The project owner accepts this list.
 
 ## Run log
 

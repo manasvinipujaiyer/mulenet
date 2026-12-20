@@ -54,9 +54,10 @@ def main(original: str = ORIGINAL, corrected: str = CORRECTED, output: str = OUT
     first = json.loads(Path(original).read_text(encoding="utf-8"))
     second = json.loads(Path(corrected).read_text(encoding="utf-8"))
     path = Path(output)
-    # Mode "x" never replaces an existing table.
+    text = table(first, second)
+    # Mode "x" never replaces an existing table, and opens only once the text is ready.
     with path.open("x", encoding="utf-8") as handle:
-        handle.write(table(first, second))
+        handle.write(text)
     print(f"Written: {path}")
     return path
 
