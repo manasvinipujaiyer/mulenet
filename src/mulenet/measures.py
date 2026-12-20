@@ -38,9 +38,7 @@ def alert_periods(start: datetime, end: datetime | None) -> dict[str, tuple]:
     return periods
 
 
-def alert_budget(
-    rows: pl.DataFrame, periods: dict[str, tuple], budget: int = ALERT_BUDGET
-) -> dict:
+def alert_budget(rows: pl.DataFrame, periods: dict[str, tuple], budget: int = ALERT_BUDGET) -> dict:
     """Precision, recall and catches among the top-scoring rows of each period.
 
     ``rows`` holds ``tx_index``, ``timestamp``, ``score`` and ``label``. Equal scores are
@@ -109,9 +107,7 @@ def pattern_recall(rows: pl.DataFrame, membership: pl.DataFrame) -> dict:
             "recall": ratio(flagged, part.height),
         }
 
-    result = {
-        name: score(joined.filter(pl.col("pattern_type") == name)) for name in PATTERN_TYPES
-    }
+    result = {name: score(joined.filter(pl.col("pattern_type") == name)) for name in PATTERN_TYPES}
     result["no pattern"] = score(laundering.join(pairs, on="tx_index", how="anti"))
     return {
         "by_pattern": result,

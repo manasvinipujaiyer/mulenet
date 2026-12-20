@@ -62,7 +62,9 @@ def test_changed_rows_counts_differences_and_treats_two_missing_values_as_equal(
     unchanged = strict_minute.changed_rows(train, train)
     assert unchanged["any_kept_feature"] == 0 and unchanged["share"] == 0.0
     edited = train.with_columns(
-        pl.when(pl.col("tx_index") < 10).then(pl.lit(1000)).otherwise(pl.col("fan_in_1d"))
+        pl.when(pl.col("tx_index") < 10)
+        .then(pl.lit(1000))
+        .otherwise(pl.col("fan_in_1d"))
         .alias("fan_in_1d")
     )
     changed = strict_minute.changed_rows(train, edited)

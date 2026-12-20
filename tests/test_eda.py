@@ -91,8 +91,7 @@ def test_label_statistics_cover_train_and_validation_only(files):
     assert labelled["by_payment_currency"][USD]["transactions"] == 7
     assert labelled["by_receiving_currency"][EUR]["transactions"] == 2
     medians = {
-        row["label"]: row["quantiles"]["p50"]
-        for row in labelled["amount_paid"]["all_currencies"]
+        row["label"]: row["quantiles"]["p50"] for row in labelled["amount_paid"]["all_currencies"]
     }
     assert medians == {"laundering": 50.0, "normal": 45.0}
     assert report["full_data_laundering"]["laundering"] == 4

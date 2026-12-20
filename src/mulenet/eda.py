@@ -170,9 +170,7 @@ def build_eda(
     if all_days["transactions"] != split["totals"]["rows"]:
         raise ValueError("The Parquet row count differs from the split file.")
 
-    frames = {
-        name: load_split(name, parquet_path, split_path) for name in ("train", "validation")
-    }
+    frames = {name: load_split(name, parquet_path, split_path) for name in ("train", "validation")}
     per_split = {}
     for name, frame in frames.items():
         row = (
@@ -211,9 +209,7 @@ def build_eda(
                 "note": "The overall figures mix currencies without conversion. Groups under "
                 f"{min_group} transactions have no quantiles.",
                 "all_currencies": amount_quantiles(labelled, [], min_group),
-                "by_payment_currency": amount_quantiles(
-                    labelled, ["payment_currency"], min_group
-                ),
+                "by_payment_currency": amount_quantiles(labelled, ["payment_currency"], min_group),
             },
         },
         "full_data_laundering": full,

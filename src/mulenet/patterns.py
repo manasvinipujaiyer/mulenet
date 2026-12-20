@@ -191,9 +191,7 @@ def build_patterns(
     t1, t2 = read_boundaries(split_path)
     pattern = parse_patterns(patterns_path, t2)
 
-    frames = {
-        name: load_split(name, parquet_path, split_path) for name in ("train", "validation")
-    }
+    frames = {name: load_split(name, parquet_path, split_path) for name in ("train", "validation")}
     transactions = (
         pl.concat(frames.values())
         .select("tx_index", *MATCH_COLUMNS, "is_laundering")
@@ -246,9 +244,9 @@ def build_patterns(
             "pattern_rows_sharing_a_transaction": exact.height
             - exact_matches["tx_index"].n_unique(),
             "transactions_in_more_than_one_attempt": repeated,
-            "matched_but_not_labelled_laundering": exact_matches.filter(
-                ~pl.col("is_laundering")
-            )["tx_index"].n_unique(),
+            "matched_but_not_labelled_laundering": exact_matches.filter(~pl.col("is_laundering"))[
+                "tx_index"
+            ].n_unique(),
         },
         "laundering_by_pattern_membership": {
             name: coverage(frame, membership) for name, frame in laundering.items()
