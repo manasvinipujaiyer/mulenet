@@ -177,7 +177,8 @@ other crash), no result has been seen. The failure and its cause are recorded in
 below. Only the memory handling or the bug is changed, without touching models, features,
 thresholds, measures, tie rules or any other definition in this document. That change is
 reviewed and merged, and the run is made once more. After any later failure, work stops and the
-project owner is asked.
+project owner is asked. A count mismatch with the split file (clarification 22) is the exception:
+work stops and the project owner decides.
 
 **Attempts:** After opening there are at most three attempts: the run, one re-run after a
 crash, and one corrected run after a bug. At most two of them can produce results (the run and
@@ -214,7 +215,7 @@ threshold, measure or tie rule. Where one refines wording of
 
 1. **Cut-off marker.** In the test-mode pattern read no attempt is cut off at t2, so the marker
    is false for every row by definition. Whether an attempt crosses the evaluated period is
-   decided by its matched transactions outside that period (clarification 8).
+   decided as in clarification 8, where the marker plays no part in the test run.
 2. **Temporary results file.** The result is still written in one atomic step, through
    `reports/test_results.json.tmp`.
    - The entry point refuses to start if that `.tmp` file exists.
@@ -293,10 +294,14 @@ threshold, measure or tie rule. Where one refines wording of
 29. **Dry run.** A dry run is not an attempt. It does not count towards the three, and it is
     exempt from the run's preconditions: the flag, the clean tree, the Run log and the
     leftover-file checks.
-30. **Attempt folders.** Each attempt creates its `models/attempt-<n>/` folder first, before
-    reading the pattern file or any data, so a crash at any point still counts as an attempt. The entry point
-    refuses any attempt once `models/attempt-3` exists, and refuses an ordinary run if an
-    earlier attempt folder exists.
+30. **Attempt folders.** Every check that reads no test-period data runs first: the flag, the
+    clean tree, the leftover `.tmp` file, the code commit, the pattern-file hash and the Run
+    log. A refusal there is not an attempt and creates no folder, and its reason is always
+    shown. Then the attempt creates its `models/attempt-<n>/` folder, before any test-period
+    row is read. Only the checks that read test-period rows (the row and laundering counts and
+    the whole-minute check) run inside an attempt, so a crash at any point after the folder
+    still counts as an attempt. The entry point refuses any attempt once `models/attempt-3`
+    exists, and refuses an ordinary run if an earlier attempt folder exists.
 31. **Unlogged crash.** A crash that was not logged is still an attempt. The next attempt must
     log it first (clarification 4).
 32. **Killed run.** An out-of-memory kill is a crash. It is logged with the failure "killed".
@@ -313,6 +318,17 @@ threshold, measure or tie rule. Where one refines wording of
     after the step 2 merge and before the run, because the run refuses to start without it.
     The counts at item 1 of the test run and the Run log are filled in by a docs-only commit
     after the results commit.
+37. **What may change after the step 2 merge.** In this document, only the code-commit line, the
+    test-period pattern counts at item 1 of the test run and the Run log. The run refuses to
+    start if the code differs from the code commit in `src`, `tests`, `.github`, `splits`,
+    `data_sources.json`, `pyproject.toml`, `uv.lock`, `.python-version`, `docs/model.md`,
+    `docs/features.md` or `docs/evaluation_plan.md`.
+38. **Reads of test-period rows before the test period is opened.** The only ones are
+    timestamp-only: the split computed from timestamps, and the unlabelled daily counts of
+    Week 9, whose totals are public in `split_v1.json`. Conversion also checked that every
+    label, test rows included, is present and is 0 or 1, without reporting anything about
+    them, as [evaluation_plan.md](evaluation_plan.md) says. No test labels or test patterns
+    were otherwise read.
 
 ## Run log
 

@@ -21,7 +21,7 @@ def flatten(value, prefix: str = "") -> dict[str, str]:
         for key, item in value.items():
             out.update(flatten(item, f"{prefix}.{key}" if prefix else str(key)))
         return out
-    return {prefix: value if isinstance(value, str) else json.dumps(value)}
+    return {prefix or "(whole file)": value if isinstance(value, str) else json.dumps(value)}
 
 
 def cell(text: str) -> str:
@@ -54,7 +54,9 @@ def main(original: str = ORIGINAL, corrected: str = CORRECTED, output: str = OUT
     first = json.loads(Path(original).read_text(encoding="utf-8"))
     second = json.loads(Path(corrected).read_text(encoding="utf-8"))
     path = Path(output)
-    path.write_text(table(first, second), encoding="utf-8")
+    # Mode "x" never replaces an existing table.
+    with path.open("x", encoding="utf-8") as handle:
+        handle.write(table(first, second))
     print(f"Written: {path}")
     return path
 

@@ -424,3 +424,74 @@ def test_a_wrong_pattern_file_is_refused(tmp_path, monkeypatch):
     )
     with pytest.raises(testrun.Refused, match="does not match"):
         testrun.check_pattern_file()
+
+
+def run_main(monkeypatch, tmp_path, *, preconditions, run):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(testrun, "check_preconditions", preconditions)
+    monkeypatch.setattr(testrun, "run", run)
+    return tmp_path / "models"
+
+
+def test_a_refusal_before_any_test_data_is_not_an_attempt(tmp_path, monkeypatch):
+    def refuse(*args):
+        raise testrun.Refused("the pattern file does not match")
+
+    models = run_main(monkeypatch, tmp_path, preconditions=refuse, run=lambda *a: None)
+    with pytest.raises(testrun.Refused, match="does not match"):
+        testrun.main([])
+    assert not models.exists()
+
+
+def test_a_failure_after_the_folder_is_an_attempt_and_shows_a_refusals_reason(
+    tmp_path, monkeypatch, capsys
+):
+    def fail(*args):
+        raise testrun.Refused("a reason without counts")
+
+    models = run_main(monkeypatch, tmp_path, preconditions=lambda *a: {}, run=fail)
+    with pytest.raises(SystemExit):
+        testrun.main([])
+    assert (models / "attempt-1").is_dir()
+    assert "a reason without counts" in capsys.readouterr().err
+
+
+def test_the_dry_run_reports_its_commit_and_keeps_its_models_apart(tmp_path, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(testrun, "git", lambda *a: "" if a[0] == "status" else "abc123")
+    monkeypatch.setattr(
+        testrun,
+        "run",
+        lambda output, header, split, names, write, models_dir: seen.update(
+            header=header, models_dir=models_dir
+        ),
+    )
+    testrun.main(["--dry-run"])
+    assert seen["header"]["commit"] == "abc123"
+    assert seen["header"]["working_tree_clean"] is True
+    assert seen["models_dir"] == Path("models/dry-run")
+
+
+def test_the_code_commit_must_exist_in_every_mode(tmp_path, monkeypatch):
+    import subprocess
+
+    output = rerun_setup(tmp_path, monkeypatch, log="## Run log\n\nNo runs yet.\n")
+
+    def no_such_commit(*args):
+        if args[0] == "cat-file":
+            raise subprocess.CalledProcessError(1, "git")
+        return ""
+
+    monkeypatch.setattr(testrun, "git", no_such_commit)
+    (tmp_path / "reports").mkdir()
+    (tmp_path / "reports" / "test_results.json").write_text("{}")
+    with pytest.raises(testrun.Refused, match="not in this history"):
+        testrun.check_preconditions(tmp_path / "reports" / "c.json", "a bug", "a fix")
+    assert output.exists()
+
+
+def test_the_checked_paths_cover_code_ci_environment_and_definitions():
+    assert {"src", "tests", ".github", ".python-version", "uv.lock"} <= set(testrun.CODE_PATHS)
+    assert {"docs/model.md", "docs/features.md", "docs/evaluation_plan.md"} <= set(
+        testrun.CODE_PATHS
+    )

@@ -36,3 +36,13 @@ def test_nothing_is_written_without_a_corrected_run(tmp_path, capsys):
 
 def test_an_empty_object_stays_in_the_table():
     assert compare_runs.flatten({"a": {}, "b": 1}) == {"a": "{}", "b": "1"}
+
+
+def test_an_existing_table_is_never_replaced(tmp_path):
+    import pytest
+
+    first, second, out = write(tmp_path, {"a": 1}, {"a": 2})
+    compare_runs.main(str(first), str(second), str(out))
+    with pytest.raises(FileExistsError):
+        compare_runs.main(str(first), str(second), str(out))
+    assert compare_runs.flatten({}) == {"(whole file)": "{}"}

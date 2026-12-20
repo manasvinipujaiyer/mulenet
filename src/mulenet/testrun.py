@@ -5,6 +5,9 @@ The rules are in ``docs/preregistration.md``. Two modes:
 - ``--dry-run`` scores validation with the second model, to show the code runs end to end.
 - Without it, the test run. It needs ``MULENET_OPEN_TEST=1`` and a clean working tree.
 
+A dry run's report leaves out the crossing split of time to detection, so no committed
+report says how many attempts cross the period's edge before the results are written.
+
 Run from the repository root: ``uv run python -m mulenet.testrun --dry-run``
 """
 
@@ -56,7 +59,19 @@ MODELS_DIR = "models"
 PREREGISTRATION = "docs/preregistration.md"
 CODE_COMMIT = re.compile(r"\*\*Code commit:\*\*\s*`?([0-9a-f]{7,40})\b")
 # What must be unchanged between the pre-registered code commit and the run.
-CODE_PATHS = ("src", "tests", ".github", "splits", "data_sources.json", "pyproject.toml", "uv.lock")
+CODE_PATHS = (
+    "src",
+    "tests",
+    ".github",
+    "splits",
+    "data_sources.json",
+    "pyproject.toml",
+    "uv.lock",
+    ".python-version",
+    "docs/model.md",
+    "docs/features.md",
+    "docs/evaluation_plan.md",
+)
 SPLIT_ORDER = ("train", "validation", "test")
 
 
@@ -389,13 +404,18 @@ def check_preconditions(
         raise Refused("The pre-registration does not yet name the code commit.")
     if rerun and (corrects or changes):
         raise Refused("A re-run after a crash is not a corrected run.")
-    if not corrects and not rerun:
-        try:
-            changed = git("diff", "--name-only", named[1], "HEAD", "--", *CODE_PATHS)
-        except subprocess.CalledProcessError:
-            raise Refused("The pre-registered code commit is not in this history.") from None
-        if changed:
-            raise Refused("The code differs from the pre-registered code commit.")
+    try:
+        git("cat-file", "-e", f"{named[1]}^{{commit}}")
+        # A corrected run or a re-run changes code by design, so only an ordinary run is held to it.
+        changed = (
+            git("diff", "--name-only", named[1], "HEAD", "--", *CODE_PATHS)
+            if not corrects and not rerun
+            else ""
+        )
+    except subprocess.CalledProcessError:
+        raise Refused("The pre-registered code commit is not in this history.") from None
+    if changed:
+        raise Refused("The code differs from the pre-registered code commit.")
     if bool(corrects) != bool(changes):
         raise Refused("A corrected run needs both --corrects and --changes.")
     if corrects and not Path(RESULTS_PATH).exists():
@@ -410,6 +430,7 @@ def check_preconditions(
             raise Refused("The first attempt's commit is not in this history.") from None
     if output.exists():
         raise Refused(f"{output} already exists and is never overwritten.")
+    check_pattern_file()
     # A corrected run's code differs by design, so it names its own commit.
     commits = {"code_commit": named[1], "run_commit": git("rev-parse", "HEAD")}
     return {**commits, "first_attempt_commit": first} if first else commits
@@ -418,7 +439,7 @@ def check_preconditions(
 def check_pattern_file() -> None:
     """Refuse a pattern file that is not the one in data_sources.json.
 
-    It reads the whole file, so it runs after the attempt's folder exists.
+    It reads no test-period row, so it runs before the attempt's folder is made.
     """
     sources = json.loads(Path("data_sources.json").read_text(encoding="utf-8"))["files"]
     expected = {f["name"]: f["sha256"] for f in sources}
@@ -463,7 +484,8 @@ def quietly(action) -> None:
             warnings.simplefilter("ignore")
             action()
     except BaseException as error:
-        shown = str(error) if isinstance(error, CountMismatch) else ""
+        # These messages hold no test-period count, or only the one clarification 5 allows.
+        shown = str(error) if isinstance(error, CountMismatch | Refused) else ""
         failure = type(error).__name__, traceback.extract_tb(error.__traceback__), shown
     finally:
         os.dup2(saved[0], 1)
@@ -511,14 +533,10 @@ def main(argv: list[str] | None = None) -> None:
     # Each attempt keeps its models in its own folder, and nothing is overwritten.
     models_dir = next_attempt_dir()
     header["models_dir"] = str(models_dir)
-    # Made before any data is read, so a crash early on still leaves the attempt's folder.
+    # Every check that reads no test-period data has passed. From here a failure is an
+    # attempt, so the folder is made before any test-period row is read.
     models_dir.mkdir(parents=True)
-
-    def attempt() -> None:
-        check_pattern_file()
-        run(output, header, "test", ("headline", "second"), write_once, models_dir)
-
-    quietly(attempt)
+    quietly(lambda: run(output, header, "test", ("headline", "second"), write_once, models_dir))
     print(f"Written: {output}")
 
 
