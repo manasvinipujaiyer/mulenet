@@ -17,8 +17,8 @@ On the test period (863,900 transactions, 1,611 of them laundering), the headlin
 
 The models, features, threshold rule and measures were written down in the
 [pre-registration](docs/preregistration.md) before the test period was opened, and the test
-period was scored once. Both models are reported whatever they show. Every figure below is
-generated from [reports/test_results.json](reports/test_results.json) by
+period was scored once. Both models are reported whatever they show. Every results figure in the
+generated blocks below is generated from [reports/test_results.json](reports/test_results.json) by
 `mulenet.readme_tables`, and a test checks that these generated blocks match it. The prose
 around them is not checked by the test.
 
@@ -61,7 +61,8 @@ the gap. These are the differences, all of them recorded before the run:
 
 - **Features:** seven simple, named features (fan-in and fan-out over 1 and 7 days, minutes since
   the last inflow, an outflow share, a self-transfer flag) against the graph features of the
-  paper's Graph Feature Preprocessor (GFP), which this repository does not list. See [docs/features.md](docs/features.md).
+  paper's Graph Feature Preprocessor (GFP), which MuleNet does not implement. See
+  [docs/features.md](docs/features.md).
 - **History:** stricter. A row uses only transactions at or before its own time. The reference
   GNN graphs hold every edge up to the end of the split's period, later edges included.
 - **Split code:** MuleNet reimplements the rule in the authors' GNN code. Whether the published
@@ -78,7 +79,7 @@ the gap. These are the differences, all of them recorded before the run:
 **What is reproduced and what is new.** The temporal split rule (the authors' Multi-GNN code's rule) and the metric follow the
 paper's. The published results themselves are not reproduced: MuleNet is a different, simpler
 pipeline and scores far lower. New here are the investigator measures and the results by
-laundering pattern, which the paper does not report.
+laundering pattern; the paper reports no results by pattern ([docs/baselines.md](docs/baselines.md)).
 
 ## Investigator measures
 
@@ -187,8 +188,8 @@ The full list, with links, is in [docs/limits.md](docs/limits.md). The main ones
 
 ## What I'd do next
 
-- **Richer graph features,** in the spirit of the paper's GFP: short cycles, 2-hop counts and
-  more. v1 does not build them.
+- **Richer graph features,** such as short cycles and 2-hop counts, which v1 does not build
+  ([docs/model.md](docs/model.md)).
 - **LI-Small and the alert-budget objective for v2:** train for a fixed daily alert budget and
   evaluate on LI-Small, which v1 never touches.
 - **Catching laundering outside the listed patterns:** almost none of it was caught here, and

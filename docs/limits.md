@@ -40,7 +40,7 @@ explained. Nothing here is new: if a limit changes, change its source document a
 - **Outflow share and currencies.** The outflow share does not trace which money left, and
   money received in one currency and paid in another is not seen. The round flags compare
   numbers across currencies ([features](features.md#limits)).
-- **Seven simple features.** Short cycles, 2-hop and the paper's richer graph features are not
+- **Seven simple features.** Short cycles and 2-hop features are not
   built in v1 ([model](model.md#candidate-models-for-the-test-period)).
 
 ## Model and validation
@@ -56,8 +56,8 @@ explained. Nothing here is new: if a limit changes, change its source document a
 - **Validation F1 is not comparable with the paper's test F1** ([model](model.md#limits)).
 - **Busy-account checks.** Removing rows changes the base rate, so a change in F1 is not
   evidence about busy accounts ([model](model.md#result-of-the-busy-account-check)).
-- **Memory.** The model and diagnostics runs, and the test run, hold every needed column in memory at once.
-  This is an accepted deviation, to be revisited only if a run peaks above 3 GB
+- **Memory.** The Week 11 and Week 12 runs and the test run hold every needed row or column in
+  memory at once. This is an accepted deviation, to be revisited only if a run peaks above 3 GB
   ([model](model.md#memory)).
 - **Units.** "MB" in earlier reports and documents means MiB, as the code computes it
   (`mulenet.runtime.peak_memory_mb`). The older reports and documents were left as they are.
@@ -80,7 +80,7 @@ explained. Nothing here is new: if a limit changes, change its source document a
   better or worse ([evaluation plan](evaluation_plan.md#time-to-detection)).
 - **Time to detection** covers 183 attempts, for 97 of which the clock starts before 9 September
   (their earlier rows are included, and nothing is cut off); more than half are never flagged
-  ([evaluation plan](evaluation_plan.md#time-to-detection)).
+  ([evaluation plan](evaluation_plan.md#time-to-detection-1)).
 - **Reads of the test period before it was opened** (clarification 38 of the
   [pre-registration](preregistration.md)): conversion read, sorted and wrote every raw row and
   checked the labels; the one-time per-split count of laundering transactions was run once with

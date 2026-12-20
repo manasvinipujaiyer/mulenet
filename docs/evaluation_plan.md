@@ -40,7 +40,8 @@ Counts are from [`split_v1.json`](../splits/split_v1.json).
 - Pattern membership for the test period was built when the period was opened, after the
   pre-registration was committed and behind `MULENET_OPEN_TEST=1`. The pattern read then
   kept rows at or after t2: 1,240 rows in 183 attempts. Before that, the parsed pattern data
-  held no test-period rows. The test period has been scored once; see "Test results" below.
+  held no test-period rows. The test-mode read kept every pattern row, including rows before t2
+  (see the post-run note in the [run log](preregistration.md#run-log)). The test period has been scored once; see "Test results" below.
 
 ## Further results
 
@@ -249,7 +250,8 @@ refit. The strict-minute version is a sensitivity check, not a bound.
 ### Comparison with the paper
 
 HI-Small, minority-class F1 in percent. The published figures are from Table 2 of the NeurIPS
-2023 proceedings, as in [baselines.md](baselines.md), which also gives their source.
+2023 proceedings, as in [baselines.md](baselines.md), which also gives their source. They were
+read from the PDF by an AI tool and have not been checked by hand.
 
 | Model | F1 (%) |
 |---|---|
