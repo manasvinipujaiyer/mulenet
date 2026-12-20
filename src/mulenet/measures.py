@@ -134,17 +134,24 @@ def time_to_detection(
     if end is not None:
         inside &= pl.col("timestamp") < end
     detected = pl.col("tx_index").is_in(flagged["tx_index"].implode()).fill_null(False)
+    matched = pl.col("tx_index").is_not_null()
     attempts = (
         pattern.join(matches.select("row_id", "tx_index"), on="row_id", how="left")
         .group_by("attempt_id")
         .agg(
-            pl.col("timestamp").min().alias("first"),
-            inside.any().alias("evaluated"),
-            ((~inside).any() | pl.col("attempt_cut_off").any()).alias("crossing"),
+            # The clock starts at the earliest matched transaction, not the file's first line.
+            pl.col("timestamp").filter(matched).min().alias("first"),
+            inside.any().alias("has_rows"),
+            (inside & matched).any().alias("evaluated"),
+            ((~inside & matched).any() | pl.col("attempt_cut_off").any()).alias("crossing"),
             pl.col("timestamp").filter(inside & detected).min().alias("detected"),
         )
-        .filter(pl.col("evaluated"))
+        .filter(pl.col("has_rows"))
     )
+    # Unmatched pattern rows are not membership, so an attempt with a pattern row in the
+    # period but no matched transaction in it is left out of every rate.
+    unmatched = int((~attempts["evaluated"]).sum())
+    attempts = attempts.filter(pl.col("evaluated"))
 
     def summarise(part: pl.DataFrame) -> dict:
         hits = part.filter(pl.col("detected").is_not_null())
@@ -160,6 +167,7 @@ def time_to_detection(
         }
 
     return {
+        "attempts_without_matched_transaction": unmatched,
         "crossing_attempts": int(attempts["crossing"].sum()),
         "with_crossing": summarise(attempts),
         "without_crossing": summarise(attempts.filter(~pl.col("crossing"))),

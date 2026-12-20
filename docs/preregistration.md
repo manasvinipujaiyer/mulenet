@@ -99,7 +99,7 @@ The definitions in [evaluation_plan.md](evaluation_plan.md) ("Time to detection"
 unchanged, to each model separately. They are the authoritative text; the list below is only a
 summary:
 
-- the clock starts at the attempt's first transaction in the pattern file;
+- the clock starts at the attempt's earliest matched transaction (clarification 6);
 - detection is the attempt's earliest test transaction scored at or above the threshold, in
   minutes from the start of the clock;
 - the never-flagged rate is over all attempts with at least one test transaction; the median
@@ -202,6 +202,71 @@ without approval.
    one is labelled "run after the test period was opened, to fix <bug>", states what changed,
    and does not replace the original. Any further bug is reported and work stops: there are no
    further runs without the project owner's approval.
+
+## Clarifications made before the test period was opened
+
+Written on 2026-12-20, during the review of the step 2 code and before the test period was
+opened. They settle points the rules above left open. They change no model, feature,
+threshold, measure or tie rule. Where one refines wording of
+[evaluation_plan.md](evaluation_plan.md), it says so, and the clarification applies.
+
+1. **Cut-off marker.** In the test-mode pattern read no attempt is cut off at t2, so the marker
+   is false for every row by definition. Whether an attempt crosses the evaluated period is
+   decided by its rows outside that period.
+2. **Temporary results file.** The result is still written in one atomic step, through
+   `reports/test_results.json.tmp`.
+   - The entry point refuses to start if that `.tmp` file exists.
+   - After a crash, a leftover `.tmp` file is deleted unread, and its existence is recorded in
+     the run log. Nobody opens it.
+3. **Corrected run.** The original `reports/test_results.json` is committed straight after the
+   run, before any corrected run, and the clean-tree check stays: the file is not excluded from
+   it. The corrected run writes `reports/test_results_corrected.json`, never overwrites it, and
+   is allowed once. Its models are saved apart from the original's.
+4. **Re-run after a crash** (`--rerun-after-crash`):
+   - It needs that `reports/test_results.json` does not exist.
+   - It needs a committed entry in the Run log, headed `### Attempt 1 (crashed)`, with the lines
+     `- Commit:`, `- Failure:`, `- Cause:` and `- Fix:`. The commit is the first attempt's.
+   - Code may change, but only after the fix is merged through review. The run records the
+     pre-registered code commit, the first attempt's commit and the new commit.
+   - It is allowed once: it is refused if the Run log has a `### Re-run after crash` entry.
+5. **Row counts.** Before scoring, the evaluated period's row count and laundering count are
+   checked against [split_v1.json](../splits/split_v1.json) (863,900 and 1,611 for the test
+   split). On a mismatch the run stops and its error shows the expected and observed counts,
+   which the split file makes public. Nothing else about the test data is printed.
+6. **Start of the clock.** It refines the evaluation plan's "the attempt's first transaction in
+   the pattern file": it is the earliest timestamp among the attempt's matched transactions.
+7. **Unmatched pattern rows.** They are left out of membership, as above. An attempt with
+   a pattern row in the evaluated period but no matched transaction in it is left out of the
+   never-flagged denominator and of the median. The number of such attempts is reported, for
+   each version of the measure, with the other time-to-detection figures.
+8. **Crossing.** An attempt crosses the evaluated period if at least one of its matched
+   transactions lies outside it, or its pattern rows were cut off at t2 in the closed-mode read.
+   Unmatched rows do not make an attempt cross.
+9. **Detection transaction.** It is always a matched transaction. An unmatched or ambiguous
+   pattern row cannot be one.
+10. **More than one pattern.** The count of laundering transactions in more than one pattern
+    counts pattern types per transaction.
+11. **Strict-minute refits.** Each model's strict-minute refit uses seed 0 only: two refits in
+    all, one for each model.
+12. **Flagged only before the period.** An attempt flagged only before the evaluated period
+    counts as never flagged in it, as in the evaluation plan. No change.
+13. **Timestamps off a whole minute.** Before any scoring, alongside the row-count check, every
+    evaluated-period timestamp is tested for being a whole minute. If any is not, the run does
+    not crash and does not round. The strict-minute time to detection is reported as "not
+    computed", with the number of non-whole-minute rows, and everything else is computed as
+    planned. The strict-minute refit is then not made either.
+14. **Attempt limit.** It is enforced by procedure: the existing-file checks and the Run log.
+    The project owner approves any further run.
+15. **Dry-run report.** `reports/week13_dryrun.json` is committed. No decision is taken from it.
+16. **Model hashes.** The SHA-256 hash of every fitted model file is published in the results
+    file.
+17. **Percentile method.** The bootstrap interval uses NumPy's default (linear) percentile
+    method.
+18. **Writing the result.** `write_once` needs a file system with hard links, as on macOS. If
+    the write fails, that is a failure before results are written, under the failure rule.
+19. **What "read" means.** Until the test period is opened, no row at or after t2 is kept or
+    scored. The pattern file is still read line by line, and the timestamp of a dropped row is
+    parsed to decide that it is dropped.
 
 ## Run log
 

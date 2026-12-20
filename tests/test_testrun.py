@@ -62,7 +62,9 @@ def test_pattern_read_keeps_later_rows_only_when_open(files, monkeypatch):
     monkeypatch.setattr(patterns, "check_split", lambda split: split)
     opened = patterns.parse_patterns(files[0], t2, include_test=True)
     assert opened.height == 4 > closed.height
-    assert not opened["attempt_cut_off"].any()
+    # Closed, an attempt reaching t2 is cut off. Open, none is: nothing is cut at t2.
+    assert closed["attempt_cut_off"].any()
+    assert opened["attempt_cut_off"].to_list() == [False] * opened.height
 
 
 def test_dry_run_covers_every_measure(files):
@@ -210,3 +212,115 @@ def test_a_corrected_run_keeps_the_original_models(tmp_path, monkeypatch):
 def test_dry_run_refuses_corrected_run_options():
     with pytest.raises(SystemExit):
         testrun.main(["--dry-run", "--corrects", "a bug"])
+
+
+RUN_LOG_ENTRY = """## Run log
+
+### Attempt 1 (crashed)
+- Commit: `0123abc`
+- Failure: out of memory
+- Cause: the feature pass held two copies
+- Fix: free the first copy
+"""
+
+
+def rerun_setup(tmp_path, monkeypatch, log=RUN_LOG_ENTRY, changed="src/mulenet/model.py"):
+    document = tmp_path / "preregistration.md"
+    document.write_text("**Code commit:** `0123abc`\n\n" + log)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "data_sources.json").write_text('{"files": []}')
+    monkeypatch.setattr(testrun, "check_split", lambda split: split)
+    monkeypatch.setattr(testrun, "PREREGISTRATION", str(document))
+    monkeypatch.setattr(testrun, "git", lambda *a: changed if a[0] == "diff" else "")
+    monkeypatch.setattr(testrun, "refuse_li", lambda path: Path(path))
+    return tmp_path / "reports" / "test_results.json"
+
+
+def test_a_leftover_temporary_file_stops_the_run(tmp_path, monkeypatch):
+    output = rerun_setup(tmp_path, monkeypatch)
+    output.parent.mkdir()
+    output.with_name("test_results.json.tmp").write_text("{}")
+    with pytest.raises(testrun.Refused, match="left over"):
+        testrun.check_preconditions(output, None, None)
+
+
+@pytest.mark.parametrize(
+    ("log", "message"),
+    [
+        ("## Run log\n\nNo runs yet.\n", "needs an entry"),
+        (
+            RUN_LOG_ENTRY.replace("- Cause: the feature pass held two copies\n", ""),
+            "needs an entry",
+        ),
+        (RUN_LOG_ENTRY.replace("`0123abc`", "unknown"), "does not name"),
+        (RUN_LOG_ENTRY + "\n### Re-run after crash\n- Commit: `4567def`\n", "already has"),
+    ],
+)
+def test_a_rerun_needs_one_complete_log_entry_and_only_once(tmp_path, monkeypatch, log, message):
+    output = rerun_setup(tmp_path, monkeypatch, log)
+    with pytest.raises(testrun.Refused, match=message):
+        testrun.check_preconditions(output, None, None, True)
+
+
+def test_a_rerun_allows_code_changes_and_records_both_commits(tmp_path, monkeypatch):
+    output = rerun_setup(tmp_path, monkeypatch)
+    monkeypatch.setattr(testrun, "sha256_file", lambda path: "x")
+    monkeypatch.setattr(testrun, "PATTERNS_PATH", "HI-Small_Patterns.txt")
+    (tmp_path / "data_sources.json").write_text(
+        '{"files": [{"name": "HI-Small_Patterns.txt", "sha256": "x"}]}'
+    )
+    result = testrun.check_preconditions(output, None, None, True)
+    assert result["first_attempt_commit"] == "0123abc"
+    assert result["code_commit"] == "0123abc"
+    # The same code change is refused for an ordinary run.
+    with pytest.raises(testrun.Refused, match="differs"):
+        testrun.check_preconditions(output, None, None)
+    # A re-run is for a run that wrote nothing.
+    output.parent.mkdir()
+    (tmp_path / "reports" / "test_results.json").write_text("{}")
+    with pytest.raises(testrun.Refused, match="no result was written"):
+        testrun.check_preconditions(output, None, None, True)
+
+
+def test_a_rerun_cannot_be_combined_with_a_corrected_run(tmp_path, monkeypatch):
+    output = rerun_setup(tmp_path, monkeypatch)
+    with pytest.raises(testrun.Refused, match="not a corrected run"):
+        testrun.check_preconditions(output, "a bug", "a fix", True)
+    with pytest.raises(SystemExit):
+        testrun.main(["--rerun-after-crash", "--dry-run"])
+
+
+def test_counts_are_checked_against_the_split_file(files, capsys):
+    split = json.loads(files[2].read_text())
+    split["splits"]["validation"]["laundering"] += 1
+    files[2].write_text(json.dumps(split))
+    with pytest.raises(testrun.CountMismatch, match="the split file has"):
+        evaluate(files, "validation", ("second",))
+
+
+def test_only_the_count_mismatch_message_is_shown(capsys):
+    def mismatch():
+        raise testrun.CountMismatch("expected 1 and observed 2")
+
+    def other():
+        raise ValueError("secret 1611")
+
+    with pytest.raises(SystemExit):
+        testrun.quietly(mismatch)
+    assert "expected 1 and observed 2" in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        testrun.quietly(other)
+    assert "secret" not in capsys.readouterr().err
+
+
+def test_off_minute_timestamps_skip_only_the_strict_minute_detection(files, monkeypatch):
+    monkeypatch.setattr(testrun, "misaligned_rows", lambda timestamps: 3)
+    model = evaluate(files, "validation", ("second",))["models"]["second"]
+    assert model["time_to_detection"]["strict_minute"] == {
+        "time_to_detection": "not computed",
+        "non_whole_minute_rows": 3,
+    }
+    assert "all_attempts" in model["time_to_detection"]["primary"]
+    assert set(model["model_files"]) == {"primary"}
+    assert model["strict_minute_threshold"] is None
+    assert model["classification"]["f1"] == model["seed_f1"]["values"][0]

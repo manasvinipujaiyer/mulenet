@@ -117,3 +117,49 @@ def test_median_is_none_when_nothing_is_flagged():
 def test_seed_spread_uses_the_sample_standard_deviation():
     result = measures.seed_spread([1.0, 2.0, 3.0])
     assert (result["mean"], result["sd"]) == (2.0, 1.0)
+
+
+def test_clock_starts_at_the_earliest_matched_transaction():
+    pattern = pattern_frame(
+        [
+            (0, 0, at(0, 0), False),  # unmatched: cannot start the clock
+            (1, 0, at(0, 10), False),
+            (2, 0, at(0, 14), False),
+        ]
+    )
+    matches = pl.DataFrame({"row_id": [1, 2], "tx_index": [21, 22]})
+    flagged = pl.DataFrame({"tx_index": [22]})
+    result = measures.time_to_detection(pattern, matches, flagged, at(0), None)
+    assert result["with_crossing"]["median_minutes"] == 4
+
+
+def test_attempts_without_a_matched_transaction_are_left_out_and_counted():
+    pattern = pattern_frame(
+        [
+            (0, 0, at(0, 0), False),  # no row of this attempt matches
+            (1, 1, at(0, 1), False),
+            (2, 2, at(-1), False),  # wholly before the period: not an exclusion
+        ]
+    )
+    matches = pl.DataFrame({"row_id": [1, 2], "tx_index": [31, 32]})
+    flagged = pl.DataFrame({"tx_index": [], "x": []}, schema={"tx_index": pl.Int64, "x": pl.Int64})
+    result = measures.time_to_detection(pattern, matches, flagged, at(0), None)
+    assert result["attempts_without_matched_transaction"] == 1
+    assert result["with_crossing"]["attempts"] == 1
+    assert result["with_crossing"]["never_flagged"] == 1
+
+
+def test_an_unmatched_row_outside_the_period_does_not_make_an_attempt_cross():
+    pattern = pattern_frame(
+        [
+            (0, 0, at(-1), False),  # unmatched, before the period
+            (1, 0, at(0, 1), False),
+            (2, 1, at(-1), False),  # matched, before the period
+            (3, 1, at(0, 2), False),
+        ]
+    )
+    matches = pl.DataFrame({"row_id": [1, 2, 3], "tx_index": [41, 42, 43]})
+    flagged = pl.DataFrame({"tx_index": [41, 43]})
+    result = measures.time_to_detection(pattern, matches, flagged, at(0), None)
+    assert result["crossing_attempts"] == 1
+    assert result["without_crossing"]["attempts"] == 1

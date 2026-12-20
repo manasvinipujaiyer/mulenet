@@ -26,7 +26,7 @@ import polars as pl
 
 from mulenet import measures
 from mulenet.data import PARQUET_PATH, SPLIT_PATH, load_split, read_boundaries, scan_history
-from mulenet.features import FEATURE_COLUMNS, INPUT_COLUMNS, compute_features
+from mulenet.features import FEATURE_COLUMNS, INPUT_COLUMNS, compute_features, misaligned_rows
 from mulenet.guards import check_split, refuse_li
 from mulenet.model import (
     BOOTSTRAP_RESAMPLES,
@@ -60,8 +60,46 @@ CODE_PATHS = ("src", "splits", "data_sources.json", "pyproject.toml", "uv.lock")
 SPLIT_ORDER = ("train", "validation", "test")
 
 
+RUN_LOG = "## Run log"
+CRASH_ENTRY = re.compile(r"### Attempt 1 \(crashed\)\n((?:- .*\n?)+)")
+RERUN_ENTRY = "### Re-run after crash"
+
+
 class Refused(RuntimeError):
     """A precondition of the test run is not met. Raised before any data is read."""
+
+
+class CountMismatch(ValueError):
+    """The period's counts differ from the split file. Its message may be shown: the
+    expected counts are public and the pre-registration allows the observed ones."""
+
+
+def check_counts(split_path, split: str, rows: int, laundering: int) -> None:
+    expected = json.loads(Path(split_path).read_text(encoding="utf-8"))["splits"][split]
+    if (rows, laundering) != (expected["rows"], expected["laundering"]):
+        raise CountMismatch(
+            f"The {split} period has {rows} rows and {laundering} laundering transactions; "
+            f"the split file has {expected['rows']} and {expected['laundering']}."
+        )
+
+
+def first_attempt_commit(preregistration: str) -> str:
+    """The commit of the crashed first attempt, from a complete run-log entry."""
+    if RUN_LOG not in preregistration:
+        raise Refused("The pre-registration has no run log.")
+    log = preregistration.split(RUN_LOG, 1)[1]
+    if RERUN_ENTRY in log:
+        raise Refused("The run log already has a re-run after a crash.")
+    entry = CRASH_ENTRY.search(log)
+    fields = (
+        dict(re.findall(r"^- (Commit|Failure|Cause|Fix): (\S.*)$", entry[1], re.M)) if entry else {}
+    )
+    if set(fields) != {"Commit", "Failure", "Cause", "Fix"}:
+        raise Refused("The run log needs an entry with the commit, failure, cause and fix.")
+    commit = re.fullmatch(r"`?([0-9a-f]{7,40})`?", fields["Commit"].strip())
+    if not commit:
+        raise Refused("The run log entry does not name the first attempt's commit.")
+    return commit[1]
 
 
 def git(*args: str) -> str:
@@ -187,17 +225,21 @@ def evaluate(
     )
     history = scan_history(split, parquet_path, split_path).select(INPUT_COLUMNS).collect()
     rows = load_rows(split, parquet_path, split_path)
-    primary = with_features(rows, history, strict_minute=False)
-    strict = with_features(rows, history, strict_minute=True)
-    del history, rows
-
     inside = pl.col("timestamp") >= start
     if end is not None:
         inside &= pl.col("timestamp") < end
-    period, period_strict = primary.filter(inside), strict.filter(inside)
+    # Strict-minute features are undefined off a whole minute. Nothing is rounded: the
+    # strict-minute time to detection is left out and everything else goes ahead.
+    off_minute = misaligned_rows(rows.filter(inside)["timestamp"])
+    primary = with_features(rows, history, strict_minute=False)
+    strict = None if off_minute else with_features(rows, history, strict_minute=True)
+    del history, rows
+
+    period = primary.filter(inside)
     labels = labels_array(period)
+    check_counts(split_path, split, period.height, int(labels.sum()))
     x = features_matrix(period, KEPT_FEATURES)
-    x_strict = features_matrix(period_strict, KEPT_FEATURES)
+    x_strict = None if strict is None else features_matrix(strict.filter(inside), KEPT_FEATURES)
     membership = matches.join(pattern.select("row_id", "pattern_type"), on="row_id", how="inner")
 
     results, flags = {}, {}
@@ -215,9 +257,13 @@ def evaluate(
                 hashes["primary"] = freeze(booster, Path(models_dir) / f"{split}_{name}.txt")
                 main_threshold, main_scores, flags[name] = threshold, scores, flagged
 
-        booster, strict_threshold = fit(strict.filter(fitting_rows), 0)
-        hashes["strict_minute"] = freeze(booster, Path(models_dir) / f"{split}_{name}_strict.txt")
-        strict_flagged = booster.predict(x_strict) >= strict_threshold
+        strict_threshold, versions = None, [("primary", flags[name])]
+        if strict is not None:
+            booster, strict_threshold = fit(strict.filter(fitting_rows), 0)
+            hashes["strict_minute"] = freeze(
+                booster, Path(models_dir) / f"{split}_{name}_strict.txt"
+            )
+            versions.append(("strict_minute", booster.predict(x_strict) >= strict_threshold))
 
         scored = period.select(
             "tx_index", "timestamp", "from_account_key", "to_account_key"
@@ -230,13 +276,23 @@ def evaluate(
             version: measures.time_to_detection(
                 pattern, matches, scored.select("tx_index").filter(pl.Series(mask)), start, end
             )
-            for version, mask in (("primary", flags[name]), ("strict_minute", strict_flagged))
+            for version, mask in versions
         }
         if split == "validation":
             # Splitting attempts by crossing would show how many continue past t2.
             detection = {
-                version: {"all_attempts": value["with_crossing"]}
+                version: {
+                    "all_attempts": value["with_crossing"],
+                    "attempts_without_matched_transaction": value[
+                        "attempts_without_matched_transaction"
+                    ],
+                }
                 for version, value in detection.items()
+            }
+        if strict is None:
+            detection["strict_minute"] = {
+                "time_to_detection": "not computed",
+                "non_whole_minute_rows": off_minute,
             }
         results[name] = {
             "training_rows": {
@@ -282,20 +338,39 @@ def memory_report() -> dict:
     }
 
 
-def check_preconditions(output: Path, corrects: str | None, changes: str | None) -> dict:
+def check_preconditions(
+    output: Path, corrects: str | None, changes: str | None, rerun: bool = False
+) -> dict:
     """Refuse the test run unless everything is in order. Returns the commit hashes."""
     check_split("test")
     if git("status", "--porcelain"):
         raise Refused("The working tree is not clean.")
-    named = CODE_COMMIT.search(Path(PREREGISTRATION).read_text(encoding="utf-8"))
+    if output.with_name(output.name + ".tmp").exists():
+        raise Refused("A temporary result file is left over. Delete it unread and log it.")
+    text = Path(PREREGISTRATION).read_text(encoding="utf-8")
+    named = CODE_COMMIT.search(text)
     if not named:
         raise Refused("The pre-registration does not yet name the code commit.")
-    if not corrects and git("diff", "--name-only", named[1], "HEAD", "--", *CODE_PATHS):
+    if rerun and (corrects or changes):
+        raise Refused("A re-run after a crash is not a corrected run.")
+    if (
+        not corrects
+        and not rerun
+        and git("diff", "--name-only", named[1], "HEAD", "--", *CODE_PATHS)
+    ):
         raise Refused("The code differs from the pre-registered code commit.")
     if bool(corrects) != bool(changes):
         raise Refused("A corrected run needs both --corrects and --changes.")
     if corrects and not Path(RESULTS_PATH).exists():
         raise Refused("There is no original result to correct.")
+    if rerun and Path(RESULTS_PATH).exists():
+        raise Refused("A re-run after a crash needs that no result was written.")
+    first = first_attempt_commit(text) if rerun else None
+    if first:
+        try:
+            git("merge-base", "--is-ancestor", first, "HEAD")
+        except subprocess.CalledProcessError:
+            raise Refused("The first attempt's commit is not in this history.") from None
     if output.exists():
         raise Refused(f"{output} already exists and is never overwritten.")
     sources = json.loads(Path("data_sources.json").read_text(encoding="utf-8"))["files"]
@@ -304,7 +379,8 @@ def check_preconditions(output: Path, corrects: str | None, changes: str | None)
     if sha256_file(patterns) != expected[patterns.name]:
         raise Refused("The pattern file does not match data_sources.json.")
     # A corrected run's code differs by design, so it names its own commit.
-    return {"code_commit": named[1], "run_commit": git("rev-parse", "HEAD")}
+    commits = {"code_commit": named[1], "run_commit": git("rev-parse", "HEAD")}
+    return {**commits, "first_attempt_commit": first} if first else commits
 
 
 def run(
@@ -343,7 +419,8 @@ def quietly(action) -> None:
             warnings.simplefilter("ignore")
             action()
     except BaseException as error:
-        failure = type(error).__name__, traceback.extract_tb(error.__traceback__)
+        shown = str(error) if isinstance(error, CountMismatch) else ""
+        failure = type(error).__name__, traceback.extract_tb(error.__traceback__), shown
     finally:
         os.dup2(saved[0], 1)
         os.dup2(saved[1], 2)
@@ -351,6 +428,8 @@ def quietly(action) -> None:
             os.close(descriptor)
     if failure:
         print(f"FAILED: {failure[0]}", file=sys.stderr)
+        if failure[2]:
+            print(failure[2], file=sys.stderr)
         for frame in failure[1]:
             print(f"  {frame.filename}:{frame.lineno} in {frame.name}", file=sys.stderr)
         raise SystemExit(1)
@@ -361,9 +440,12 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--dry-run", action="store_true", help="score validation only")
     parser.add_argument("--corrects", help="the bug a corrected run fixes")
     parser.add_argument("--changes", help="what the fix changed")
+    parser.add_argument(
+        "--rerun-after-crash", action="store_true", help="the one re-run after a crash"
+    )
     args = parser.parse_args(argv)
-    if args.dry_run and (args.corrects or args.changes):
-        parser.error("--dry-run cannot be combined with --corrects or --changes.")
+    if sum([args.dry_run, bool(args.corrects or args.changes), args.rerun_after_crash]) > 1:
+        parser.error("Choose one of --dry-run, --corrects with --changes, --rerun-after-crash.")
 
     if args.dry_run:
         output = Path(DRY_RUN_PATH)
@@ -376,7 +458,7 @@ def main(argv: list[str] | None = None) -> None:
         return
 
     output = Path(CORRECTED_PATH if args.corrects else RESULTS_PATH)
-    header = check_preconditions(output, args.corrects, args.changes)
+    header = check_preconditions(output, args.corrects, args.changes, args.rerun_after_crash)
     if args.corrects:
         header["label"] = f"run after the test period was opened, to fix {args.corrects}"
         header["changes"] = args.changes
