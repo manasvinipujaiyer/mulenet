@@ -25,12 +25,18 @@
     "max": 70
   },
   "context_lists": 800,
-  "context_lists_at_the_cap": 14,
-  "packs_with_a_list_at_the_cap": 12,
-  "rows_left_out": 168,
+  "lists_holding_exactly_cap_rows": 14,
+  "lists_with_rows_left_out": 12,
+  "packs_with_a_list_holding_cap_rows": 12,
+  "packs_with_rows_left_out": 10,
+  "rows_left_out": {
+    "before": 55,
+    "after": 113,
+    "total": 168
+  },
   "run": {
-    "total_seconds": 19.91,
-    "peak_memory_mb": 661.5,
+    "total_seconds": 19.47,
+    "peak_memory_mb": 671.0,
     "above_limit": false
   }
 }
