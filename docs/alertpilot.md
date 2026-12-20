@@ -10,21 +10,26 @@ calls an LLM.
 pack, and each pack is built from the transaction data by code. Week 17 checks every claim in a
 summary against the data in code. The LLM may phrase and organise evidence. It may not supply any.
 
-Packs hold no label and no true pattern. The `is_laundering` column and the pattern file are never
-read by the pack-building code (`src/mulenet/alertpilot/packs.py`), and a test fails if either
-appears in a pack or is read there. The answers live in a separate answer key that is never given
-to the LLM.
+Packs hold no label and no true pattern. Building the packs (`src/mulenet/alertpilot/packs.py`)
+never reads the `is_laundering` column or the pattern file, and tests fail if either appears in a
+pack or is read on the way to one. The one place labels are read before the packs exist is the
+refit of the model (`scoring.py`), which reads **train** labels only, to fit it. Validation labels
+and the pattern file are read only by the answer key, which is separate and never given to the
+LLM.
 
 ## Which alerts
 
-The development set is the **validation period** (7 and 8 September 2022). Nothing here reads the
-test period, and `MULENET_OPEN_TEST` stays unset.
+The development set is the **validation period** (7 and 8 September 2022). No test-period
+transaction, label, feature or score is read, and `MULENET_OPEN_TEST` stays unset. (The answer
+key's pattern parser, as in v1, reads every line of the pattern file and drops those at or after
+t2.)
 
 - **Model:** MuleNet's second model, with its frozen settings: fitted on 2-6 September, seed 0,
   the seven kept features, the threshold rule unchanged ([model.md](model.md)). It is refitted
   deterministically by the v1 code, and its SHA-256 must equal the second model's seed-0 hash in
-  [reports/test_results.json](../reports/test_results.json). If it does not, nothing is scored or
-  written, and the command stops with an error.
+  [reports/test_results.json](../reports/test_results.json). If it does not, nothing is scored, no
+  pack or report is written, and the command stops with an error. The refitted model file stays on
+  disk for inspection.
 - **Alerts:** the 100 highest-scoring validation transactions of each day, 200 in all. Equal scores
   are ordered by `tx_index`, ascending. `rank` runs from 1 on each day.
 
@@ -33,7 +38,8 @@ held-out estimate ([limits.md](limits.md)).
 
 ## What a pack holds
 
-One JSON file per alert: `data/alertpilot/packs_validation/alert_<tx_index>.json` (git-ignored).
+One JSON file per alert: `data/alertpilot/packs_validation/alert_<tx_index>.json`, with the number padded to seven digits
+(git-ignored).
 The schema is fixed (`src/mulenet/alertpilot/schema.py`, `schema_version` 1). Every object is
 closed: a key the schema does not name makes the pack invalid, and every pack is validated before
 it is written.
@@ -297,8 +303,8 @@ both accounts' `before` lists.
 
 ## The answer key
 
-`src/mulenet/alertpilot/answer_key.py` is the only AlertPilot module that reads labels or the
-pattern file. For each alert in the written packs it records the laundering label and, if the
+`src/mulenet/alertpilot/answer_key.py` is the only AlertPilot module that reads validation
+labels or the pattern file. For each alert in the written packs it records the laundering label and, if the
 transaction is in a listed pattern, its true pattern type and attempt, from MuleNet's existing
 pattern membership for validation. The key is `data/alertpilot/answer_key_validation.json`
 (git-ignored) and is never given to the LLM. [reports/week15_answer_key.json](../reports/week15_answer_key.json)
@@ -320,8 +326,11 @@ uv run python -m mulenet.alertpilot.answer_key
 The first refits the model, checks its hash, writes the packs and
 [reports/week15_packs.json](../reports/week15_packs.json): the number of packs, the context sizes
 (minimum, median, maximum rows per pack), how many context lists hold exactly 25 rows, how many
-had rows left out, and the left-out rows by side, the runtime, the peak memory and the hash check. It holds no label. Memory is limited to 4,096 MiB, and the report
-flags a run above it. The second reads the packs and writes the key and its counts.
+had rows left out, and the left-out rows by side, the runtime, the peak memory and the hash check. It holds no label.
+`lists_holding_exactly_cap_rows` counts lists with exactly 25 rows, whether or not rows were left
+out; `lists_with_rows_left_out` counts lists where the window held more rows than were listed; the
+two `packs_with_...` keys count packs with at least one such list. The memory limit is 4,096 MiB;
+the report records the peak and an `above_limit` flag. The second reads the packs and writes the key and its counts.
 
 ## Planned Week 19 measures
 
