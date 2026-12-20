@@ -157,6 +157,8 @@ def test_code_commit_and_corrected_run_preconditions(tmp_path, monkeypatch):
     monkeypatch.setattr(testrun, "check_split", lambda split: split)
     monkeypatch.setattr(testrun, "git", fake_git)
     monkeypatch.setattr(testrun, "PREREGISTRATION", str(document))
+    # The real models/ folder holds the test run's attempt-1, so use an empty one.
+    monkeypatch.setattr(testrun, "MODELS_DIR", str(tmp_path / "models"))
     output = tmp_path / "result.json"
 
     document.write_text("**Code commit:** to be filled with the merge commit of step 2\n")

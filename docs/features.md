@@ -2,8 +2,8 @@
 
 Per-transaction network features, computed by
 [`src/mulenet/features.py`](../src/mulenet/features.py) for the train and
-validation rows (`timestamp < t2`). Test-period rows are not featured until
-the test period is opened.
+validation rows (`timestamp < t2`). Test-period rows were featured only inside the one
+pre-registered test run, which computed them in memory; no test-period feature file is written.
 
 ## Notation
 
