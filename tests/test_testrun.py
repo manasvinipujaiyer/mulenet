@@ -205,6 +205,7 @@ def test_a_corrected_run_keeps_the_original_models(tmp_path, monkeypatch):
         seen.update(output=output, header=header, models_dir=models_dir)
 
     monkeypatch.setattr(testrun, "check_preconditions", lambda *a: {"run_commit": "abc"})
+    monkeypatch.setattr(testrun, "check_pattern_file", lambda: None)
     monkeypatch.setattr(testrun, "run", fake_run)
     testrun.main(["--corrects", "a bug", "--changes", "a fix"])
     assert seen["models_dir"] == Path("models/attempt-1")
@@ -392,3 +393,34 @@ def test_attempt_folders_limit_and_order_the_attempts(tmp_path, monkeypatch):
     (tmp_path / "models" / "attempt-3").mkdir()
     with pytest.raises(testrun.Refused, match="Three attempts"):
         testrun.check_preconditions(output, None, None, True)
+
+
+def test_unknown_code_commit_and_first_attempt_commit_are_refusals(tmp_path, monkeypatch):
+    import subprocess
+
+    output = rerun_setup(tmp_path, monkeypatch, changed="")
+
+    def failing_git(*args):
+        if args[0] in ("diff", "merge-base"):
+            raise subprocess.CalledProcessError(1, "git")
+        return ""
+
+    monkeypatch.setattr(testrun, "git", failing_git)
+    with pytest.raises(testrun.Refused, match="not in this history"):
+        testrun.check_preconditions(output, None, None, True)
+    monkeypatch.undo()
+    output = rerun_setup(tmp_path, monkeypatch, log="## Run log\n\nNo runs yet.\n")
+    monkeypatch.setattr(testrun, "git", failing_git)
+    with pytest.raises(testrun.Refused, match="not in this history"):
+        testrun.check_preconditions(output, None, None)
+
+
+def test_a_wrong_pattern_file_is_refused(tmp_path, monkeypatch):
+    rerun_setup(tmp_path, monkeypatch)
+    monkeypatch.setattr(testrun, "PATTERNS_PATH", "HI-Small_Patterns.txt")
+    monkeypatch.setattr(testrun, "sha256_file", lambda path: "y")
+    (tmp_path / "data_sources.json").write_text(
+        '{"files": [{"name": "HI-Small_Patterns.txt", "sha256": "x"}]}'
+    )
+    with pytest.raises(testrun.Refused, match="does not match"):
+        testrun.check_pattern_file()

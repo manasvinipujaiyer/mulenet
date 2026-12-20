@@ -32,3 +32,7 @@ def test_nothing_is_written_without_a_corrected_run(tmp_path, capsys):
     assert compare_runs.main(str(first), str(second), str(out)) is None
     assert not out.exists()
     assert "nothing to compare" in capsys.readouterr().out
+
+
+def test_an_empty_object_stays_in_the_table():
+    assert compare_runs.flatten({"a": {}, "b": 1}) == {"a": "{}", "b": "1"}

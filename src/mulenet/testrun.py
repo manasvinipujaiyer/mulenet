@@ -56,7 +56,7 @@ MODELS_DIR = "models"
 PREREGISTRATION = "docs/preregistration.md"
 CODE_COMMIT = re.compile(r"\*\*Code commit:\*\*\s*`?([0-9a-f]{7,40})\b")
 # What must be unchanged between the pre-registered code commit and the run.
-CODE_PATHS = ("src", "splits", "data_sources.json", "pyproject.toml", "uv.lock")
+CODE_PATHS = ("src", "tests", ".github", "splits", "data_sources.json", "pyproject.toml", "uv.lock")
 SPLIT_ORDER = ("train", "validation", "test")
 
 
@@ -410,14 +410,21 @@ def check_preconditions(
             raise Refused("The first attempt's commit is not in this history.") from None
     if output.exists():
         raise Refused(f"{output} already exists and is never overwritten.")
+    # A corrected run's code differs by design, so it names its own commit.
+    commits = {"code_commit": named[1], "run_commit": git("rev-parse", "HEAD")}
+    return {**commits, "first_attempt_commit": first} if first else commits
+
+
+def check_pattern_file() -> None:
+    """Refuse a pattern file that is not the one in data_sources.json.
+
+    It reads the whole file, so it runs after the attempt's folder exists.
+    """
     sources = json.loads(Path("data_sources.json").read_text(encoding="utf-8"))["files"]
     expected = {f["name"]: f["sha256"] for f in sources}
     patterns = refuse_li(PATTERNS_PATH)
     if sha256_file(patterns) != expected.get(patterns.name):
         raise Refused("The pattern file does not match data_sources.json.")
-    # A corrected run's code differs by design, so it names its own commit.
-    commits = {"code_commit": named[1], "run_commit": git("rev-parse", "HEAD")}
-    return {**commits, "first_attempt_commit": first} if first else commits
 
 
 def run(
@@ -491,7 +498,8 @@ def main(argv: list[str] | None = None) -> None:
             "commit": git("rev-parse", "HEAD"),
             "working_tree_clean": not git("status", "--porcelain"),
         }
-        run(output, header, "validation", ("second",), write_json)
+        # Not an attempt folder: a dry run is not an attempt.
+        run(output, header, "validation", ("second",), write_json, Path(MODELS_DIR) / "dry-run")
         print(f"Written: {output}")
         return
 
@@ -505,7 +513,12 @@ def main(argv: list[str] | None = None) -> None:
     header["models_dir"] = str(models_dir)
     # Made before any data is read, so a crash early on still leaves the attempt's folder.
     models_dir.mkdir(parents=True)
-    quietly(lambda: run(output, header, "test", ("headline", "second"), write_once, models_dir))
+
+    def attempt() -> None:
+        check_pattern_file()
+        run(output, header, "test", ("headline", "second"), write_once, models_dir)
+
+    quietly(attempt)
     print(f"Written: {output}")
 
 

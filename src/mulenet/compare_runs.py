@@ -16,7 +16,7 @@ OUTPUT = "docs/test_run_comparison.md"
 
 def flatten(value, prefix: str = "") -> dict[str, str]:
     """Dotted path to the value as written in the file. Lists stay whole."""
-    if isinstance(value, dict):
+    if isinstance(value, dict) and value:
         out: dict[str, str] = {}
         for key, item in value.items():
             out.update(flatten(item, f"{prefix}.{key}" if prefix else str(key)))

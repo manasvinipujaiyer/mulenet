@@ -2,7 +2,8 @@
 
 Rows at or after t2 are dropped while the file is read, and nothing about them is
 reported. An attempt that also has earlier rows is marked cut off in the membership
-table only, never counted in the report.
+table only, never counted in the report. The test run reads the file with
+``include_test``, which keeps those rows, so no attempt is cut off there.
 
 Run from the repository root: ``uv run python -m mulenet.patterns``
 """
@@ -77,7 +78,7 @@ def parse_row(line: str, number: int) -> dict:
 
 
 def parse_patterns(path: str | Path, t2: datetime, include_test: bool = False) -> pl.DataFrame:
-    """One row per pattern transaction before t2.
+    """One row per pattern transaction before t2, or all of them with ``include_test``.
 
     Attempts are numbered from 0 in file order, counting only those with at least
     one kept row. ``include_test`` keeps rows at or after t2 as well, and is refused

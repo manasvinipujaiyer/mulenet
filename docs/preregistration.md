@@ -294,7 +294,7 @@ threshold, measure or tie rule. Where one refines wording of
     exempt from the run's preconditions: the flag, the clean tree, the Run log and the
     leftover-file checks.
 30. **Attempt folders.** Each attempt creates its `models/attempt-<n>/` folder first, before
-    loading any data, so a crash at any point still counts as an attempt. The entry point
+    reading the pattern file or any data, so a crash at any point still counts as an attempt. The entry point
     refuses any attempt once `models/attempt-3` exists, and refuses an ordinary run if an
     earlier attempt folder exists.
 31. **Unlogged crash.** A crash that was not logged is still an attempt. The next attempt must
@@ -303,14 +303,16 @@ threshold, measure or tie rule. Where one refines wording of
 33. **Zero denominators.** A precision, recall or rate whose denominator is zero is reported as
     0.0, next to its counts.
 34. **Model files.** They are kept locally in the git-ignored `models/attempt-<n>/`. Only their
-    hashes are published.
+    hashes are published. A dry run saves its models in `models/dry-run/`.
 35. **Side-by-side report.** If a corrected run exists, `mulenet.compare_runs` writes
     `docs/test_run_comparison.md` from `reports/test_results.json` and
     `reports/test_results_corrected.json`. It lists every value of both files under its path,
     adds no analysis, and a test checks that the table matches both files. It does nothing if
     there is no corrected run.
-36. **Filling in this document after the run.** The counts at item 1 of the test run, the code
-    commit and the Run log are filled in by a docs-only commit after the results commit.
+36. **Filling in this document.** The code commit above is filled in by a docs-only commit
+    after the step 2 merge and before the run, because the run refuses to start without it.
+    The counts at item 1 of the test run and the Run log are filled in by a docs-only commit
+    after the results commit.
 
 ## Run log
 
