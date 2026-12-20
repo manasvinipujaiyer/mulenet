@@ -278,6 +278,7 @@ def test_a_rerun_needs_one_complete_log_entry_and_only_once(tmp_path, monkeypatc
 
 def test_a_rerun_allows_code_changes_and_records_both_commits(tmp_path, monkeypatch):
     output = rerun_setup(tmp_path, monkeypatch)
+    (tmp_path / "models" / "attempt-1").mkdir(parents=True)
     monkeypatch.setattr(testrun, "sha256_file", lambda path: "x")
     monkeypatch.setattr(testrun, "PATTERNS_PATH", "HI-Small_Patterns.txt")
     (tmp_path / "data_sources.json").write_text(
@@ -408,8 +409,12 @@ def test_unknown_code_commit_and_first_attempt_commit_are_refusals(tmp_path, mon
         return ""
 
     monkeypatch.setattr(testrun, "git", failing_git)
+    first_attempt = tmp_path / "models" / "attempt-1"
+    first_attempt.mkdir(parents=True)
     with pytest.raises(testrun.Refused, match="not in this history"):
         testrun.check_preconditions(output, None, None, True)
+    # An ordinary run is refused for a leftover folder, so remove it for the second half.
+    first_attempt.rmdir()
     monkeypatch.undo()
     output = rerun_setup(tmp_path, monkeypatch, log="## Run log\n\nNo runs yet.\n")
     monkeypatch.setattr(testrun, "git", failing_git)
@@ -522,5 +527,37 @@ def test_a_crashed_corrected_run_is_not_retried(tmp_path, monkeypatch):
     assert testrun.check_preconditions(corrected, "a bug", "a fix")["code_commit"] == "0123abc"
     # A second folder is a corrected run that crashed before writing its file.
     (tmp_path / "models" / "attempt-2").mkdir()
-    with pytest.raises(testrun.Refused, match="not retried"):
+    with pytest.raises(testrun.Refused, match="more attempt folders"):
         testrun.check_preconditions(corrected, "a bug", "a fix")
+
+
+def test_a_corrected_run_after_a_logged_rerun_has_two_folders_and_is_allowed(tmp_path, monkeypatch):
+    log = RUN_LOG_ENTRY + "\n### Re-run after crash\n- Commit: `4567def`\n"
+    rerun_setup(tmp_path, monkeypatch, log=log)
+    monkeypatch.setattr(testrun, "check_pattern_file", lambda: None)
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    (reports / "test_results.json").write_text("{}")
+    corrected = reports / "test_results_corrected.json"
+    for name in ("attempt-1", "attempt-2"):
+        (tmp_path / "models" / name).mkdir(parents=True)
+    assert testrun.check_preconditions(corrected, "a bug", "a fix")["code_commit"] == "0123abc"
+
+
+def test_a_corrected_run_with_two_folders_and_no_logged_rerun_is_refused(tmp_path, monkeypatch):
+    rerun_setup(tmp_path, monkeypatch, log="## Run log\n\nNo runs yet.\n")
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    (reports / "test_results.json").write_text("{}")
+    for name in ("attempt-1", "attempt-2"):
+        (tmp_path / "models" / name).mkdir(parents=True)
+    with pytest.raises(testrun.Refused, match="more attempt folders"):
+        testrun.check_preconditions(reports / "c.json", "a bug", "a fix")
+
+
+def test_a_crashed_rerun_is_not_retried(tmp_path, monkeypatch):
+    output = rerun_setup(tmp_path, monkeypatch)
+    for name in ("attempt-1", "attempt-2"):
+        (tmp_path / "models" / name).mkdir(parents=True)
+    with pytest.raises(testrun.Refused, match="exactly one crashed attempt"):
+        testrun.check_preconditions(output, None, None, True)

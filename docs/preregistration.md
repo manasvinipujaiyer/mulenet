@@ -100,7 +100,7 @@ refined by clarifications 6 to 9 and 24, to each model separately. They are the 
 text; the list below is only a summary:
 
 - the clock starts at the attempt's earliest matched transaction (clarification 6);
-- detection is the attempt's earliest test transaction scored at or above the threshold, in
+- detection is the attempt's earliest matched test transaction scored at or above the threshold, in
   minutes from the start of the clock;
 - the never-flagged rate is over all attempts with at least one matched test transaction
   (clarification 7); the median
@@ -235,7 +235,11 @@ two differ, whatever else this document says of that plan.
    - The code changes only as the failure rule above allows: the memory handling or the bug,
      and only after the fix is merged through review. The run records the
      pre-registered code commit, the first attempt's commit and the new commit.
-   - It is allowed once: it is refused if the Run log has a `### Re-run after crash` entry.
+   - It is allowed once: it is refused if the Run log has a `### Re-run after crash` entry, and
+     unless exactly one attempt folder exists, that of the crashed first attempt.
+   - Once the re-run has written its result, a docs-only commit adds its `### Re-run after
+     crash` entry to the Run log with the results. A corrected run after a re-run needs that
+     entry, because it tells the entry point that two attempt folders are accounted for.
 5. **Row counts.** Before scoring, the evaluated period's row count and laundering count are
    checked against [split_v1.json](../splits/split_v1.json) (863,900 and 1,611 for the test
    split). On a mismatch the run stops and its error shows the expected and observed counts,
@@ -311,7 +315,10 @@ two differ, whatever else this document says of that plan.
     attempt: the pattern read and its pattern-type check, the row and laundering counts, the
     whole-minute check, the features and all the measures, so a crash at any point after the folder
     still counts as an attempt. The entry point refuses any attempt once `models/attempt-3`
-    exists, and refuses an ordinary run if an earlier attempt folder exists.
+    exists, and refuses an ordinary run if an earlier attempt folder exists. It refuses a
+    re-run unless exactly one attempt folder exists, and a corrected run if there are more
+    folders than the original run accounts for: one, or two when the Run log has the re-run
+    entry.
 31. **Unlogged crash.** A crash that was not logged is still an attempt. The next attempt must
     log it first (clarification 4).
 32. **Killed run.** An out-of-memory kill is a crash. It is logged with the failure "killed".

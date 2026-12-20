@@ -402,7 +402,10 @@ def check_preconditions(
         # a corrected run that crashed, and that is never retried (clarification 20).
         allowed = 2 if RERUN_ENTRY in text.partition(RUN_LOG)[2] else 1
         if len(list(Path(MODELS_DIR).glob("attempt-*"))) > allowed:
-            raise Refused("A corrected run crashed. It is not retried. Ask the project owner.")
+            raise Refused(
+                "There are more attempt folders than the Run log accounts for, for example a "
+                "crashed corrected run, which is not retried. Ask the project owner."
+            )
     if not corrects and not rerun and re.search(r"^### (Attempt|Re-run)", text, re.M):
         raise Refused("The run log records an earlier attempt. Use --rerun-after-crash or ask.")
     named = CODE_COMMIT.search(text)
@@ -429,6 +432,9 @@ def check_preconditions(
     if rerun and Path(RESULTS_PATH).exists():
         raise Refused("A re-run after a crash needs that no result was written.")
     first = first_attempt_commit(text) if rerun else None
+    if rerun and len(list(Path(MODELS_DIR).glob("attempt-*"))) != 1:
+        # Exactly the crashed first attempt. A crashed re-run is not retried (clarification 21).
+        raise Refused("A re-run follows exactly one crashed attempt. Ask the project owner.")
     if first:
         try:
             git("merge-base", "--is-ancestor", first, "HEAD")
