@@ -9,7 +9,7 @@ Feature definitions are in [features.md](features.md).
 The features, the exclusion of 1 September from training and the second model's training rows
 were chosen using validation labels, so their validation scores are not independent estimates.
 
-**Code commit:** to be filled with the merge commit of step 2
+**Code commit:** 58a5db5
 
 ## Data and split
 
