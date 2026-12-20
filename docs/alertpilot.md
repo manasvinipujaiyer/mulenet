@@ -302,8 +302,11 @@ pattern file. For each alert in the written packs it records the laundering labe
 transaction is in a listed pattern, its true pattern type and attempt, from MuleNet's existing
 pattern membership for validation. The key is `data/alertpilot/answer_key_validation.json`
 (git-ignored) and is never given to the LLM. [reports/week15_answer_key.json](../reports/week15_answer_key.json)
-holds counts only. About 45% of laundering transactions in train and validation are in no listed
-pattern ([limits.md](limits.md)), so some alerts will have a label and no pattern.
+holds counts only: of the 200 alerts, 95 are laundering, and all 95 are in a listed pattern (56
+attempts), while none is laundering outside the listed patterns. That is in line with the test
+result that laundering in no listed pattern was almost never caught ([limits.md](limits.md)), but
+it means this development set cannot show how a summary treats a laundering alert with no pattern.
+Week 19's pattern-naming score therefore covers listed patterns only.
 
 ## Commands
 
