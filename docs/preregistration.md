@@ -9,7 +9,7 @@ Feature definitions are in [features.md](features.md).
 The features, the exclusion of 1 September from training and the second model's training rows
 were chosen using validation labels, so their validation scores are not independent estimates.
 
-**Code commit:** to be filled with the merge commit of step 2
+**Code commit:** 58a5db5
 
 ## Data and split
 
@@ -192,7 +192,8 @@ without approval.
    recorded in `reports/test_results.json` and then copied here. The pattern-read change is part
    of the step 2 code commit and takes effect only with MULENET_OPEN_TEST=1.
 
-   Test-period pattern rows and attempts kept: to be filled by the test run.
+   Test-period pattern rows and attempts kept: 1,240 rows in 183 attempts. No row matched no
+   transaction and none matched more than one.
 2. The test period is scored in **one run**. The only exceptions are the re-run after a failure,
    above, and the corrected run after a bug, in item 5.
 3. All results are reported, whatever they show.
@@ -379,4 +380,14 @@ two differ, whatever else this document says of that plan.
 
 ## Run log
 
-No runs yet.
+### Test run
+
+- **Attempts:** 1. The run wrote `reports/test_results.json`. There was no crash, no re-run and
+  no corrected run.
+- **Commits:** code commit `58a5db5`. The run was made at `a26bbc5`, which differs from it only
+  in the code-commit line of this document. The results file was committed alone, in `a9aaa62`.
+- **Run:** 277.77 s. Peak memory 1,713.9 MiB, not above the 3 GB report threshold and not above
+  the 4,096 MiB limit.
+- **Leftover temporary file:** none was found.
+- **Flag:** `MULENET_OPEN_TEST=1` was set for that one command only.
+- **Departures from this document:** none found.
