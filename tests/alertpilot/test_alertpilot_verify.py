@@ -6,6 +6,7 @@ import pytest
 from alertpilot_helpers import ALERT_TIME, at, pack_for, tx
 
 from mulenet.alertpilot import packs, verify, verify_audit
+from mulenet.model import KEPT_FEATURES
 
 A, B, C, D = "001:AAAAAAAA", "002:BBBBBBBB", "003:CCCCCCCC", "004:DDDDDDDD"
 ROWS = [
@@ -94,11 +95,22 @@ def test_time_within_sides_hours_and_since_last_in():
     assert check("time", "within 2 hours after the alert", "tx:3") == OK
     assert check("time", "within 1 hour of the alert", "tx:3") == ("unsupported", "time_mismatch")
     assert check("time", "2 hours before the alert", "tx:1") == ("unsupported", "time_mismatch")
-    since = "field:alert.features.minutes_since_last_in"
-    minutes = verify.resolve(PACK, "alert.features.minutes_since_last_in")
-    value = f"{int(minutes or 0)} minutes before the alert"
-    expected = OK if minutes is not None else ("unsupported", "no_cited_row")
-    assert check("time", value, since) == expected
+
+
+def test_time_since_last_in():
+    features = {**dict.fromkeys(KEPT_FEATURES, 1.0), "minutes_since_last_in": 10.0}
+    pack = pack_for(ROWS, features=features)
+
+    def since(value):
+        cites = ["field:alert.features.minutes_since_last_in"]
+        result = verify.check_claim({"type": "time", "value": value, "cites": cites}, pack)
+        return result["verdict"], result["reason"]
+
+    assert since(10) == OK
+    assert since("10 minutes before the alert") == OK
+    assert since(11) == ("unsupported", "time_mismatch")
+    # The known limit in the doc: an after-alert offset also matches.
+    assert since("10 minutes after the alert") == OK
 
 
 @pytest.mark.parametrize(

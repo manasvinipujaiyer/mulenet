@@ -420,12 +420,12 @@ the shape can be recognised from it.
 
 ## Week 17: the claim checker's rules
 
-Written and committed before the checker was run on any real draft (the rules commit and the
-first run were one chained command, so git's timestamps alone do not show the order). By then a few drafts had been
-looked at by hand (the five v2 setup-check drafts and some v1 failures), so the rules are not
-blind to what drafts look like. No model is run and no draft, prompt or setting changes. The
-checker reads drafts and packs only, never the answer key or a label. It checks every claim of
-every format-valid v1 and v2 draft; format failures have no claims and are reported beside them.
+Written and committed before the checker was run on any real draft (the rules commit and the first
+run were one chained command, so git's timestamps alone do not show the order). By then a few drafts
+had been looked at by hand (the five v2 setup-check drafts and some v1 failures), so the rules are
+not blind to what drafts look like. No model is run and no draft, prompt or setting changes. The
+checker reads drafts and packs only, never the answer key or a label. It checks every claim of every
+format-valid v1 and v2 draft; format failures have no claims and are reported beside them.
 
 Every claim gets one verdict, `supported`, `unsupported` or `uncheckable`, and one reason. The
 checks run in this order: citations, then pattern, then parsing the value, then the type's rule.
