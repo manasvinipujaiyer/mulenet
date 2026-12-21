@@ -665,6 +665,8 @@
     }
   },
   "audit": {
+    "auditor": "Claude (planning chat)",
+    "measures": "Agreement between the code checker and a second AI reader, not human verification.",
     "sample": {
       "claims": 40,
       "seed": 0,
@@ -712,80 +714,80 @@
         "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
-        "hand": "unsupported",
-        "note": ""
+        "note": "",
+        "mark": "unsupported"
       },
       {
         "id": "3333887-7",
         "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
-        "hand": "supported",
-        "note": ""
+        "note": "",
+        "mark": "supported"
       },
       {
         "id": "3395839-5",
         "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
-        "hand": "unsupported",
-        "note": ""
+        "note": "",
+        "mark": "unsupported"
       },
       {
         "id": "3524922-5",
         "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
-        "hand": "unsupported",
-        "note": ""
+        "note": "",
+        "mark": "unsupported"
       },
       {
         "id": "3591934-2",
         "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
-        "hand": "supported",
-        "note": ""
+        "note": "",
+        "mark": "supported"
       },
       {
         "id": "3854293-2",
         "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
-        "hand": "supported",
-        "note": ""
+        "note": "",
+        "mark": "supported"
       },
       {
         "id": "4019263-2",
         "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
-        "hand": "unsupported",
-        "note": ""
+        "note": "",
+        "mark": "unsupported"
       },
       {
         "id": "4074494-2",
         "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
-        "hand": "supported",
-        "note": ""
+        "note": "",
+        "mark": "supported"
       },
       {
         "id": "4185778-6",
         "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
-        "hand": "unsupported",
-        "note": ""
+        "note": "",
+        "mark": "unsupported"
       },
       {
         "id": "4212426-5",
         "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
-        "hand": "unsupported",
-        "note": ""
+        "note": "",
+        "mark": "unsupported"
       }
     ]
   }

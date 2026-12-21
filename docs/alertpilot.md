@@ -422,7 +422,7 @@ the shape can be recognised from it.
 
 Written and committed before the checker was run on any real draft (the rules commit and the first
 run were one chained command, so git's timestamps alone do not show the order). By then a few drafts
-had been looked at by hand (the five v2 setup-check drafts and some v1 failures), so the rules are
+had been read (the five v2 setup-check drafts and some v1 failures), so the rules are
 not blind to what drafts look like. No model is run and no draft, prompt or setting changes. The
 checker reads drafts and packs only, never the answer key or a label. It checks every claim of every
 format-valid v1 and v2 draft; format failures have no claims and are reported beside them.
@@ -485,10 +485,11 @@ A supported claim means the stated value agrees with what it cites. It does not 
 the right thing to say, that its cites are the best ones, or that the summary's sentences agree
 with the claims.
 
-**Hand audit.** 40 v2 claims are drawn with seed 0, as evenly across the three verdicts as their
-numbers allow, and marked by hand with the checker's verdict hidden. The report gives agreement
-by verdict and overall, the overall rate reweighted to v2's verdict mix (the sample is not
-proportional), and every disagreement.
+**Audit.** 40 v2 claims are drawn with seed 0, as evenly across the three verdicts as their
+numbers allow, and marked by a second reader with the checker's verdict hidden. The report gives
+agreement by verdict and overall, the overall rate reweighted to v2's verdict mix (the sample is
+not proportional), and every disagreement. (Corrected in Week 18: this paragraph first described a
+marking by hand. The auditor was Claude in the planning chat.)
 
 ```bash
 uv run python -m mulenet.alertpilot.verify
@@ -526,23 +527,25 @@ In v2, 68 of the 230 unsupported claims cite something that is not in the pack, 
 never compared. No amount was a near miss (within 1%). 23 claims in v1 and 16 in v2 cite a row
 after the alert; the word list flagged 2 and 3 sentences.
 
-**Hand audit.** 40 v2 claims (seed 0) were marked by one person, without seeing the checker's
-verdicts. The claims and their cited data were shown as tables in a chat, not in the CSV, and the
-answers were copied into the CSV.
+**Audit.** Auditor: Claude (planning chat). 40 v2 claims (seed 0) were marked by Claude in the
+planning chat, not by a person. It was shown each claim and its cited data as tables, without the
+checker's verdict, and its answers were relayed and copied into the CSV. **This measures agreement
+between the code checker and a second AI reader, not human verification.** (Corrected in Week 18:
+it was first recorded as marked by one person.)
 
-| Checker's verdict | Sampled | Hand mark agrees |
+| Checker's verdict | Sampled | Auditor agrees |
 |---|---|---|
 | Supported | 14 | 14 |
 | Unsupported | 13 | 13 |
 | Uncheckable | 13 | 3 |
 | All | 40 | 30 (75%); 82% reweighted to v2's verdict mix |
 
-All 10 disagreements are flow claims that the checker could not parse and the marker could judge
+All 10 disagreements are flow claims that the checker could not parse and the auditor could judge
 (4 supported, 6 unsupported). The 3 agreed uncheckable claims are pattern claims. So where the
-checker gave a verdict, the marker agreed, on a small sample with one marker; its weakness is that
-it reads few flow values. The flow rates in the table above cover only the parsed claims (in v2,
-54 of 225), so they do not describe flow claims in general. The rules were not changed after the
-results or the audit.
+checker gave a verdict, the auditor agreed, on a small sample with one AI auditor; its weakness is
+that it reads few flow values. The flow rates in the table above cover only the parsed claims (in
+v2, 54 of 225), so they do not describe flow claims in general. The rules were not changed after
+the results or the audit.
 
 **Known limits of the rules**, found in review and left as written: a positive offset ("10
 minutes after the alert") can match `minutes_since_last_in`, which is a time before the alert;

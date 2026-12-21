@@ -1,4 +1,7 @@
-"""The hand audit of the claim checker: draw v2 claims, then compare hand marks with it.
+"""The audit of the claim checker: draw v2 claims, then compare a second reader's marks with it.
+
+The auditor of the Week 17 sample was Claude in the planning chat. The result is agreement between
+the code checker and a second AI reader, not human verification.
 
 Run from the repository root, after ``verify``:
 
@@ -31,6 +34,8 @@ from mulenet.runtime import write_json
 
 SAMPLE_PATH = "data/alertpilot/audit_sample.csv"
 SIZE, SEED, VERSION = 40, 0, "v2"
+AUDITOR = "Claude (planning chat)"
+MEASURES = "Agreement between the code checker and a second AI reader, not human verification."
 COLUMNS = (
     "id",
     "alert",
@@ -116,7 +121,7 @@ def read_sample(path: str | Path) -> list[dict]:
 
 
 def agreement(rows: list[dict], claims: dict[str, dict]) -> dict:
-    """Hand marks against the checker's verdict, worked out again from the drafts."""
+    """The auditor's marks against the checker's verdict, worked out again from the drafts."""
     marks = {r["id"]: r["my_mark"].strip().lower() for r in rows}
     bad = sorted(i for i, mark in marks.items() if mark not in VERDICTS)
     if bad:
@@ -133,6 +138,8 @@ def agreement(rows: list[dict], claims: dict[str, dict]) -> dict:
             weighted += by_verdict[name]["rate"] * population / len(claims)
     notes = {r["id"]: r["my_note"] for r in rows}
     return {
+        "auditor": AUDITOR,
+        "measures": MEASURES,
         "sample": {"claims": len(marks), "seed": SEED, "version": VERSION},
         "agreement": share(sum(marks[i] == checker[i] for i in marks), len(marks)),
         "by_checker_verdict": by_verdict,
@@ -149,7 +156,7 @@ def agreement(rows: list[dict], claims: dict[str, dict]) -> dict:
                 "claim_type": claims[i]["claim"]["type"],
                 "checker": checker[i],
                 "reason": claims[i]["checked"]["reason"],
-                "hand": marks[i],
+                "mark": marks[i],
                 "note": notes[i],
             }
             for i in sorted(marks)

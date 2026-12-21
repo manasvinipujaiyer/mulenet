@@ -224,6 +224,7 @@ def test_the_audit_sample_is_fixed_stratified_and_keeps_marks(tmp_path):
     for row in rows:
         row["my_mark"] = "supported"
     result = verify_audit.agreement(rows, claims)
+    assert result["auditor"] == verify_audit.AUDITOR
     assert result["agreement"]["count"] == 3 and len(result["disagreements"]) == 6
     with path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, verify_audit.COLUMNS)

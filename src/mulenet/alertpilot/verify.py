@@ -6,7 +6,7 @@ drafts and packs only: no label, pattern file or answer key, and it calls no mod
 Run from the repository root:
 
 - ``uv run python -m mulenet.alertpilot.verify``: check v1 and v2, write the report.
-- ``uv run python -m mulenet.alertpilot.verify_audit``: the hand audit (see that module).
+- ``uv run python -m mulenet.alertpilot.verify_audit``: the audit (see that module).
 """
 
 import argparse
