@@ -581,6 +581,19 @@ wording of a kept sentence is not checked.
 **Run.** `improve --freeze` records the hashes of the prompts, the v3 schema and the code, and the
 fresh run refuses to start if any has changed. Packs are drafted one by one: v2, v3, retry.
 
+**Frozen.** All hashes are in `src/mulenet/alertpilot/frozen_w18.json`.
+
+| Frozen item | SHA-256 |
+|---|---|
+| `prompts/summary_v2.md` | `5bd3c3424972ca2acde9e35c05f58ebbcfea0f2ec85a1a0b6316fbfaa2fc69e8` |
+| `prompts/summary_v3.md` | `c30c6fa78226847bbaf7049b5ac8795e5370556cd9e1befe4962d632c5bd0d41` |
+| v3 schema (JSON, keys sorted) | `8f0153eda654808ea7f67a806e2393754ca8fc8d0136d11944237ef800afb187` |
+
+**Development check, 5 packs.** No format failure in v3. The retry mostly removed rejected claims
+rather than correcting them (it may leave a claim out), so claim counts are reported with every
+rate. A summary sentence can cite a supported claim and still word it wrongly; one such sentence
+was seen. Nothing was changed after this check.
+
 **Limits.** The fresh alerts score lower than the development alerts, so they are expected to hold
 fewer laundering cases, and results may not carry over to the top-ranked alerts. They are still
 validation alerts, not test data.
