@@ -1,0 +1,45 @@
+{
+  "scope": "Validation (7-8 September). Built from the transaction data alone.",
+  "schema_version": 1,
+  "rules": {
+    "window_hours": 24,
+    "cap_per_side": 25
+  },
+  "model_check": {
+    "model": "second",
+    "seed": 0,
+    "expected_sha256": "ffb18c4af9a45b3776e34a5c0bc4288e0974a49ee2dd7aed3a46b4ab2ef26c43",
+    "refit_sha256": "ffb18c4af9a45b3776e34a5c0bc4288e0974a49ee2dd7aed3a46b4ab2ef26c43",
+    "match": true,
+    "fitting_rows": 2134000,
+    "threshold": 0.09756965330668928
+  },
+  "packs": 200,
+  "packs_by_day": {
+    "2022-09-07": 100,
+    "2022-09-08": 100
+  },
+  "context_rows_per_pack": {
+    "min": 1,
+    "median": 11.0,
+    "max": 47
+  },
+  "context_lists": 800,
+  "lists_holding_exactly_cap_rows": 4,
+  "lists_with_rows_left_out": 4,
+  "packs_with_a_list_holding_cap_rows": 4,
+  "packs_with_rows_left_out": 4,
+  "rows_left_out": {
+    "before": 37,
+    "after": 51,
+    "total": 88
+  },
+  "run": {
+    "total_seconds": 15.69,
+    "peak_memory_mb": 736.8,
+    "above_limit": false
+  },
+  "ranks": "101-200 of each day",
+  "shared_with_development_set": 0,
+  "limit": "These alerts score lower than the development alerts, so they are expected to hold fewer laundering cases."
+}
