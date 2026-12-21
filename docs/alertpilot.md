@@ -418,6 +418,136 @@ the alert. This limits what any reader of these packs could name. It does not ex
 result: some packs of other types show the whole attempt. Appearing in a pack also does not mean
 the shape can be recognised from it.
 
+## Week 17: the claim checker's rules
+
+Written and committed before the checker was run on any real draft (the rules commit and the first
+run were one chained command, so git's timestamps alone do not show the order). By then a few drafts
+had been looked at by hand (the five v2 setup-check drafts and some v1 failures), so the rules are
+not blind to what drafts look like. No model is run and no draft, prompt or setting changes. The
+checker reads drafts and packs only, never the answer key or a label. It checks every claim of every
+format-valid v1 and v2 draft; format failures have no claims and are reported beside them.
+
+Every claim gets one verdict, `supported`, `unsupported` or `uncheckable`, and one reason. The
+checks run in this order: citations, then pattern, then parsing the value, then the type's rule.
+
+**Cited rows.** The rows a claim cites are: the row of each `tx:<n>` (the alert or a listed
+context row); the row a field path points into (`accounts[i].context.before[j]...`, or a
+transaction field of `alert`); and every row of a cited `before` or `after` list. No other path,
+such as `alert.features` or `accounts[i]`, cites a row.
+
+1. **Citations.** Every `tx:` must be the alert or a context row of that pack, and every `field:`
+   path must exist in it. One missing cite makes the claim unsupported (`missing_cite`), whatever
+   its type.
+2. **Amount.** The value is one number, with or without one currency name ("250.00", "1,250.5
+   Euro"). Numbers are compared after rounding half up to 2 decimals. It must equal a cited row's
+   `amount_paid` or `amount_received`, or a cited currency total (`total_in_by_currency`,
+   `total_out_by_currency`, `total_by_currency`). A stated currency must be that amount's currency
+   (`currency_mismatch` if only the number agrees). A claim that states no currency is matched on
+   the number alone, and such claims are counted. A wrong amount (`amount_mismatch`) within 1% of
+   a cited one is also counted as a near miss, and stays unsupported.
+3. **Time.** Three forms are read. A timestamp with at least hour and minute must match a cited
+   row, or a cited timestamp field, to the minute. "Within N minutes or hours", optionally "of",
+   "before" or "after the alert", must hold for every cited row other than the alert, measured
+   from the alert. "N minutes or hours before or after the alert", or a bare signed number of
+   minutes, must equal a cited row's `minutes_from_alert` or a cited `minutes_since_last_in`
+   (`time_mismatch`).
+4. **Account.** The value is one account key. It must be the sender or receiver of a cited row,
+   or the value of a cited field (`account_mismatch`).
+5. **Count.** The value is a whole number, alone or followed by words. If a count field is cited
+   (`distinct_counterparties_*`, `self_transfers.count`, `window.transactions`, `left_out.*`,
+   `features.fan_*`), the number must equal one of them. Otherwise it is compared with the number
+   of distinct cited rows, but only if it stands alone or counts transactions, transfers,
+   payments or rows; anything else is `unparsed` (`count_mismatch`).
+6. **Flow.** The value names one or two account keys with a direction ("from A to B", "A sent to
+   B", "B received from A", "A -> B"). One cited row must have that sender and receiver (or the
+   one side named) (`flow_mismatch`). Other numbers in the text, such as an amount, are **not**
+   checked. A negated or two-way statement is `unparsed`.
+7. **Pattern.** `uncheckable` (`pattern`): pattern names are scored against the answer key.
+8. **Unparsed.** A value that none of the forms above reads is `uncheckable` (`unparsed`). The
+   uncheckable rate is reported next to every unsupported rate: a high one means the checker is
+   weak, not that the drafts are good. A rule that needs a cited row or field and finds none
+   gives `unsupported` (`no_cited_row`).
+
+**Rates.** The headline unsupported-claim rate is unsupported / (supported + unsupported). The
+report also gives all three verdicts as shares of all claims.
+
+9. **After-alert rows.** Claims citing a row from an `after` list are listed. A summary sentence
+   that cites such a row and uses one of these phrases is flagged: "at the time of the alert", "at
+   the alert time", "at alert time", "when the alert", "before the alert", "prior to the alert",
+   "leading up to", "already", "previously", "triggered", "prompted", "because", "led to". This is
+   a heuristic. It misses other wordings, flags a sentence that correctly describes a before-row
+   next to an after-row, and does not see after-alert data inside window totals.
+10. **Sentences.** Every `[tx:...]` and `[field:...]` in a summary must exist in the pack; one
+    that is malformed counts as missing. A citation after the full stop is counted separately as
+    formatting, and belongs to the sentence before it.
+
+A supported claim means the stated value agrees with what it cites. It does not mean the claim is
+the right thing to say, that its cites are the best ones, or that the summary's sentences agree
+with the claims.
+
+**Hand audit.** 40 v2 claims are drawn with seed 0, as evenly across the three verdicts as their
+numbers allow, and marked by hand with the checker's verdict hidden. The report gives agreement
+by verdict and overall, the overall rate reweighted to v2's verdict mix (the sample is not
+proportional), and every disagreement.
+
+```bash
+uv run python -m mulenet.alertpilot.verify
+uv run python -m mulenet.alertpilot.verify_audit --sample
+uv run python -m mulenet.alertpilot.verify_audit --score
+```
+
+The first writes `reports/week17_verify.json`, the second the sample to mark
+(`data/alertpilot/audit_sample.csv`, git-ignored), and the third adds the agreement to the report.
+
+## Week 17: results
+
+From [reports/week17_verify.json](../reports/week17_verify.json), on the validation (development)
+set. Rates cover format-valid drafts only; v1 had 65 format failures and v2 had 10.
+
+| | v1 | v2 |
+|---|---|---|
+| Claims (valid drafts) | 755 (135) | 958 (190) |
+| **Unsupported, of checkable** | **190 of 608 (31.3%)** | **230 of 739 (31.1%)** |
+| Uncheckable, of all claims | 147 (19.5%) | 219 (22.9%) |
+| Drafts with an unsupported claim | 93 of 135 (69%) | 129 of 190 (68%) |
+| Drafts with a summary citation not in the pack | 42 of 135 (31%) | 54 of 190 (28%) |
+
+v2 fixed much of the format but its claims were not more accurate.
+
+| Claim type, unsupported of checkable | v1 | v2 |
+|---|---|---|
+| Amount | 8% | 9% |
+| Account | 17% | 9% |
+| Time | 39% | 40% |
+| Count | 42% | 45% |
+| Flow (mostly unparsed; see below) | 54% | 67% |
+
+In v2, 68 of the 230 unsupported claims cite something that is not in the pack, so their value was
+never compared. No amount was a near miss (within 1%). 23 claims in v1 and 16 in v2 cite a row
+after the alert; the word list flagged 2 and 3 sentences.
+
+**Hand audit.** 40 v2 claims (seed 0) were marked by one person, without seeing the checker's
+verdicts. The claims and their cited data were shown as tables in a chat, not in the CSV, and the
+answers were copied into the CSV.
+
+| Checker's verdict | Sampled | Hand mark agrees |
+|---|---|---|
+| Supported | 14 | 14 |
+| Unsupported | 13 | 13 |
+| Uncheckable | 13 | 3 |
+| All | 40 | 30 (75%); 82% reweighted to v2's verdict mix |
+
+All 10 disagreements are flow claims that the checker could not parse and the marker could judge
+(4 supported, 6 unsupported). The 3 agreed uncheckable claims are pattern claims. So where the
+checker gave a verdict, the marker agreed, on a small sample with one marker; its weakness is that
+it reads few flow values. The flow rates in the table above cover only the parsed claims (in v2,
+54 of 225), so they do not describe flow claims in general. The rules were not changed after the
+results or the audit.
+
+**Known limits of the rules**, found in review and left as written: a positive offset ("10
+minutes after the alert") can match `minutes_since_last_in`, which is a time before the alert;
+and seconds in a claimed timestamp are ignored. No supported claim in v1 or v2 uses the first wording.
+
 ## Planned Week 19 measures
 
 Fixed now, before any LLM output exists, so they cannot be chosen after seeing it. The answer key

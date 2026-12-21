@@ -1,0 +1,792 @@
+{
+  "scope": "Claims against packs, validation alerts. No label is read.",
+  "v1": {
+    "drafts": {
+      "all": 200,
+      "valid": 135,
+      "failures": 65
+    },
+    "overall": {
+      "claims": 755,
+      "supported": {
+        "count": 418,
+        "of": 755,
+        "rate": 0.5536
+      },
+      "unsupported": {
+        "count": 190,
+        "of": 755,
+        "rate": 0.2517
+      },
+      "uncheckable": {
+        "count": 147,
+        "of": 755,
+        "rate": 0.1947
+      },
+      "unsupported_of_checkable": {
+        "count": 190,
+        "of": 608,
+        "rate": 0.3125
+      }
+    },
+    "by_type": {
+      "amount": {
+        "claims": 63,
+        "supported": {
+          "count": 58,
+          "of": 63,
+          "rate": 0.9206
+        },
+        "unsupported": {
+          "count": 5,
+          "of": 63,
+          "rate": 0.0794
+        },
+        "uncheckable": {
+          "count": 0,
+          "of": 63,
+          "rate": 0.0
+        },
+        "unsupported_of_checkable": {
+          "count": 5,
+          "of": 63,
+          "rate": 0.0794
+        }
+      },
+      "time": {
+        "claims": 156,
+        "supported": {
+          "count": 94,
+          "of": 156,
+          "rate": 0.6026
+        },
+        "unsupported": {
+          "count": 61,
+          "of": 156,
+          "rate": 0.391
+        },
+        "uncheckable": {
+          "count": 1,
+          "of": 156,
+          "rate": 0.0064
+        },
+        "unsupported_of_checkable": {
+          "count": 61,
+          "of": 155,
+          "rate": 0.3935
+        }
+      },
+      "account": {
+        "claims": 185,
+        "supported": {
+          "count": 153,
+          "of": 185,
+          "rate": 0.827
+        },
+        "unsupported": {
+          "count": 32,
+          "of": 185,
+          "rate": 0.173
+        },
+        "uncheckable": {
+          "count": 0,
+          "of": 185,
+          "rate": 0.0
+        },
+        "unsupported_of_checkable": {
+          "count": 32,
+          "of": 185,
+          "rate": 0.173
+        }
+      },
+      "count": {
+        "claims": 155,
+        "supported": {
+          "count": 90,
+          "of": 155,
+          "rate": 0.5806
+        },
+        "unsupported": {
+          "count": 65,
+          "of": 155,
+          "rate": 0.4194
+        },
+        "uncheckable": {
+          "count": 0,
+          "of": 155,
+          "rate": 0.0
+        },
+        "unsupported_of_checkable": {
+          "count": 65,
+          "of": 155,
+          "rate": 0.4194
+        }
+      },
+      "flow": {
+        "claims": 157,
+        "supported": {
+          "count": 23,
+          "of": 157,
+          "rate": 0.1465
+        },
+        "unsupported": {
+          "count": 27,
+          "of": 157,
+          "rate": 0.172
+        },
+        "uncheckable": {
+          "count": 107,
+          "of": 157,
+          "rate": 0.6815
+        },
+        "unsupported_of_checkable": {
+          "count": 27,
+          "of": 50,
+          "rate": 0.54
+        }
+      },
+      "pattern": {
+        "claims": 39,
+        "supported": {
+          "count": 0,
+          "of": 39,
+          "rate": 0.0
+        },
+        "unsupported": {
+          "count": 0,
+          "of": 39,
+          "rate": 0.0
+        },
+        "uncheckable": {
+          "count": 39,
+          "of": 39,
+          "rate": 1.0
+        },
+        "unsupported_of_checkable": {
+          "count": 0,
+          "of": 0,
+          "rate": null
+        }
+      }
+    },
+    "reasons": {
+      "account_mismatch": 27,
+      "amount_mismatch": 2,
+      "count_mismatch": 56,
+      "flow_mismatch": 10,
+      "match": 418,
+      "missing_cite": 46,
+      "no_cited_row": 2,
+      "pattern": 39,
+      "time_mismatch": 47,
+      "unparsed": 108
+    },
+    "near_miss_amounts": 0,
+    "amounts_without_currency": 60,
+    "drafts_with_an_unsupported_claim": {
+      "count": 93,
+      "of": 135,
+      "rate": 0.6889
+    },
+    "summary_citations": {
+      "citations": 856,
+      "missing_from_pack": 61,
+      "placed_after_full_stop": 4,
+      "drafts_with_a_missing_citation": {
+        "count": 42,
+        "of": 135,
+        "rate": 0.3111
+      }
+    },
+    "after_alert": {
+      "claims_citing_after_rows": [
+        {
+          "alert": 3271525,
+          "claim": 4,
+          "type": "flow",
+          "verdict": "uncheckable"
+        },
+        {
+          "alert": 3319388,
+          "claim": 4,
+          "type": "flow",
+          "verdict": "uncheckable"
+        },
+        {
+          "alert": 3319388,
+          "claim": 7,
+          "type": "flow",
+          "verdict": "uncheckable"
+        },
+        {
+          "alert": 3319529,
+          "claim": 4,
+          "type": "flow",
+          "verdict": "supported"
+        },
+        {
+          "alert": 3333887,
+          "claim": 5,
+          "type": "flow",
+          "verdict": "uncheckable"
+        },
+        {
+          "alert": 3333887,
+          "claim": 6,
+          "type": "flow",
+          "verdict": "uncheckable"
+        },
+        {
+          "alert": 3333887,
+          "claim": 7,
+          "type": "flow",
+          "verdict": "uncheckable"
+        },
+        {
+          "alert": 3333887,
+          "claim": 8,
+          "type": "flow",
+          "verdict": "uncheckable"
+        },
+        {
+          "alert": 3391279,
+          "claim": 9,
+          "type": "amount",
+          "verdict": "supported"
+        },
+        {
+          "alert": 3395839,
+          "claim": 5,
+          "type": "time",
+          "verdict": "supported"
+        },
+        {
+          "alert": 3461164,
+          "claim": 5,
+          "type": "time",
+          "verdict": "unsupported"
+        },
+        {
+          "alert": 3536368,
+          "claim": 8,
+          "type": "flow",
+          "verdict": "unsupported"
+        },
+        {
+          "alert": 3536368,
+          "claim": 9,
+          "type": "flow",
+          "verdict": "unsupported"
+        },
+        {
+          "alert": 3536368,
+          "claim": 10,
+          "type": "flow",
+          "verdict": "unsupported"
+        },
+        {
+          "alert": 3536368,
+          "claim": 11,
+          "type": "flow",
+          "verdict": "unsupported"
+        },
+        {
+          "alert": 3584050,
+          "claim": 1,
+          "type": "time",
+          "verdict": "unsupported"
+        },
+        {
+          "alert": 3584050,
+          "claim": 5,
+          "type": "pattern",
+          "verdict": "uncheckable"
+        },
+        {
+          "alert": 3903468,
+          "claim": 4,
+          "type": "flow",
+          "verdict": "supported"
+        },
+        {
+          "alert": 4080967,
+          "claim": 1,
+          "type": "time",
+          "verdict": "unsupported"
+        },
+        {
+          "alert": 4080967,
+          "claim": 2,
+          "type": "flow",
+          "verdict": "uncheckable"
+        },
+        {
+          "alert": 4138815,
+          "claim": 4,
+          "type": "flow",
+          "verdict": "uncheckable"
+        },
+        {
+          "alert": 4169916,
+          "claim": 6,
+          "type": "time",
+          "verdict": "supported"
+        },
+        {
+          "alert": 4169916,
+          "claim": 7,
+          "type": "amount",
+          "verdict": "supported"
+        }
+      ],
+      "flagged_sentences": [
+        {
+          "alert": 4080967,
+          "phrase": "before the alert"
+        },
+        {
+          "alert": 4080967,
+          "phrase": "before the alert"
+        }
+      ]
+    }
+  },
+  "v2": {
+    "drafts": {
+      "all": 200,
+      "valid": 190,
+      "failures": 10
+    },
+    "overall": {
+      "claims": 958,
+      "supported": {
+        "count": 509,
+        "of": 958,
+        "rate": 0.5313
+      },
+      "unsupported": {
+        "count": 230,
+        "of": 958,
+        "rate": 0.2401
+      },
+      "uncheckable": {
+        "count": 219,
+        "of": 958,
+        "rate": 0.2286
+      },
+      "unsupported_of_checkable": {
+        "count": 230,
+        "of": 739,
+        "rate": 0.3112
+      }
+    },
+    "by_type": {
+      "amount": {
+        "claims": 47,
+        "supported": {
+          "count": 43,
+          "of": 47,
+          "rate": 0.9149
+        },
+        "unsupported": {
+          "count": 4,
+          "of": 47,
+          "rate": 0.0851
+        },
+        "uncheckable": {
+          "count": 0,
+          "of": 47,
+          "rate": 0.0
+        },
+        "unsupported_of_checkable": {
+          "count": 4,
+          "of": 47,
+          "rate": 0.0851
+        }
+      },
+      "time": {
+        "claims": 201,
+        "supported": {
+          "count": 120,
+          "of": 201,
+          "rate": 0.597
+        },
+        "unsupported": {
+          "count": 81,
+          "of": 201,
+          "rate": 0.403
+        },
+        "uncheckable": {
+          "count": 0,
+          "of": 201,
+          "rate": 0.0
+        },
+        "unsupported_of_checkable": {
+          "count": 81,
+          "of": 201,
+          "rate": 0.403
+        }
+      },
+      "account": {
+        "claims": 240,
+        "supported": {
+          "count": 219,
+          "of": 240,
+          "rate": 0.9125
+        },
+        "unsupported": {
+          "count": 21,
+          "of": 240,
+          "rate": 0.0875
+        },
+        "uncheckable": {
+          "count": 0,
+          "of": 240,
+          "rate": 0.0
+        },
+        "unsupported_of_checkable": {
+          "count": 21,
+          "of": 240,
+          "rate": 0.0875
+        }
+      },
+      "count": {
+        "claims": 197,
+        "supported": {
+          "count": 109,
+          "of": 197,
+          "rate": 0.5533
+        },
+        "unsupported": {
+          "count": 88,
+          "of": 197,
+          "rate": 0.4467
+        },
+        "uncheckable": {
+          "count": 0,
+          "of": 197,
+          "rate": 0.0
+        },
+        "unsupported_of_checkable": {
+          "count": 88,
+          "of": 197,
+          "rate": 0.4467
+        }
+      },
+      "flow": {
+        "claims": 225,
+        "supported": {
+          "count": 18,
+          "of": 225,
+          "rate": 0.08
+        },
+        "unsupported": {
+          "count": 36,
+          "of": 225,
+          "rate": 0.16
+        },
+        "uncheckable": {
+          "count": 171,
+          "of": 225,
+          "rate": 0.76
+        },
+        "unsupported_of_checkable": {
+          "count": 36,
+          "of": 54,
+          "rate": 0.6667
+        }
+      },
+      "pattern": {
+        "claims": 48,
+        "supported": {
+          "count": 0,
+          "of": 48,
+          "rate": 0.0
+        },
+        "unsupported": {
+          "count": 0,
+          "of": 48,
+          "rate": 0.0
+        },
+        "uncheckable": {
+          "count": 48,
+          "of": 48,
+          "rate": 1.0
+        },
+        "unsupported_of_checkable": {
+          "count": 0,
+          "of": 0,
+          "rate": null
+        }
+      }
+    },
+    "reasons": {
+      "account_mismatch": 16,
+      "amount_mismatch": 3,
+      "count_mismatch": 81,
+      "flow_mismatch": 4,
+      "match": 509,
+      "missing_cite": 68,
+      "no_cited_row": 4,
+      "pattern": 48,
+      "time_mismatch": 54,
+      "unparsed": 171
+    },
+    "near_miss_amounts": 0,
+    "amounts_without_currency": 46,
+    "drafts_with_an_unsupported_claim": {
+      "count": 129,
+      "of": 190,
+      "rate": 0.6789
+    },
+    "summary_citations": {
+      "citations": 1245,
+      "missing_from_pack": 81,
+      "placed_after_full_stop": 0,
+      "drafts_with_a_missing_citation": {
+        "count": 54,
+        "of": 190,
+        "rate": 0.2842
+      }
+    },
+    "after_alert": {
+      "claims_citing_after_rows": [
+        {
+          "alert": 3300186,
+          "claim": 7,
+          "type": "flow",
+          "verdict": "unsupported"
+        },
+        {
+          "alert": 3325448,
+          "claim": 3,
+          "type": "flow",
+          "verdict": "uncheckable"
+        },
+        {
+          "alert": 3331428,
+          "claim": 2,
+          "type": "time",
+          "verdict": "unsupported"
+        },
+        {
+          "alert": 3333887,
+          "claim": 5,
+          "type": "flow",
+          "verdict": "uncheckable"
+        },
+        {
+          "alert": 3333887,
+          "claim": 6,
+          "type": "flow",
+          "verdict": "uncheckable"
+        },
+        {
+          "alert": 3333887,
+          "claim": 7,
+          "type": "flow",
+          "verdict": "uncheckable"
+        },
+        {
+          "alert": 3392233,
+          "claim": 5,
+          "type": "flow",
+          "verdict": "uncheckable"
+        },
+        {
+          "alert": 3567535,
+          "claim": 2,
+          "type": "flow",
+          "verdict": "uncheckable"
+        },
+        {
+          "alert": 3567535,
+          "claim": 4,
+          "type": "flow",
+          "verdict": "uncheckable"
+        },
+        {
+          "alert": 3571831,
+          "claim": 5,
+          "type": "account",
+          "verdict": "supported"
+        },
+        {
+          "alert": 3584050,
+          "claim": 4,
+          "type": "flow",
+          "verdict": "uncheckable"
+        },
+        {
+          "alert": 3687099,
+          "claim": 2,
+          "type": "time",
+          "verdict": "unsupported"
+        },
+        {
+          "alert": 3687099,
+          "claim": 3,
+          "type": "flow",
+          "verdict": "unsupported"
+        },
+        {
+          "alert": 3769265,
+          "claim": 5,
+          "type": "time",
+          "verdict": "supported"
+        },
+        {
+          "alert": 3935790,
+          "claim": 2,
+          "type": "time",
+          "verdict": "unsupported"
+        },
+        {
+          "alert": 3935790,
+          "claim": 3,
+          "type": "flow",
+          "verdict": "unsupported"
+        }
+      ],
+      "flagged_sentences": [
+        {
+          "alert": 3331428,
+          "phrase": "before the alert"
+        },
+        {
+          "alert": 3687099,
+          "phrase": "before the alert"
+        },
+        {
+          "alert": 3935790,
+          "phrase": "before the alert"
+        }
+      ]
+    }
+  },
+  "audit": {
+    "sample": {
+      "claims": 40,
+      "seed": 0,
+      "version": "v2"
+    },
+    "agreement": {
+      "count": 30,
+      "of": 40,
+      "rate": 0.75
+    },
+    "by_checker_verdict": {
+      "supported": {
+        "count": 14,
+        "of": 14,
+        "rate": 1.0
+      },
+      "unsupported": {
+        "count": 13,
+        "of": 13,
+        "rate": 1.0
+      },
+      "uncheckable": {
+        "count": 3,
+        "of": 13,
+        "rate": 0.2308
+      }
+    },
+    "agreement_weighted_to_verdict_mix": 0.8242,
+    "sampled_by_type_and_verdict": {
+      "account supported": 7,
+      "account unsupported": 1,
+      "amount supported": 1,
+      "amount unsupported": 1,
+      "count supported": 5,
+      "count unsupported": 5,
+      "flow supported": 1,
+      "flow uncheckable": 10,
+      "flow unsupported": 1,
+      "pattern uncheckable": 3,
+      "time unsupported": 5
+    },
+    "disagreements": [
+      {
+        "id": "3327193-6",
+        "claim_type": "flow",
+        "checker": "uncheckable",
+        "reason": "unparsed",
+        "hand": "unsupported",
+        "note": ""
+      },
+      {
+        "id": "3333887-7",
+        "claim_type": "flow",
+        "checker": "uncheckable",
+        "reason": "unparsed",
+        "hand": "supported",
+        "note": ""
+      },
+      {
+        "id": "3395839-5",
+        "claim_type": "flow",
+        "checker": "uncheckable",
+        "reason": "unparsed",
+        "hand": "unsupported",
+        "note": ""
+      },
+      {
+        "id": "3524922-5",
+        "claim_type": "flow",
+        "checker": "uncheckable",
+        "reason": "unparsed",
+        "hand": "unsupported",
+        "note": ""
+      },
+      {
+        "id": "3591934-2",
+        "claim_type": "flow",
+        "checker": "uncheckable",
+        "reason": "unparsed",
+        "hand": "supported",
+        "note": ""
+      },
+      {
+        "id": "3854293-2",
+        "claim_type": "flow",
+        "checker": "uncheckable",
+        "reason": "unparsed",
+        "hand": "supported",
+        "note": ""
+      },
+      {
+        "id": "4019263-2",
+        "claim_type": "flow",
+        "checker": "uncheckable",
+        "reason": "unparsed",
+        "hand": "unsupported",
+        "note": ""
+      },
+      {
+        "id": "4074494-2",
+        "claim_type": "flow",
+        "checker": "uncheckable",
+        "reason": "unparsed",
+        "hand": "supported",
+        "note": ""
+      },
+      {
+        "id": "4185778-6",
+        "claim_type": "flow",
+        "checker": "uncheckable",
+        "reason": "unparsed",
+        "hand": "unsupported",
+        "note": ""
+      },
+      {
+        "id": "4212426-5",
+        "claim_type": "flow",
+        "checker": "uncheckable",
+        "reason": "unparsed",
+        "hand": "unsupported",
+        "note": ""
+      }
+    ]
+  }
+}

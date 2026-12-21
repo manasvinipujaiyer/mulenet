@@ -2,6 +2,8 @@
 
 import ast
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import polars as pl
@@ -49,3 +51,18 @@ def test_packs_built_from_frames_hold_no_label_or_pattern_words():
     built = packs.build_packs(alerts, frame(rows), T2, HASH)
     text = json.dumps(built).lower()
     assert not any(word in text for word in BANNED_WORDS)
+
+
+def test_the_claim_checker_loads_no_label_pattern_or_answer_key_code():
+    """Checked in a fresh interpreter, so indirect imports count too."""
+    code = (
+        "import sys, mulenet.alertpilot.verify, mulenet.alertpilot.verify_audit;"
+        "bad = {'mulenet.patterns', 'mulenet.alertpilot.answer_key',"
+        "'mulenet.alertpilot.draft_score'};"
+        "print(sorted(bad & set(sys.modules)))"
+    )
+    run = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert run.stdout.strip() == "[]"
+    for name in ("verify.py", "verify_audit.py"):
+        source = SOURCE.with_name(name).read_text(encoding="utf-8")
+        assert not any(word in source for word in ("is_laundering", "KEY_PATH", "answer_key_"))
