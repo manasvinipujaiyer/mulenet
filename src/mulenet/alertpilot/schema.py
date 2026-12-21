@@ -2,7 +2,7 @@
 
 The schema is written as a JSON Schema subset (``type``, ``properties``, ``required``,
 ``additionalProperties``, ``items``, ``enum``, ``minItems``, ``maxItems``,
-``minLength``, ``pattern``) so it can
+``minLength``, ``pattern``, ``anyOf``) so it can
 be read as one. The validator implements only that subset, so MuleNet needs no extra dependency.
 Every object is closed: a pack with a key the schema does not name fails, which is how a label or
 a pattern would be caught.
@@ -115,6 +115,16 @@ def type_matches(value, name: str) -> bool:
 
 def errors(value, schema: dict, path: str = "$") -> list[str]:
     """Every way ``value`` breaks ``schema``, as readable messages. Empty if it validates."""
+    if "anyOf" in schema:
+        tried = [errors(value, branch, path) for branch in schema["anyOf"]]
+        if any(not found for found in tried):
+            return []
+        # Report the branch meant by the value's "type", if one names it.
+        kind = value.get("type") if isinstance(value, dict) else None
+        for branch, found in zip(schema["anyOf"], tried, strict=True):
+            if kind in branch.get("properties", {}).get("type", {}).get("enum", []):
+                return found
+        return tried[0]
     names = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
     if not any(type_matches(value, name) for name in names):
         return [f"{path}: expected {'/'.join(names)}, got {type(value).__name__}"]

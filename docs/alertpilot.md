@@ -551,6 +551,40 @@ the results or the audit.
 minutes after the alert") can match `minutes_since_last_in`, which is a time before the alert;
 and seconds in a claimed timestamp are ignored. No supported claim in v1 or v2 uses the first wording.
 
+## Week 18: better drafts, measured on unseen alerts
+
+The 200 development packs have been seen through answer-key scores, checker results and an audit,
+so they are used for development only. Changes are designed on them, frozen, and measured once on
+200 **fresh** alerts: validation ranks 101-200 of each day, with the same model, ranking, tie rule
+and pack code ([reports/week18_fresh_packs.json](../reports/week18_fresh_packs.json)). Their answer
+key is not read until the last step.
+
+**v3.** The prompt is `prompts/summary_v3.md`; the user message also lists the pack's valid field
+paths. A flow claim is structured (`from_account`, `to_account`, `amount`, `currency`, `tx_index`,
+`cites`), and counts and times must be copied from pack fields, never calculated.
+
+**New checker rule.** A structured flow claim is supported when `tx_index` is a row of the pack
+(else `missing_cite`), the two accounts are that row's sender and receiver (`flow_mismatch`), and
+the amount and currency are its amount paid or received (`amount_mismatch`, `currency_mismatch`).
+Every earlier rule is unchanged. This rule also checks the amount, which the free-text rule does
+not, so **v2 and v3 flow rates are not the same measure**. Rates without flow claims are reported.
+
+**Retry.** At most one per draft: the model gets its own reply and the claims marked unsupported
+or uncheckable, each with the reason. Pattern claims are not listed. No retry for a format
+failure or when it would not fit the context. A retry that fails the format is dropped and the
+first draft kept.
+
+**Filter.** Only supported claims are kept, and only sentences with at least one citation, all of
+them cites of kept claims. No unsupported or uncheckable claim is shown, by construction. The
+wording of a kept sentence is not checked.
+
+**Run.** `improve --freeze` records the hashes of the prompts, the v3 schema and the code, and the
+fresh run refuses to start if any has changed. Packs are drafted one by one: v2, v3, retry.
+
+**Limits.** The fresh alerts score lower than the development alerts, so they are expected to hold
+fewer laundering cases, and results may not carry over to the top-ranked alerts. They are still
+validation alerts, not test data.
+
 ## Planned Week 19 measures
 
 Fixed now, before any LLM output exists, so they cannot be chosen after seeing it. The answer key

@@ -325,6 +325,26 @@ def check_flow(value, rows, fields, pack) -> tuple[str, str, dict]:
     return verdict(holds, "flow_mismatch")
 
 
+def check_flow_fields(claim: dict, pack: dict) -> tuple[str, str, dict]:
+    """A structured flow claim (v3): both accounts, the amount and the currency of one row."""
+    rows = [
+        r for r in [alert_as_row(pack), *context_rows(pack)] if r["tx_index"] == claim["tx_index"]
+    ]
+    if not rows:
+        return UNSUPPORTED, "missing_cite", {}
+    row = rows[0]
+    if (claim["from_account"], claim["to_account"]) != (row["sender_key"], row["receiver_key"]):
+        return UNSUPPORTED, "flow_mismatch", {}
+    found = amounts([row], {})
+    same = [c for a, c in found if money(a) == money(claim["amount"])]
+    if not same:
+        near = any(a and abs(claim["amount"] - a) <= 0.01 * abs(a) for a, _ in found)
+        return UNSUPPORTED, "amount_mismatch", {"near_miss": near}
+    if claim["currency"].lower() not in (c.lower() for c in same):
+        return UNSUPPORTED, "currency_mismatch", {}
+    return SUPPORTED, "match", {}
+
+
 CHECKS = {
     "amount": check_amount,
     "time": check_time,
@@ -336,11 +356,17 @@ CHECKS = {
 
 def check_claim(claim: dict, pack: dict) -> dict:
     exists, rows, fields = cited(pack, claim["cites"])
+    structured = claim["type"] == "flow" and "tx_index" in claim
+    if structured:  # The row named by tx_index counts as cited.
+        named = read_cite(pack, f"tx:{claim['tx_index']}")[1]
+        rows = list({r["tx_index"]: r for r in [*rows, *named]}.values())
     notes: dict = {}
     if not exists:
         result, reason = UNSUPPORTED, "missing_cite"
     elif claim["type"] == "pattern":
         result, reason = UNCHECKABLE, "pattern"
+    elif structured:
+        result, reason, notes = check_flow_fields(claim, pack)
     else:
         result, reason, notes = CHECKS[claim["type"]](claim["value"], rows, fields, pack)
     later = {r["tx_index"] for r in context_rows(pack, ("after",))}

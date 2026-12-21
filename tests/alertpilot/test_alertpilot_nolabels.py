@@ -66,3 +66,18 @@ def test_the_claim_checker_loads_no_label_pattern_or_answer_key_code():
     for name in ("verify.py", "verify_audit.py"):
         source = SOURCE.with_name(name).read_text(encoding="utf-8")
         assert not any(word in source for word in ("is_laundering", "KEY_PATH", "answer_key_"))
+
+
+def test_week18_checking_code_loads_no_label_pattern_or_answer_key_code():
+    code = (
+        "import sys, mulenet.alertpilot.filtering, mulenet.alertpilot.results;"
+        "bad = {'mulenet.patterns', 'mulenet.alertpilot.answer_key',"
+        "'mulenet.alertpilot.draft_score', 'mulenet.alertpilot.fresh_score'};"
+        "print(sorted(bad & set(sys.modules)))"
+    )
+    run = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert run.stdout.strip() == "[]"
+    for name in ("improve.py", "results.py", "filtering.py"):
+        source = SOURCE.with_name(name).read_text(encoding="utf-8")
+        banned = ("is_laundering", "answer_key", "draft_score", "load_split")
+        assert not any(word in source.replace("No label or answer key", "") for word in banned)

@@ -66,6 +66,38 @@ SUMMARY_SCHEMA_V2 = closed(
 )
 
 
+STRING = {"type": "string"}
+CITES = CLAIM["properties"]["cites"]
+
+
+def claim_branch(kinds: list[str], **fields: dict) -> dict:
+    return closed({"type": {"type": "string", "enum": kinds}, **fields, "cites": CITES})
+
+
+CLAIM_V3 = {
+    "anyOf": [
+        claim_branch(
+            ["flow"],
+            from_account=STRING,
+            to_account=STRING,
+            amount={"type": "number"},
+            currency=STRING,
+            tx_index={"type": "integer"},
+        ),
+        claim_branch(["count"], value={"type": "integer"}),
+        claim_branch(
+            ["amount", "time", "account", "pattern"], value={"type": ["string", "number"]}
+        ),
+    ]
+}
+SUMMARY_SCHEMA_V3 = closed(
+    {
+        **SUMMARY_SCHEMA["properties"],
+        "claims": {"type": "array", "items": CLAIM_V3, "minItems": 1, "maxItems": MAX_CLAIMS_V2},
+    }
+)
+
+
 def server_schema(schema):
     """The schema as sent to Ollama: without the regex ``pattern`` rules, which are still checked
     here on the reply. A property that is *named* ``pattern`` is kept."""
