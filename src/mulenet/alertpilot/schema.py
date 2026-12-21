@@ -1,10 +1,14 @@
 """The fixed JSON schema of an evidence pack, and a small validator for it.
 
 The schema is written as a JSON Schema subset (``type``, ``properties``, ``required``,
-``additionalProperties``, ``items``) so it can be read as one. The validator implements only that
-subset, so MuleNet needs no extra dependency. Every object is closed: a pack with a key the
-schema does not name fails, which is how a label or a pattern would be caught.
+``additionalProperties``, ``items``, ``enum``, ``minItems``, ``maxItems``,
+``minLength``, ``pattern``) so it can
+be read as one. The validator implements only that subset, so MuleNet needs no extra dependency.
+Every object is closed: a pack with a key the schema does not name fails, which is how a label or
+a pattern would be caught.
 """
+
+import re
 
 from mulenet.model import KEPT_FEATURES
 
@@ -115,6 +119,17 @@ def errors(value, schema: dict, path: str = "$") -> list[str]:
     if not any(type_matches(value, name) for name in names):
         return [f"{path}: expected {'/'.join(names)}, got {type(value).__name__}"]
     found: list[str] = []
+    if "enum" in schema and value not in schema["enum"]:
+        found.append(f"{path}: {value!r} is not one of {schema['enum']}")
+    if isinstance(value, str):
+        if len(value) < schema.get("minLength", 0):
+            found.append(f"{path}: shorter than {schema['minLength']} characters")
+        if "pattern" in schema and not re.fullmatch(schema["pattern"], value):
+            found.append(f"{path}: {value!r} does not match {schema['pattern']!r}")
+    if isinstance(value, list) and len(value) < schema.get("minItems", 0):
+        found.append(f"{path}: fewer than {schema['minItems']} items")
+    if isinstance(value, list) and len(value) > schema.get("maxItems", len(value)):
+        found.append(f"{path}: more than {schema['maxItems']} items")
     if isinstance(value, dict):
         properties = schema.get("properties", {})
         required = schema.get("required", [])

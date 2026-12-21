@@ -1,0 +1,108 @@
+{
+  "model": {
+    "tag": "phi4-mini:latest",
+    "digest": "78fad5d182a7c33065e153a5f8ba210754207ba9d91973f57dffa7f487363753",
+    "quantization": "Q4_K_M",
+    "parameter_size": "3.8B",
+    "licence_text_starts": "Microsoft.",
+    "ollama_version": "0.40.25"
+  },
+  "settings": {
+    "temperature": 0,
+    "seed": 0,
+    "num_ctx": 12288,
+    "num_predict": 1024,
+    "thinking": "the model has no thinking capability; the think field is omitted from requests",
+    "format": "json (plain JSON mode; schema checked by us)",
+    "retries": 0,
+    "prompt_version": "v1",
+    "prompt_sha256": "1266839d494da573f995cc17e2841ebda73394517fe4b9878010a5e071b8be37",
+    "prompt_history": [
+      {
+        "state": "1: instructions and pack format, pack last in the user message",
+        "sha256": "308eaf6ac27fc3117ec69b6ac20461424de5586dafdddc07d334f65b4a41c7b3",
+        "outcome": "setup check: 5 of 5 replies copied the pack and were cut off"
+      },
+      {
+        "state": "2: closing instruction added after the pack",
+        "sha256": "6aa7c00bead2a7a4f8facc201312807a5698731f6072150d32665ce86d5ec73a",
+        "outcome": "setup check: 2 of 5 copied the pack and were cut off"
+      },
+      {
+        "state": "3: one example reply built from made-up data added (the file now)",
+        "sha256": "1266839d494da573f995cc17e2841ebda73394517fe4b9878010a5e071b8be37",
+        "outcome": "see this report"
+      }
+    ],
+    "prompt_history_note": "states 1 and 2 were rebuilt from the file by removing the later additions, and were used in setup checks only; never in a reported run",
+    "server_environment": {
+      "OLLAMA_FLASH_ATTENTION": "1",
+      "OLLAMA_KV_CACHE_TYPE": "q8_0"
+    },
+    "server_environment_note": "set when the server is started, not in a request; declared here and checked in the server log by hand"
+  },
+  "packs": 200,
+  "tokens_per_pack": {
+    "prompt": {
+      "min": 2259,
+      "median": 3552.0,
+      "max": 8711
+    },
+    "output": {
+      "min": 198,
+      "median": 341.5,
+      "max": 1024
+    }
+  },
+  "seconds_per_pack": {
+    "median": 34.885999999999996,
+    "max": 106.398,
+    "excludes": "model load time of the first request"
+  },
+  "total_seconds_compute": 7773.3,
+  "format_failures": {
+    "total": 65,
+    "by_kind": {
+      "invalid_json": 0,
+      "schema": 42,
+      "cut_off": 23
+    }
+  },
+  "valid_drafts": 135,
+  "pattern_names": {
+    "BIPARTITE": 1,
+    "CYCLE": 2,
+    "FAN-IN": 108,
+    "FAN-OUT": 20,
+    "GATHER-SCATTER": 0,
+    "RANDOM": 0,
+    "SCATTER-GATHER": 0,
+    "STACK": 0,
+    "no clear pattern": 4
+  },
+  "claims_per_summary": {
+    "min": 3,
+    "median": 5,
+    "max": 18
+  },
+  "valid_drafts_breaking_sentence_rules": 31,
+  "total_seconds_wall": 1267.7,
+  "memory": {
+    "llm_server_peak_mib": 3493.6,
+    "llm_server_note": "resident memory of the ollama processes, sampled every 0.5 s",
+    "our_process_peak_mib": 88.4,
+    "swap_used_mib_before": 716.06,
+    "swap_used_mib_after": 8709.88
+  },
+  "placement": {
+    "size_bytes": 3455676579,
+    "size_vram_bytes": 3455676579,
+    "fully_on_gpu": true,
+    "context_length": 12288
+  },
+  "ollama_ps": "NAME                ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              \nphi4-mini:latest    78fad5d182a7    3.5 GB    100% GPU     12288      llamacpp    4 minutes from now    \n",
+  "resumed": {
+    "drafts_kept_from_earlier_run": 171,
+    "note": "total_seconds_wall, memory and placement cover the resumed part only"
+  }
+}

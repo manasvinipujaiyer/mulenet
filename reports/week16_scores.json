@@ -1,0 +1,338 @@
+{
+  "scope": "Counts only, validation alerts. v2 was designed after v1's format failures.",
+  "baselines": {
+    "always_fan_in": {
+      "pattern_naming_accuracy": {
+        "count": 17,
+        "of": 95,
+        "rate": 0.1789
+      },
+      "false_pattern_rate": 1.0
+    },
+    "always_most_common_true_pattern": {
+      "pattern": "STACK",
+      "pattern_naming_accuracy": {
+        "count": 18,
+        "of": 95,
+        "rate": 0.1895
+      },
+      "note": "chosen with the answer key, so it favours the baseline",
+      "false_pattern_rate": 1.0
+    },
+    "always_no_clear_pattern": {
+      "pattern_naming_accuracy": {
+        "count": 0,
+        "of": 95,
+        "rate": 0.0
+      },
+      "false_pattern_rate": 0.0
+    }
+  },
+  "attempt_share_in_pack": {
+    "BIPARTITE": {
+      "with_alert": {
+        "alerts": 3,
+        "median": 0.0909,
+        "min": 0.0909,
+        "max": 0.25
+      },
+      "without_alert": {
+        "alerts": 3,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      }
+    },
+    "CYCLE": {
+      "with_alert": {
+        "alerts": 12,
+        "median": 0.4286,
+        "min": 0.1818,
+        "max": 1.0
+      },
+      "without_alert": {
+        "alerts": 12,
+        "median": 0.3333,
+        "min": 0.1,
+        "max": 1.0
+      }
+    },
+    "FAN-IN": {
+      "with_alert": {
+        "alerts": 17,
+        "median": 0.4,
+        "min": 0.1667,
+        "max": 1.0
+      },
+      "without_alert": {
+        "alerts": 17,
+        "median": 0.3333,
+        "min": 0.0909,
+        "max": 1.0
+      }
+    },
+    "FAN-OUT": {
+      "with_alert": {
+        "alerts": 7,
+        "median": 0.5556,
+        "min": 0.4444,
+        "max": 1.0
+      },
+      "without_alert": {
+        "alerts": 7,
+        "median": 0.5,
+        "min": 0.375,
+        "max": 1.0
+      }
+    },
+    "GATHER-SCATTER": {
+      "with_alert": {
+        "alerts": 16,
+        "median": 0.3842,
+        "min": 0.2,
+        "max": 0.875
+      },
+      "without_alert": {
+        "alerts": 16,
+        "median": 0.3333,
+        "min": 0.1429,
+        "max": 0.8571
+      }
+    },
+    "RANDOM": {
+      "with_alert": {
+        "alerts": 5,
+        "median": 0.6,
+        "min": 0.2727,
+        "max": 1.0
+      },
+      "without_alert": {
+        "alerts": 5,
+        "median": 0.5,
+        "min": 0.2,
+        "max": 1.0
+      }
+    },
+    "SCATTER-GATHER": {
+      "with_alert": {
+        "alerts": 17,
+        "median": 0.3182,
+        "min": 0.1154,
+        "max": 0.9286
+      },
+      "without_alert": {
+        "alerts": 17,
+        "median": 0.2857,
+        "min": 0.08,
+        "max": 0.9231
+      }
+    },
+    "STACK": {
+      "with_alert": {
+        "alerts": 18,
+        "median": 0.0952,
+        "min": 0.037,
+        "max": 0.25
+      },
+      "without_alert": {
+        "alerts": 18,
+        "median": 0.0238,
+        "min": 0.0,
+        "max": 0.1429
+      }
+    },
+    "all": {
+      "with_alert": {
+        "alerts": 95,
+        "median": 0.3684,
+        "min": 0.037,
+        "max": 1.0
+      },
+      "without_alert": {
+        "alerts": 95,
+        "median": 0.3158,
+        "min": 0.0,
+        "max": 1.0
+      }
+    }
+  },
+  "versions": {
+    "v1": {
+      "false_pattern_rate": {
+        "all": {
+          "count": 71,
+          "of": 105,
+          "rate": 0.6762
+        },
+        "valid_drafts_only": {
+          "count": 71,
+          "of": 72,
+          "rate": 0.9861
+        }
+      },
+      "pattern_naming_accuracy": {
+        "all": {
+          "count": 15,
+          "of": 95,
+          "rate": 0.1579
+        },
+        "valid_drafts_only": {
+          "count": 15,
+          "of": 63,
+          "rate": 0.2381
+        }
+      },
+      "laundering_by_true_pattern": {
+        "BIPARTITE": {
+          "alerts": 3,
+          "answered": {
+            "FAN-IN": 2,
+            "FAN-OUT": 1
+          }
+        },
+        "CYCLE": {
+          "alerts": 12,
+          "answered": {
+            "FAN-IN": 4,
+            "FAN-OUT": 1,
+            "format failure": 5,
+            "no clear pattern": 2
+          }
+        },
+        "FAN-IN": {
+          "alerts": 17,
+          "answered": {
+            "FAN-IN": 10,
+            "format failure": 7
+          }
+        },
+        "FAN-OUT": {
+          "alerts": 7,
+          "answered": {
+            "FAN-IN": 1,
+            "FAN-OUT": 5,
+            "format failure": 1
+          }
+        },
+        "GATHER-SCATTER": {
+          "alerts": 16,
+          "answered": {
+            "FAN-IN": 6,
+            "FAN-OUT": 1,
+            "format failure": 9
+          }
+        },
+        "RANDOM": {
+          "alerts": 5,
+          "answered": {
+            "FAN-IN": 3,
+            "FAN-OUT": 1,
+            "format failure": 1
+          }
+        },
+        "SCATTER-GATHER": {
+          "alerts": 17,
+          "answered": {
+            "CYCLE": 1,
+            "FAN-IN": 7,
+            "FAN-OUT": 3,
+            "format failure": 6
+          }
+        },
+        "STACK": {
+          "alerts": 18,
+          "answered": {
+            "FAN-IN": 11,
+            "FAN-OUT": 3,
+            "format failure": 3,
+            "no clear pattern": 1
+          }
+        }
+      }
+    },
+    "v2": {
+      "false_pattern_rate": {
+        "all": {
+          "count": 97,
+          "of": 105,
+          "rate": 0.9238
+        },
+        "valid_drafts_only": {
+          "count": 97,
+          "of": 99,
+          "rate": 0.9798
+        }
+      },
+      "pattern_naming_accuracy": {
+        "all": {
+          "count": 20,
+          "of": 95,
+          "rate": 0.2105
+        },
+        "valid_drafts_only": {
+          "count": 20,
+          "of": 91,
+          "rate": 0.2198
+        }
+      },
+      "laundering_by_true_pattern": {
+        "BIPARTITE": {
+          "alerts": 3,
+          "answered": {
+            "FAN-IN": 1,
+            "format failure": 2
+          }
+        },
+        "CYCLE": {
+          "alerts": 12,
+          "answered": {
+            "FAN-IN": 10,
+            "FAN-OUT": 1,
+            "format failure": 1
+          }
+        },
+        "FAN-IN": {
+          "alerts": 17,
+          "answered": {
+            "FAN-IN": 17
+          }
+        },
+        "FAN-OUT": {
+          "alerts": 7,
+          "answered": {
+            "FAN-IN": 4,
+            "FAN-OUT": 3
+          }
+        },
+        "GATHER-SCATTER": {
+          "alerts": 16,
+          "answered": {
+            "FAN-IN": 12,
+            "FAN-OUT": 3,
+            "format failure": 1
+          }
+        },
+        "RANDOM": {
+          "alerts": 5,
+          "answered": {
+            "FAN-IN": 5
+          }
+        },
+        "SCATTER-GATHER": {
+          "alerts": 17,
+          "answered": {
+            "FAN-IN": 15,
+            "FAN-OUT": 2
+          }
+        },
+        "STACK": {
+          "alerts": 18,
+          "answered": {
+            "FAN-IN": 15,
+            "FAN-OUT": 3
+          }
+        }
+      }
+    }
+  }
+}

@@ -45,9 +45,11 @@ def read_alerts(packs_dir: str | Path) -> pl.DataFrame:
 
 
 def build_key(alerts: pl.DataFrame, labels: pl.DataFrame, membership: pl.DataFrame) -> pl.DataFrame:
-    """Each alert with its label and, if any, its pattern type and attempt."""
+    """Each alert with its label and, if any, its pattern type, attempt and the attempt's
+    transaction numbers (train and validation rows only, as in ``membership``)."""
     if membership["tx_index"].is_duplicated().any():
         raise ValueError("A transaction belongs to more than one attempt.")
+    attempts = membership.group_by("attempt_id").agg(attempt_tx_index=pl.col("tx_index").sort())
     key = (
         alerts.join(labels, on="tx_index", how="left", validate="1:1")
         .join(
@@ -56,6 +58,7 @@ def build_key(alerts: pl.DataFrame, labels: pl.DataFrame, membership: pl.DataFra
             how="left",
             validate="1:1",
         )
+        .join(attempts, on="attempt_id", how="left", validate="m:1")
         .sort("day", "rank")
     )
     if key["is_laundering"].is_null().any():
