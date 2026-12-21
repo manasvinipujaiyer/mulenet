@@ -693,9 +693,23 @@
       }
     },
     "agreement_weighted_to_verdict_mix": 0.8242,
+    "sampled_by_type_and_verdict": {
+      "account supported": 7,
+      "account unsupported": 1,
+      "amount supported": 1,
+      "amount unsupported": 1,
+      "count supported": 5,
+      "count unsupported": 5,
+      "flow supported": 1,
+      "flow uncheckable": 10,
+      "flow unsupported": 1,
+      "pattern uncheckable": 3,
+      "time unsupported": 5
+    },
     "disagreements": [
       {
         "id": "3327193-6",
+        "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
         "hand": "unsupported",
@@ -703,6 +717,7 @@
       },
       {
         "id": "3333887-7",
+        "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
         "hand": "supported",
@@ -710,6 +725,7 @@
       },
       {
         "id": "3395839-5",
+        "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
         "hand": "unsupported",
@@ -717,6 +733,7 @@
       },
       {
         "id": "3524922-5",
+        "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
         "hand": "unsupported",
@@ -724,6 +741,7 @@
       },
       {
         "id": "3591934-2",
+        "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
         "hand": "supported",
@@ -731,6 +749,7 @@
       },
       {
         "id": "3854293-2",
+        "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
         "hand": "supported",
@@ -738,6 +757,7 @@
       },
       {
         "id": "4019263-2",
+        "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
         "hand": "unsupported",
@@ -745,6 +765,7 @@
       },
       {
         "id": "4074494-2",
+        "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
         "hand": "supported",
@@ -752,6 +773,7 @@
       },
       {
         "id": "4185778-6",
+        "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
         "hand": "unsupported",
@@ -759,6 +781,7 @@
       },
       {
         "id": "4212426-5",
+        "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
         "hand": "unsupported",

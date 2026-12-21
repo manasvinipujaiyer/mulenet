@@ -420,7 +420,8 @@ the shape can be recognised from it.
 
 ## Week 17: the claim checker's rules
 
-Written and committed before the checker was run on any real draft. By then a few drafts had been
+Written and committed before the checker was run on any real draft (the rules commit and the
+first run were one chained command, so git's timestamps alone do not show the order). By then a few drafts had been
 looked at by hand (the five v2 setup-check drafts and some v1 failures), so the rules are not
 blind to what drafts look like. No model is run and no draft, prompt or setting changes. The
 checker reads drafts and packs only, never the answer key or a label. It checks every claim of
@@ -539,8 +540,13 @@ answers were copied into the CSV.
 All 10 disagreements are flow claims that the checker could not parse and the marker could judge
 (4 supported, 6 unsupported). The 3 agreed uncheckable claims are pattern claims. So where the
 checker gave a verdict, the marker agreed, on a small sample with one marker; its weakness is that
-it reads few flow values. **Do not quote the flow rate**: in v2, 171 of 225 flow claims were
-unparsed. The rules were not changed after the results or the audit.
+it reads few flow values. The flow rates in the table above cover only the parsed claims (in v2,
+54 of 225), so they do not describe flow claims in general. The rules were not changed after the
+results or the audit.
+
+**Known limits of the rules**, found in review and left as written: a positive offset ("10
+minutes after the alert") can match `minutes_since_last_in`, which is a time before the alert;
+and seconds in a claimed timestamp are ignored. No supported claim in v1 or v2 uses the first wording.
 
 ## Planned Week 19 measures
 

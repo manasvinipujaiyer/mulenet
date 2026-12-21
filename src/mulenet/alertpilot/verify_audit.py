@@ -13,6 +13,7 @@ import argparse
 import csv
 import json
 import random
+from collections import Counter
 from pathlib import Path
 
 from mulenet.alertpilot.verify import (
@@ -136,9 +137,16 @@ def agreement(rows: list[dict], claims: dict[str, dict]) -> dict:
         "agreement": share(sum(marks[i] == checker[i] for i in marks), len(marks)),
         "by_checker_verdict": by_verdict,
         "agreement_weighted_to_verdict_mix": round(weighted, 4),
+        "sampled_by_type_and_verdict": {
+            f"{kind} {verdict}": number
+            for (kind, verdict), number in sorted(
+                Counter((claims[i]["claim"]["type"], checker[i]) for i in marks).items()
+            )
+        },
         "disagreements": [
             {
                 "id": i,
+                "claim_type": claims[i]["claim"]["type"],
                 "checker": checker[i],
                 "reason": claims[i]["checked"]["reason"],
                 "hand": marks[i],

@@ -90,6 +90,40 @@ def test_time():
     assert check("time", "on 7 September", "tx:1") == UNPARSED
 
 
+def test_time_within_sides_hours_and_since_last_in():
+    assert check("time", "within 2 hours after the alert", "tx:3") == OK
+    assert check("time", "within 1 hour of the alert", "tx:3") == ("unsupported", "time_mismatch")
+    assert check("time", "2 hours before the alert", "tx:1") == ("unsupported", "time_mismatch")
+    since = "field:alert.features.minutes_since_last_in"
+    minutes = verify.resolve(PACK, "alert.features.minutes_since_last_in")
+    value = f"{int(minutes or 0)} minutes before the alert"
+    expected = OK if minutes is not None else ("unsupported", "no_cited_row")
+    assert check("time", value, since) == expected
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "accounts[0].window.transactions",
+        "accounts[0].counts.self_transfers.count",
+        "accounts[0].left_out.before",
+        "alert.features.fan_in_1d",
+        "alert.features.fan_out_7d",
+    ],
+)
+def test_every_kind_of_count_field(path):
+    number = int(verify.resolve(PACK, path))
+    assert check("count", number, f"field:{path}") == OK
+    assert check("count", number + 1, f"field:{path}") == ("unsupported", "count_mismatch")
+
+
+def test_a_cited_list_cites_its_rows_and_an_account_or_feature_cites_none():
+    path = "accounts[0].context.before"
+    assert check("count", len(verify.resolve(PACK, path)), f"field:{path}") == OK
+    for cite in ("field:accounts[0]", "field:alert.features"):
+        assert check("flow", f"from {A} to {B}", cite) == ("unsupported", "no_cited_row")
+
+
 def test_account():
     assert check("account", C, "tx:1") == OK
     assert check("account", A, "field:accounts[0].account_key") == OK
