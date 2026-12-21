@@ -498,6 +498,50 @@ uv run python -m mulenet.alertpilot.verify_audit --score
 The first writes `reports/week17_verify.json`, the second the sample to mark
 (`data/alertpilot/audit_sample.csv`, git-ignored), and the third adds the agreement to the report.
 
+## Week 17: results
+
+From [reports/week17_verify.json](../reports/week17_verify.json), on the validation (development)
+set. Rates cover format-valid drafts only; v1 had 65 format failures and v2 had 10.
+
+| | v1 | v2 |
+|---|---|---|
+| Claims (valid drafts) | 755 (135) | 958 (190) |
+| **Unsupported, of checkable** | **190 of 608 (31.3%)** | **230 of 739 (31.1%)** |
+| Uncheckable, of all claims | 147 (19.5%) | 219 (22.9%) |
+| Drafts with an unsupported claim | 93 of 135 (69%) | 129 of 190 (68%) |
+| Drafts with a summary citation not in the pack | 42 of 135 (31%) | 54 of 190 (28%) |
+
+v2 fixed much of the format but its claims were not more accurate.
+
+| Claim type, unsupported of checkable | v1 | v2 |
+|---|---|---|
+| Amount | 8% | 9% |
+| Account | 17% | 9% |
+| Time | 39% | 40% |
+| Count | 42% | 45% |
+| Flow (mostly unparsed; see below) | 54% | 67% |
+
+In v2, 68 of the 230 unsupported claims cite something that is not in the pack, so their value was
+never compared. No amount was a near miss (within 1%). 23 claims in v1 and 16 in v2 cite a row
+after the alert; the word list flagged 2 and 3 sentences.
+
+**Hand audit.** 40 v2 claims (seed 0) were marked by one person, without seeing the checker's
+verdicts. The claims and their cited data were shown as tables in a chat, not in the CSV, and the
+answers were copied into the CSV.
+
+| Checker's verdict | Sampled | Hand mark agrees |
+|---|---|---|
+| Supported | 14 | 14 |
+| Unsupported | 13 | 13 |
+| Uncheckable | 13 | 3 |
+| All | 40 | 30 (75%); 82% reweighted to v2's verdict mix |
+
+All 10 disagreements are flow claims that the checker could not parse and the marker could judge
+(4 supported, 6 unsupported). The 3 agreed uncheckable claims are pattern claims. So where the
+checker gave a verdict, the marker agreed, on a small sample with one marker; its weakness is that
+it reads few flow values. **Do not quote the flow rate**: in v2, 171 of 225 flow claims were
+unparsed. The rules were not changed after the results or the audit.
+
 ## Planned Week 19 measures
 
 Fixed now, before any LLM output exists, so they cannot be chosen after seeing it. The answer key

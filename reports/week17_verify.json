@@ -663,5 +663,107 @@
         }
       ]
     }
+  },
+  "audit": {
+    "sample": {
+      "claims": 40,
+      "seed": 0,
+      "version": "v2"
+    },
+    "agreement": {
+      "count": 30,
+      "of": 40,
+      "rate": 0.75
+    },
+    "by_checker_verdict": {
+      "supported": {
+        "count": 14,
+        "of": 14,
+        "rate": 1.0
+      },
+      "unsupported": {
+        "count": 13,
+        "of": 13,
+        "rate": 1.0
+      },
+      "uncheckable": {
+        "count": 3,
+        "of": 13,
+        "rate": 0.2308
+      }
+    },
+    "agreement_weighted_to_verdict_mix": 0.8242,
+    "disagreements": [
+      {
+        "id": "3327193-6",
+        "checker": "uncheckable",
+        "reason": "unparsed",
+        "hand": "unsupported",
+        "note": ""
+      },
+      {
+        "id": "3333887-7",
+        "checker": "uncheckable",
+        "reason": "unparsed",
+        "hand": "supported",
+        "note": ""
+      },
+      {
+        "id": "3395839-5",
+        "checker": "uncheckable",
+        "reason": "unparsed",
+        "hand": "unsupported",
+        "note": ""
+      },
+      {
+        "id": "3524922-5",
+        "checker": "uncheckable",
+        "reason": "unparsed",
+        "hand": "unsupported",
+        "note": ""
+      },
+      {
+        "id": "3591934-2",
+        "checker": "uncheckable",
+        "reason": "unparsed",
+        "hand": "supported",
+        "note": ""
+      },
+      {
+        "id": "3854293-2",
+        "checker": "uncheckable",
+        "reason": "unparsed",
+        "hand": "supported",
+        "note": ""
+      },
+      {
+        "id": "4019263-2",
+        "checker": "uncheckable",
+        "reason": "unparsed",
+        "hand": "unsupported",
+        "note": ""
+      },
+      {
+        "id": "4074494-2",
+        "checker": "uncheckable",
+        "reason": "unparsed",
+        "hand": "supported",
+        "note": ""
+      },
+      {
+        "id": "4185778-6",
+        "checker": "uncheckable",
+        "reason": "unparsed",
+        "hand": "unsupported",
+        "note": ""
+      },
+      {
+        "id": "4212426-5",
+        "checker": "uncheckable",
+        "reason": "unparsed",
+        "hand": "unsupported",
+        "note": ""
+      }
+    ]
   }
 }
