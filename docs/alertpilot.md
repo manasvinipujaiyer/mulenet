@@ -311,7 +311,8 @@ both accounts' `before` lists.
 labels or the pattern file, through `patterns.build_patterns` (which also reads train labels, for
 matching). For each alert in the written packs
 it records the laundering label and, if the transaction is in a listed pattern, its true pattern
-type and attempt, from MuleNet's existing pattern membership for validation. The key is
+type and attempt, from MuleNet's existing pattern membership for validation, with the attempt's
+transaction numbers (rows before the test period only). The key is
 `data/alertpilot/answer_key_validation.json` (git-ignored) and is never given to the LLM.
 [reports/week15_answer_key.json](../reports/week15_answer_key.json) holds counts only: of the 200
 alerts, 95 are laundering, and all 95 are in a listed pattern (56 attempts), while none is
@@ -342,6 +343,81 @@ two `packs_with_...` keys count packs with at least one such list. The memory li
 records the peak and an `above_limit` flag. The second reads the packs and writes the key and its
 counts.
 
+## Week 16: drafts with a local model
+
+One summary was drafted for each of the 200 packs, with no retries. Reports:
+[v1](../reports/week16_drafts.json), [v2](../reports/week16_drafts_v2.json) and
+[scores](../reports/week16_scores.json). The drafts themselves are git-ignored.
+
+**Model.** `phi4-mini:latest`, digest
+`78fad5d182a7c33065e153a5f8ba210754207ba9d91973f57dffa7f487363753`, 3.8B parameters, Q4_K_M,
+Ollama 0.40.25. Temperature 0, seed 0, a 12,288-token context and a 1,024-token output cap. The
+server was to be started with `OLLAMA_FLASH_ATTENTION=1` and `OLLAMA_KV_CACHE_TYPE=q8_0`; the
+server log was checked only for the resumed part of v1. The script's default tag is still
+`qwen3:4b`, so the reported runs pass `--model`:
+
+```bash
+uv run python -m mulenet.alertpilot.drafts --model phi4-mini --prompt-version v1
+uv run python -m mulenet.alertpilot.drafts --model phi4-mini --prompt-version v2
+uv run python -m mulenet.alertpilot.draft_score
+```
+
+**Prompts.**
+
+| Version | File | SHA-256 |
+|---|---|---|
+| v1 | `prompts/summary_v1.md` | `1266839d494da573f995cc17e2841ebda73394517fe4b9878010a5e071b8be37` |
+| v2 | `prompts/summary_v2.md` | `5bd3c3424972ca2acde9e35c05f58ebbcfea0f2ec85a1a0b6316fbfaa2fc69e8` |
+
+**v1 failed on format.** 65 of 200 drafts were format failures: 42 did not match the schema and 23
+were cut off at the output cap. Most schema failures wrote `cites` as a string, not a list. The
+run was interrupted after 171 drafts and finished with `--resume`, so its wall time, memory and
+placement cover the last 29 packs only. It ran before the code took a prompt version.
+
+**v2 changed three things at once**, after v1's failures were seen on the same packs: the summary
+schema (without its regex rules) is sent as the output format, claims are capped at 8, and the
+prompt asks for `cites` as a list and 4 sentences. So no single change can be credited. v2 had 10
+format failures: 8 cut off and 2 schema.
+
+**Timings.** Swap use grew from 716 to 8,710 MiB over the resumed part of v1 and from 2,992 to
+9,197 MiB over v2, with the model fully on the GPU. The cause was not established. The times per
+pack are what this machine did under memory pressure, not the model's speed.
+
+**Pattern naming.** Prompt tuning stopped here.
+
+| | Accuracy, 95 laundering | False pattern rate, 105 others | the same, valid drafts only |
+|---|---|---|---|
+| Always FAN-IN | 17 (18%) | 100% | |
+| v1 | 15 (16%) | 68% | 71 of 72 |
+| v2 | 20 (21%) | 92% | 97 of 99 |
+
+phi4-mini produced valid output for 95% of alerts under v2, but named the true pattern in 21% of
+laundering alerts (18% for always answering FAN-IN) and claimed a pattern for 97 of 105
+non-laundering alerts, on the validation (development) set; v2 was shaped on these packs. Every
+correct name was FAN-IN or FAN-OUT: on the other six patterns both versions named none of 71.
+v1's lower false pattern rate comes from its format failures, which claim nothing.
+
+**Were the patterns in the packs?** For each of the 95 laundering alerts, the share of its
+attempt's transactions that appear anywhere in its pack (the alert or a listed row, before or
+after it). Alerts of one attempt are each counted.
+
+| True pattern | Alerts | Median share | Range | Median without the alert |
+|---|---|---|---|---|
+| BIPARTITE | 3 | 9% | 9-25% | 0% |
+| CYCLE | 12 | 43% | 18-100% | 33% |
+| FAN-IN | 17 | 40% | 17-100% | 33% |
+| FAN-OUT | 7 | 56% | 44-100% | 50% |
+| GATHER-SCATTER | 16 | 38% | 20-88% | 33% |
+| RANDOM | 5 | 60% | 27-100% | 50% |
+| SCATTER-GATHER | 17 | 32% | 12-93% | 29% |
+| STACK | 18 | 10% | 4-25% | 2% |
+| All | 95 | 37% | 4-100% | 32% |
+
+Most packs show only part of the attempt, and STACK and BIPARTITE packs show very little beyond
+the alert. This limits what any reader of these packs could name. It does not explain all of the
+result: some packs of other types show the whole attempt. Appearing in a pack also does not mean
+the shape can be recognised from it.
+
 ## Planned Week 19 measures
 
 Fixed now, before any LLM output exists, so they cannot be chosen after seeing it. The answer key
@@ -352,6 +428,11 @@ laundering, all in a listed pattern, and 105 that are not laundering.
   pattern". Week 19 reports how often a pattern is claimed for them.
 - **Pattern-naming accuracy.** Scored on the 95 laundering alerts only, all of which are in a
   listed pattern.
+
+`src/mulenet/alertpilot/draft_score.py` computes both from the saved drafts and the answer key
+file, and writes counts only to `reports/week16_scores.json`. It was first written in Week 16,
+after the v1 and v2 drafts existed. A format failure counts as a wrong name and as no claimed
+pattern, and both measures are also given over valid drafts alone.
 
 ## Limits
 

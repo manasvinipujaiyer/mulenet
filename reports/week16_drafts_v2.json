@@ -1,0 +1,87 @@
+{
+  "model": {
+    "tag": "phi4-mini:latest",
+    "digest": "78fad5d182a7c33065e153a5f8ba210754207ba9d91973f57dffa7f487363753",
+    "quantization": "Q4_K_M",
+    "parameter_size": "3.8B",
+    "licence_text_starts": "Microsoft.",
+    "ollama_version": "0.40.25"
+  },
+  "settings": {
+    "temperature": 0,
+    "seed": 0,
+    "num_ctx": 12288,
+    "num_predict": 1024,
+    "thinking": "the model has no thinking capability; the think field is omitted from requests",
+    "format": "JSON schema sent to Ollama without regex rules; full schema checked by us",
+    "retries": 0,
+    "prompt_version": "v2",
+    "prompt_sha256": "5bd3c3424972ca2acde9e35c05f58ebbcfea0f2ec85a1a0b6316fbfaa2fc69e8",
+    "changes_from_v1": "schema sent as the output format; at most 8 claims; cites always a list and 4 sentences asked for in the prompt. Made after seeing the v1 format failures on the same packs.",
+    "server_environment": {
+      "OLLAMA_FLASH_ATTENTION": "1",
+      "OLLAMA_KV_CACHE_TYPE": "q8_0"
+    },
+    "server_environment_note": "set when the server is started, not in a request; declared here and checked in the server log by hand"
+  },
+  "packs": 200,
+  "tokens_per_pack": {
+    "prompt": {
+      "min": 2299,
+      "median": 3592.0,
+      "max": 8751
+    },
+    "output": {
+      "min": 214,
+      "median": 317.0,
+      "max": 1024
+    }
+  },
+  "seconds_per_pack": {
+    "median": 36.459500000000006,
+    "max": 105.274,
+    "excludes": "model load time of the first request"
+  },
+  "total_seconds_compute": 8016.4,
+  "format_failures": {
+    "total": 10,
+    "by_kind": {
+      "invalid_json": 0,
+      "schema": 2,
+      "cut_off": 8
+    }
+  },
+  "valid_drafts": 190,
+  "pattern_names": {
+    "BIPARTITE": 0,
+    "CYCLE": 1,
+    "FAN-IN": 172,
+    "FAN-OUT": 14,
+    "GATHER-SCATTER": 1,
+    "RANDOM": 0,
+    "SCATTER-GATHER": 0,
+    "STACK": 0,
+    "no clear pattern": 2
+  },
+  "claims_per_summary": {
+    "min": 4,
+    "median": 5.0,
+    "max": 8
+  },
+  "valid_drafts_breaking_sentence_rules": 25,
+  "total_seconds_wall": 8021.4,
+  "memory": {
+    "llm_server_peak_mib": 3514.3,
+    "llm_server_note": "resident memory of the ollama processes, sampled every 0.5 s",
+    "our_process_peak_mib": 87.6,
+    "swap_used_mib_before": 2992.38,
+    "swap_used_mib_after": 9197.25
+  },
+  "placement": {
+    "size_bytes": 3455676579,
+    "size_vram_bytes": 3455676579,
+    "fully_on_gpu": true,
+    "context_length": 12288
+  },
+  "ollama_ps": "NAME                ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              \nphi4-mini:latest    78fad5d182a7    3.5 GB    100% GPU     12288      llamacpp    4 minutes from now    \n"
+}
