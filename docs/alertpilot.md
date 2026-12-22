@@ -608,6 +608,52 @@ and a retry record. `run.json` is written only when a run ends, so its figures c
 part only (37 packs plus the one missing retry), not the whole run: wall time 4,497 s (75 min),
 LLM server peak memory 3,568 MiB, swap use 1,058 to 5,909 MiB, model fully on the GPU.
 
+## Week 18: results on the fresh alerts
+
+All 200 fresh alerts, same model and settings, nothing changed after the freeze. Counts are in
+[reports/week18_results.json](../reports/week18_results.json). "v3 + retry" is v3 with its one retry.
+
+| Measure | v2 | v3 | v3 + retry |
+|---|---|---|---|
+| Valid drafts (of 200) | 186 | 172 | 172 |
+| Format failures (all `cut_off`, except 2 `schema` in v2) | 14 | 28 | 28 |
+| Claims | 973 | 962 | 848 |
+| Unsupported, of checkable claims | 36.7% (295/805) | 28.7% (270/941) | 16.5% (139/844) |
+| Uncheckable claims | 17.3% | 2.2% | 0.5% |
+| Same, claims other than flow | 32.7% (229/701) | 31.6% (226/715) | 18.7% (119/638) |
+| Drafts with an unsupported claim | 76.9% | 79.7% | 43.0% |
+| Sentences kept by the filter | 35.4% (260/734) | 56.0% (437/780) | 67.1% (484/721) |
+| Empty summaries after the filter | 24.2% (45/186) | 8.1% (14/172) | 7.0% (12/172) |
+
+**What improved.** The retry did most of it: on claims other than flow, the only like-for-like
+rows, v2 and v3 are about the same (32.7% against 31.6% unsupported) and the retry brings it to
+18.7%. The retry ran on 143 drafts and was not needed for 57. Part of the drop is that the retry
+leaves claims out (962 to 848), as in the development check. The v2 to v3 drop in the overall rate
+and in flow claims is **not** a like-for-like gain, because the new flow rule is a different
+measure (see above). It mainly makes flow claims checkable: uncheckable falls from 17.3% to 2.2%.
+The filter shows no unsupported or uncheckable claim, by construction.
+
+**What got worse.** Format failures doubled from 14 to 28. All 28 are `cut_off`: the structured
+v3 reply did not fit in `num_predict` 1024. They were not changed after the freeze, and the retry
+cannot fix them. Time per pack also rose: median 37 s (v2), 54 s (v3), and 82 s for v3 plus retry
+(the retry figure includes the v3 draft).
+
+**Pattern names did not improve.** Only 25 of the 200 fresh alerts are laundering, and 5 of them
+have no listed pattern, so accuracy is scored on 20 alerts. Always answering FAN-IN scores 9 of 20.
+
+| | Naming accuracy (of 20) | False pattern rate, non-laundering (of 175) |
+|---|---|---|
+| v2 | 10 (0.50) | 156 (0.891) |
+| v3 | 9 (0.45) | 144 (0.823) |
+| Always FAN-IN | 9 (0.45) | 1.0 |
+| Always "no clear pattern" | 0 (0.0) | 0.0 |
+
+On the 20 scored alerts v3 answered FAN-IN every time (one STACK alert was a format failure) and v2
+did the same except for one correct FAN-OUT, so both match the always-FAN-IN baseline. The models
+name a pattern for 82% to 89% of the alerts that have none. With 20 alerts, the 1-alert gap between v2 and v3 is not a result. The retry's pattern
+names were not scored. **These numbers give no sign that either version reads the pattern from the
+pack.**
+
 ## Planned Week 19 measures
 
 Fixed now, before any LLM output exists, so they cannot be chosen after seeing it. The answer key
