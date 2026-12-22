@@ -1,0 +1,1006 @@
+{
+  "scope": "200 validation alerts ranked 101-200 per day. No label is read here.",
+  "v1_v2_development_results_unchanged": {
+    "v1": true,
+    "v2": true
+  },
+  "run": {
+    "model": {
+      "tag": "phi4-mini:latest",
+      "digest": "78fad5d182a7c33065e153a5f8ba210754207ba9d91973f57dffa7f487363753",
+      "quantization": "Q4_K_M",
+      "parameter_size": "3.8B",
+      "licence_text_starts": "Microsoft.",
+      "ollama_version": "0.40.25"
+    },
+    "settings": {
+      "temperature": 0,
+      "seed": 0,
+      "num_ctx": 12288,
+      "num_predict": 1024,
+      "server_environment": {
+        "OLLAMA_FLASH_ATTENTION": "1",
+        "OLLAMA_KV_CACHE_TYPE": "q8_0"
+      },
+      "order": "pack by pack: v2, v3, retry"
+    },
+    "frozen": {
+      "schema_v3": "8f0153eda654808ea7f67a806e2393754ca8fc8d0136d11944237ef800afb187",
+      "prompts/summary_v2.md": "5bd3c3424972ca2acde9e35c05f58ebbcfea0f2ec85a1a0b6316fbfaa2fc69e8",
+      "prompts/summary_v3.md": "c30c6fa78226847bbaf7049b5ac8795e5370556cd9e1befe4962d632c5bd0d41",
+      "prompt.py": "bc944270082d425e7bd32a73ac56f6cfd6943072df0caa88861ed21c77d9a35b",
+      "summary_schema.py": "9989e7d04daf0714f7578104f1a6a21640f3eb2b95a153b5db9007f0a691376e",
+      "schema.py": "8773b66c5662d66663860e934553da44cbcfe95718a48b061782aae055baefa7",
+      "verify.py": "0af160ca33dc15f7ad77761caaa41b71c4b78ce78dce2f331191f8184d1dba18",
+      "filtering.py": "734538c0fd339ee07b9d85107e132bc3a0222271b989ac6abed566c4d5437b9d",
+      "drafts.py": "a6725c4368f78eef259c79b2ba4c6f23512f978cc8861b8f242df1605021e8fb",
+      "improve.py": "41d8fa9d9e76865076dc4b0ef18ecf1cb7e0ecd87e050e722a9f50d9d986cdde"
+    },
+    "resumed": true,
+    "total_seconds_wall": 4497.0,
+    "memory": {
+      "llm_server_peak_mib": 3567.7,
+      "our_process_peak_mib": 82.8,
+      "swap_used_mib_before": 1057.69,
+      "swap_used_mib_after": 5908.75
+    },
+    "placement": {
+      "size_bytes": 3455676579,
+      "size_vram_bytes": 3455676579,
+      "fully_on_gpu": true,
+      "context_length": 12288
+    }
+  },
+  "versions": {
+    "v2": {
+      "drafts": {
+        "all": 200,
+        "valid": 186,
+        "failures": 14
+      },
+      "overall": {
+        "claims": 973,
+        "supported": {
+          "count": 510,
+          "of": 973,
+          "rate": 0.5242
+        },
+        "unsupported": {
+          "count": 295,
+          "of": 973,
+          "rate": 0.3032
+        },
+        "uncheckable": {
+          "count": 168,
+          "of": 973,
+          "rate": 0.1727
+        },
+        "unsupported_of_checkable": {
+          "count": 295,
+          "of": 805,
+          "rate": 0.3665
+        }
+      },
+      "by_type": {
+        "amount": {
+          "claims": 51,
+          "supported": {
+            "count": 48,
+            "of": 51,
+            "rate": 0.9412
+          },
+          "unsupported": {
+            "count": 3,
+            "of": 51,
+            "rate": 0.0588
+          },
+          "uncheckable": {
+            "count": 0,
+            "of": 51,
+            "rate": 0.0
+          },
+          "unsupported_of_checkable": {
+            "count": 3,
+            "of": 51,
+            "rate": 0.0588
+          }
+        },
+        "time": {
+          "claims": 203,
+          "supported": {
+            "count": 105,
+            "of": 203,
+            "rate": 0.5172
+          },
+          "unsupported": {
+            "count": 98,
+            "of": 203,
+            "rate": 0.4828
+          },
+          "uncheckable": {
+            "count": 0,
+            "of": 203,
+            "rate": 0.0
+          },
+          "unsupported_of_checkable": {
+            "count": 98,
+            "of": 203,
+            "rate": 0.4828
+          }
+        },
+        "account": {
+          "claims": 258,
+          "supported": {
+            "count": 243,
+            "of": 258,
+            "rate": 0.9419
+          },
+          "unsupported": {
+            "count": 15,
+            "of": 258,
+            "rate": 0.0581
+          },
+          "uncheckable": {
+            "count": 0,
+            "of": 258,
+            "rate": 0.0
+          },
+          "unsupported_of_checkable": {
+            "count": 15,
+            "of": 258,
+            "rate": 0.0581
+          }
+        },
+        "count": {
+          "claims": 188,
+          "supported": {
+            "count": 76,
+            "of": 188,
+            "rate": 0.4043
+          },
+          "unsupported": {
+            "count": 112,
+            "of": 188,
+            "rate": 0.5957
+          },
+          "uncheckable": {
+            "count": 0,
+            "of": 188,
+            "rate": 0.0
+          },
+          "unsupported_of_checkable": {
+            "count": 112,
+            "of": 188,
+            "rate": 0.5957
+          }
+        },
+        "flow": {
+          "claims": 226,
+          "supported": {
+            "count": 38,
+            "of": 226,
+            "rate": 0.1681
+          },
+          "unsupported": {
+            "count": 66,
+            "of": 226,
+            "rate": 0.292
+          },
+          "uncheckable": {
+            "count": 122,
+            "of": 226,
+            "rate": 0.5398
+          },
+          "unsupported_of_checkable": {
+            "count": 66,
+            "of": 104,
+            "rate": 0.6346
+          }
+        },
+        "pattern": {
+          "claims": 47,
+          "supported": {
+            "count": 0,
+            "of": 47,
+            "rate": 0.0
+          },
+          "unsupported": {
+            "count": 1,
+            "of": 47,
+            "rate": 0.0213
+          },
+          "uncheckable": {
+            "count": 46,
+            "of": 47,
+            "rate": 0.9787
+          },
+          "unsupported_of_checkable": {
+            "count": 1,
+            "of": 1,
+            "rate": 1.0
+          }
+        }
+      },
+      "reasons": {
+        "account_mismatch": 10,
+        "count_mismatch": 104,
+        "flow_mismatch": 6,
+        "match": 510,
+        "missing_cite": 140,
+        "no_cited_row": 1,
+        "pattern": 46,
+        "time_mismatch": 34,
+        "unparsed": 122
+      },
+      "near_miss_amounts": 0,
+      "amounts_without_currency": 49,
+      "drafts_with_an_unsupported_claim": {
+        "count": 143,
+        "of": 186,
+        "rate": 0.7688
+      },
+      "summary_citations": {
+        "citations": 1302,
+        "missing_from_pack": 154,
+        "placed_after_full_stop": 2,
+        "drafts_with_a_missing_citation": {
+          "count": 89,
+          "of": 186,
+          "rate": 0.4785
+        }
+      },
+      "after_alert": {
+        "claims_citing_after_rows": 84,
+        "flagged_sentences": 23
+      },
+      "without_flow": {
+        "claims": 747,
+        "supported": {
+          "count": 472,
+          "of": 747,
+          "rate": 0.6319
+        },
+        "unsupported": {
+          "count": 229,
+          "of": 747,
+          "rate": 0.3066
+        },
+        "uncheckable": {
+          "count": 46,
+          "of": 747,
+          "rate": 0.0616
+        },
+        "unsupported_of_checkable": {
+          "count": 229,
+          "of": 701,
+          "rate": 0.3267
+        }
+      },
+      "format_failures_by_kind": {
+        "cut_off": 12,
+        "schema": 2
+      },
+      "seconds_per_pack": {
+        "median": 37.2235,
+        "max": 96.917,
+        "total": 8016.3
+      },
+      "filtered": {
+        "note": "Unsupported and uncheckable claims shown are 0 by construction.",
+        "summaries": 186,
+        "unsupported_claims_shown": 0,
+        "uncheckable_claims_shown": 0,
+        "claims_kept": {
+          "count": 510,
+          "of": 973,
+          "rate": 0.5242
+        },
+        "sentences_kept": {
+          "count": 260,
+          "of": 734,
+          "rate": 0.3542
+        },
+        "empty_summaries": {
+          "count": 45,
+          "of": 186,
+          "rate": 0.2419
+        }
+      }
+    },
+    "v3": {
+      "drafts": {
+        "all": 200,
+        "valid": 172,
+        "failures": 28
+      },
+      "overall": {
+        "claims": 962,
+        "supported": {
+          "count": 671,
+          "of": 962,
+          "rate": 0.6975
+        },
+        "unsupported": {
+          "count": 270,
+          "of": 962,
+          "rate": 0.2807
+        },
+        "uncheckable": {
+          "count": 21,
+          "of": 962,
+          "rate": 0.0218
+        },
+        "unsupported_of_checkable": {
+          "count": 270,
+          "of": 941,
+          "rate": 0.2869
+        }
+      },
+      "by_type": {
+        "amount": {
+          "claims": 23,
+          "supported": {
+            "count": 21,
+            "of": 23,
+            "rate": 0.913
+          },
+          "unsupported": {
+            "count": 2,
+            "of": 23,
+            "rate": 0.087
+          },
+          "uncheckable": {
+            "count": 0,
+            "of": 23,
+            "rate": 0.0
+          },
+          "unsupported_of_checkable": {
+            "count": 2,
+            "of": 23,
+            "rate": 0.087
+          }
+        },
+        "time": {
+          "claims": 195,
+          "supported": {
+            "count": 100,
+            "of": 195,
+            "rate": 0.5128
+          },
+          "unsupported": {
+            "count": 95,
+            "of": 195,
+            "rate": 0.4872
+          },
+          "uncheckable": {
+            "count": 0,
+            "of": 195,
+            "rate": 0.0
+          },
+          "unsupported_of_checkable": {
+            "count": 95,
+            "of": 195,
+            "rate": 0.4872
+          }
+        },
+        "account": {
+          "claims": 176,
+          "supported": {
+            "count": 140,
+            "of": 176,
+            "rate": 0.7955
+          },
+          "unsupported": {
+            "count": 15,
+            "of": 176,
+            "rate": 0.0852
+          },
+          "uncheckable": {
+            "count": 21,
+            "of": 176,
+            "rate": 0.1193
+          },
+          "unsupported_of_checkable": {
+            "count": 15,
+            "of": 155,
+            "rate": 0.0968
+          }
+        },
+        "count": {
+          "claims": 342,
+          "supported": {
+            "count": 228,
+            "of": 342,
+            "rate": 0.6667
+          },
+          "unsupported": {
+            "count": 114,
+            "of": 342,
+            "rate": 0.3333
+          },
+          "uncheckable": {
+            "count": 0,
+            "of": 342,
+            "rate": 0.0
+          },
+          "unsupported_of_checkable": {
+            "count": 114,
+            "of": 342,
+            "rate": 0.3333
+          }
+        },
+        "flow": {
+          "claims": 226,
+          "supported": {
+            "count": 182,
+            "of": 226,
+            "rate": 0.8053
+          },
+          "unsupported": {
+            "count": 44,
+            "of": 226,
+            "rate": 0.1947
+          },
+          "uncheckable": {
+            "count": 0,
+            "of": 226,
+            "rate": 0.0
+          },
+          "unsupported_of_checkable": {
+            "count": 44,
+            "of": 226,
+            "rate": 0.1947
+          }
+        },
+        "pattern": {
+          "claims": 0,
+          "supported": {
+            "count": 0,
+            "of": 0,
+            "rate": null
+          },
+          "unsupported": {
+            "count": 0,
+            "of": 0,
+            "rate": null
+          },
+          "uncheckable": {
+            "count": 0,
+            "of": 0,
+            "rate": null
+          },
+          "unsupported_of_checkable": {
+            "count": 0,
+            "of": 0,
+            "rate": null
+          }
+        }
+      },
+      "reasons": {
+        "account_mismatch": 15,
+        "amount_mismatch": 7,
+        "count_mismatch": 92,
+        "flow_mismatch": 31,
+        "match": 671,
+        "missing_cite": 57,
+        "no_cited_row": 25,
+        "time_mismatch": 43,
+        "unparsed": 21
+      },
+      "near_miss_amounts": 0,
+      "amounts_without_currency": 23,
+      "drafts_with_an_unsupported_claim": {
+        "count": 137,
+        "of": 172,
+        "rate": 0.7965
+      },
+      "summary_citations": {
+        "citations": 878,
+        "missing_from_pack": 79,
+        "placed_after_full_stop": 2,
+        "drafts_with_a_missing_citation": {
+          "count": 55,
+          "of": 172,
+          "rate": 0.3198
+        }
+      },
+      "after_alert": {
+        "claims_citing_after_rows": 82,
+        "flagged_sentences": 2
+      },
+      "without_flow": {
+        "claims": 736,
+        "supported": {
+          "count": 489,
+          "of": 736,
+          "rate": 0.6644
+        },
+        "unsupported": {
+          "count": 226,
+          "of": 736,
+          "rate": 0.3071
+        },
+        "uncheckable": {
+          "count": 21,
+          "of": 736,
+          "rate": 0.0285
+        },
+        "unsupported_of_checkable": {
+          "count": 226,
+          "of": 715,
+          "rate": 0.3161
+        }
+      },
+      "format_failures_by_kind": {
+        "cut_off": 28
+      },
+      "seconds_per_pack": {
+        "median": 53.5975,
+        "max": 131.536,
+        "total": 11987.0
+      },
+      "filtered": {
+        "note": "Unsupported and uncheckable claims shown are 0 by construction.",
+        "summaries": 172,
+        "unsupported_claims_shown": 0,
+        "uncheckable_claims_shown": 0,
+        "claims_kept": {
+          "count": 671,
+          "of": 962,
+          "rate": 0.6975
+        },
+        "sentences_kept": {
+          "count": 437,
+          "of": 780,
+          "rate": 0.5603
+        },
+        "empty_summaries": {
+          "count": 14,
+          "of": 172,
+          "rate": 0.0814
+        }
+      }
+    },
+    "v3_retry": {
+      "drafts": {
+        "all": 200,
+        "valid": 172,
+        "failures": 28
+      },
+      "overall": {
+        "claims": 848,
+        "supported": {
+          "count": 705,
+          "of": 848,
+          "rate": 0.8314
+        },
+        "unsupported": {
+          "count": 139,
+          "of": 848,
+          "rate": 0.1639
+        },
+        "uncheckable": {
+          "count": 4,
+          "of": 848,
+          "rate": 0.0047
+        },
+        "unsupported_of_checkable": {
+          "count": 139,
+          "of": 844,
+          "rate": 0.1647
+        }
+      },
+      "by_type": {
+        "amount": {
+          "claims": 22,
+          "supported": {
+            "count": 22,
+            "of": 22,
+            "rate": 1.0
+          },
+          "unsupported": {
+            "count": 0,
+            "of": 22,
+            "rate": 0.0
+          },
+          "uncheckable": {
+            "count": 0,
+            "of": 22,
+            "rate": 0.0
+          },
+          "unsupported_of_checkable": {
+            "count": 0,
+            "of": 22,
+            "rate": 0.0
+          }
+        },
+        "time": {
+          "claims": 142,
+          "supported": {
+            "count": 105,
+            "of": 142,
+            "rate": 0.7394
+          },
+          "unsupported": {
+            "count": 37,
+            "of": 142,
+            "rate": 0.2606
+          },
+          "uncheckable": {
+            "count": 0,
+            "of": 142,
+            "rate": 0.0
+          },
+          "unsupported_of_checkable": {
+            "count": 37,
+            "of": 142,
+            "rate": 0.2606
+          }
+        },
+        "account": {
+          "claims": 152,
+          "supported": {
+            "count": 137,
+            "of": 152,
+            "rate": 0.9013
+          },
+          "unsupported": {
+            "count": 11,
+            "of": 152,
+            "rate": 0.0724
+          },
+          "uncheckable": {
+            "count": 4,
+            "of": 152,
+            "rate": 0.0263
+          },
+          "unsupported_of_checkable": {
+            "count": 11,
+            "of": 148,
+            "rate": 0.0743
+          }
+        },
+        "count": {
+          "claims": 326,
+          "supported": {
+            "count": 255,
+            "of": 326,
+            "rate": 0.7822
+          },
+          "unsupported": {
+            "count": 71,
+            "of": 326,
+            "rate": 0.2178
+          },
+          "uncheckable": {
+            "count": 0,
+            "of": 326,
+            "rate": 0.0
+          },
+          "unsupported_of_checkable": {
+            "count": 71,
+            "of": 326,
+            "rate": 0.2178
+          }
+        },
+        "flow": {
+          "claims": 206,
+          "supported": {
+            "count": 186,
+            "of": 206,
+            "rate": 0.9029
+          },
+          "unsupported": {
+            "count": 20,
+            "of": 206,
+            "rate": 0.0971
+          },
+          "uncheckable": {
+            "count": 0,
+            "of": 206,
+            "rate": 0.0
+          },
+          "unsupported_of_checkable": {
+            "count": 20,
+            "of": 206,
+            "rate": 0.0971
+          }
+        },
+        "pattern": {
+          "claims": 0,
+          "supported": {
+            "count": 0,
+            "of": 0,
+            "rate": null
+          },
+          "unsupported": {
+            "count": 0,
+            "of": 0,
+            "rate": null
+          },
+          "uncheckable": {
+            "count": 0,
+            "of": 0,
+            "rate": null
+          },
+          "unsupported_of_checkable": {
+            "count": 0,
+            "of": 0,
+            "rate": null
+          }
+        }
+      },
+      "reasons": {
+        "account_mismatch": 11,
+        "amount_mismatch": 2,
+        "count_mismatch": 58,
+        "flow_mismatch": 13,
+        "match": 705,
+        "missing_cite": 21,
+        "no_cited_row": 11,
+        "time_mismatch": 23,
+        "unparsed": 4
+      },
+      "near_miss_amounts": 0,
+      "amounts_without_currency": 22,
+      "drafts_with_an_unsupported_claim": {
+        "count": 74,
+        "of": 172,
+        "rate": 0.4302
+      },
+      "summary_citations": {
+        "citations": 810,
+        "missing_from_pack": 52,
+        "placed_after_full_stop": 2,
+        "drafts_with_a_missing_citation": {
+          "count": 34,
+          "of": 172,
+          "rate": 0.1977
+        }
+      },
+      "after_alert": {
+        "claims_citing_after_rows": 74,
+        "flagged_sentences": 2
+      },
+      "without_flow": {
+        "claims": 642,
+        "supported": {
+          "count": 519,
+          "of": 642,
+          "rate": 0.8084
+        },
+        "unsupported": {
+          "count": 119,
+          "of": 642,
+          "rate": 0.1854
+        },
+        "uncheckable": {
+          "count": 4,
+          "of": 642,
+          "rate": 0.0062
+        },
+        "unsupported_of_checkable": {
+          "count": 119,
+          "of": 638,
+          "rate": 0.1865
+        }
+      },
+      "format_failures_by_kind": {
+        "cut_off": 28
+      },
+      "seconds_per_pack": {
+        "median": 82.0855,
+        "max": 213.101,
+        "total": 16854.6
+      },
+      "retries": {
+        "not needed": 57,
+        "used": 143
+      },
+      "filtered": {
+        "note": "Unsupported and uncheckable claims shown are 0 by construction.",
+        "summaries": 172,
+        "unsupported_claims_shown": 0,
+        "uncheckable_claims_shown": 0,
+        "claims_kept": {
+          "count": 705,
+          "of": 848,
+          "rate": 0.8314
+        },
+        "sentences_kept": {
+          "count": 484,
+          "of": 721,
+          "rate": 0.6713
+        },
+        "empty_summaries": {
+          "count": 12,
+          "of": 172,
+          "rate": 0.0698
+        }
+      }
+    }
+  },
+  "pattern_names": {
+    "laundering": 25,
+    "laundering_with_no_listed_pattern_left_out": 5,
+    "baselines": {
+      "always_fan_in": {
+        "pattern_naming_accuracy": {
+          "count": 9,
+          "of": 20,
+          "rate": 0.45
+        },
+        "false_pattern_rate": 1.0
+      },
+      "always_most_common_true_pattern": {
+        "pattern": "FAN-IN",
+        "pattern_naming_accuracy": {
+          "count": 9,
+          "of": 20,
+          "rate": 0.45
+        },
+        "note": "chosen with the answer key, so it favours the baseline",
+        "false_pattern_rate": 1.0
+      },
+      "always_no_clear_pattern": {
+        "pattern_naming_accuracy": {
+          "count": 0,
+          "of": 20,
+          "rate": 0.0
+        },
+        "false_pattern_rate": 0.0
+      }
+    },
+    "versions": {
+      "v2": {
+        "false_pattern_rate": {
+          "all": {
+            "count": 156,
+            "of": 175,
+            "rate": 0.8914
+          },
+          "valid_drafts_only": {
+            "count": 156,
+            "of": 163,
+            "rate": 0.9571
+          }
+        },
+        "pattern_naming_accuracy": {
+          "all": {
+            "count": 10,
+            "of": 20,
+            "rate": 0.5
+          },
+          "valid_drafts_only": {
+            "count": 10,
+            "of": 20,
+            "rate": 0.5
+          }
+        },
+        "laundering_by_true_pattern": {
+          "BIPARTITE": {
+            "alerts": 1,
+            "answered": {
+              "FAN-IN": 1
+            }
+          },
+          "CYCLE": {
+            "alerts": 0,
+            "answered": {}
+          },
+          "FAN-IN": {
+            "alerts": 9,
+            "answered": {
+              "FAN-IN": 9
+            }
+          },
+          "FAN-OUT": {
+            "alerts": 1,
+            "answered": {
+              "FAN-OUT": 1
+            }
+          },
+          "GATHER-SCATTER": {
+            "alerts": 1,
+            "answered": {
+              "FAN-IN": 1
+            }
+          },
+          "RANDOM": {
+            "alerts": 1,
+            "answered": {
+              "FAN-IN": 1
+            }
+          },
+          "SCATTER-GATHER": {
+            "alerts": 5,
+            "answered": {
+              "FAN-IN": 5
+            }
+          },
+          "STACK": {
+            "alerts": 2,
+            "answered": {
+              "FAN-IN": 2
+            }
+          }
+        }
+      },
+      "v3": {
+        "false_pattern_rate": {
+          "all": {
+            "count": 144,
+            "of": 175,
+            "rate": 0.8229
+          },
+          "valid_drafts_only": {
+            "count": 144,
+            "of": 148,
+            "rate": 0.973
+          }
+        },
+        "pattern_naming_accuracy": {
+          "all": {
+            "count": 9,
+            "of": 20,
+            "rate": 0.45
+          },
+          "valid_drafts_only": {
+            "count": 9,
+            "of": 19,
+            "rate": 0.4737
+          }
+        },
+        "laundering_by_true_pattern": {
+          "BIPARTITE": {
+            "alerts": 1,
+            "answered": {
+              "FAN-IN": 1
+            }
+          },
+          "CYCLE": {
+            "alerts": 0,
+            "answered": {}
+          },
+          "FAN-IN": {
+            "alerts": 9,
+            "answered": {
+              "FAN-IN": 9
+            }
+          },
+          "FAN-OUT": {
+            "alerts": 1,
+            "answered": {
+              "FAN-IN": 1
+            }
+          },
+          "GATHER-SCATTER": {
+            "alerts": 1,
+            "answered": {
+              "FAN-IN": 1
+            }
+          },
+          "RANDOM": {
+            "alerts": 1,
+            "answered": {
+              "FAN-IN": 1
+            }
+          },
+          "SCATTER-GATHER": {
+            "alerts": 5,
+            "answered": {
+              "FAN-IN": 5
+            }
+          },
+          "STACK": {
+            "alerts": 2,
+            "answered": {
+              "FAN-IN": 1,
+              "format failure": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}
