@@ -598,6 +598,16 @@ was seen. Nothing was changed after this check.
 fewer laundering cases, and results may not carry over to the top-ranked alerts. They are still
 validation alerts, not test data.
 
+**Interruption of the fresh run.** The fresh run stopped on 22 December at about 03:50, with no
+process left running; the cause was not recorded. It had saved 163 of 200 packs for v2 and for v3,
+and 162 retries: the last pack (`tx_index` 4004621) has its v2 and v3 drafts but no retry. All
+saved drafts parse as JSON. The run was finished with `improve --set fresh --resume`, which keeps
+saved drafts and drafts only the missing ones, so nothing already drafted was redrafted. The
+frozen-hash check passed again before it started. All 200 packs now have a v2 draft, a v3 draft
+and a retry record. `run.json` is written only when a run ends, so its figures cover the resumed
+part only (37 packs plus the one missing retry), not the whole run: wall time 4,497 s (75 min),
+LLM server peak memory 3,568 MiB, swap use 1,058 to 5,909 MiB, model fully on the GPU.
+
 ## Planned Week 19 measures
 
 Fixed now, before any LLM output exists, so they cannot be chosen after seeing it. The answer key
