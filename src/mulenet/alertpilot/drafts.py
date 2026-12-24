@@ -32,13 +32,14 @@ from pathlib import Path
 
 from mulenet.alertpilot import llm
 from mulenet.alertpilot.packs import PACKS_DIR
-from mulenet.alertpilot.prompt import build_messages, prompt_path
+from mulenet.alertpilot.prompt import messages_for, prompt_path
 from mulenet.alertpilot.schema import validate_pack
 from mulenet.alertpilot.summary_schema import (
     NO_PATTERN,
     PATTERN_NAMES,
     SUMMARY_SCHEMA,
     SUMMARY_SCHEMA_V2,
+    SUMMARY_SCHEMA_V3,
     parse_output,
     server_schema,
     summary_rule_problems,
@@ -62,6 +63,12 @@ VERSIONS = {
         "format": server_schema(SUMMARY_SCHEMA_V2),
         "format_note": "JSON schema sent to Ollama without regex rules; full schema checked by us",
         "report": "reports/week16_drafts_v2.json",
+    },
+    "v3": {
+        "schema": SUMMARY_SCHEMA_V3,
+        "format": server_schema(SUMMARY_SCHEMA_V3),
+        "format_note": "JSON schema sent to Ollama without regex rules; full schema checked by us",
+        "report": "data/alertpilot/drafts_v3_report.json",
     },
 }
 DEFAULT_VERSION = "v2"
@@ -114,8 +121,19 @@ def draft_one(
     version: str = DEFAULT_VERSION,
 ) -> dict:
     """Draft one summary. Returns the record that is saved: raw text, parse result, timings."""
+    messages = messages_for(pack, version)
+    return ask(messages, pack["alert"]["tx_index"], chat, model, version)
+
+
+def ask(
+    messages: list[dict],
+    tx_index: int,
+    chat: Callable[..., dict],
+    model: str,
+    version: str,
+) -> dict:
+    """Send ``messages`` once and return the record of the reply."""
     config = VERSIONS[version]
-    messages = build_messages(pack, prompt_path(version))
     start = time.perf_counter()
     reply = chat(messages, model, OPTIONS, format=config["format"])
     wall = time.perf_counter() - start
@@ -126,7 +144,7 @@ def draft_one(
         parsed, failure = None, {"kind": "cut_off", "detail": f"reached {NUM_PREDICT} tokens"}
     load = reply.get("load_duration", 0) / 1e9
     return {
-        "tx_index": pack["alert"]["tx_index"],
+        "tx_index": tx_index,
         "prompt_tokens": reply.get("prompt_eval_count"),
         "output_tokens": reply.get("eval_count"),
         "done_reason": done,

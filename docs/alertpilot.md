@@ -422,7 +422,7 @@ the shape can be recognised from it.
 
 Written and committed before the checker was run on any real draft (the rules commit and the first
 run were one chained command, so git's timestamps alone do not show the order). By then a few drafts
-had been looked at by hand (the five v2 setup-check drafts and some v1 failures), so the rules are
+had been read (the five v2 setup-check drafts and some v1 failures), so the rules are
 not blind to what drafts look like. No model is run and no draft, prompt or setting changes. The
 checker reads drafts and packs only, never the answer key or a label. It checks every claim of every
 format-valid v1 and v2 draft; format failures have no claims and are reported beside them.
@@ -485,10 +485,11 @@ A supported claim means the stated value agrees with what it cites. It does not 
 the right thing to say, that its cites are the best ones, or that the summary's sentences agree
 with the claims.
 
-**Hand audit.** 40 v2 claims are drawn with seed 0, as evenly across the three verdicts as their
-numbers allow, and marked by hand with the checker's verdict hidden. The report gives agreement
-by verdict and overall, the overall rate reweighted to v2's verdict mix (the sample is not
-proportional), and every disagreement.
+**Audit.** 40 v2 claims are drawn with seed 0, as evenly across the three verdicts as their
+numbers allow, and marked by a second reader with the checker's verdict hidden. The report gives
+agreement by verdict and overall, the overall rate reweighted to v2's verdict mix (the sample is
+not proportional), and every disagreement. (Corrected in Week 18: this paragraph first described a
+marking by hand. The auditor was Claude in the planning chat.)
 
 ```bash
 uv run python -m mulenet.alertpilot.verify
@@ -526,27 +527,208 @@ In v2, 68 of the 230 unsupported claims cite something that is not in the pack, 
 never compared. No amount was a near miss (within 1%). 23 claims in v1 and 16 in v2 cite a row
 after the alert; the word list flagged 2 and 3 sentences.
 
-**Hand audit.** 40 v2 claims (seed 0) were marked by one person, without seeing the checker's
-verdicts. The claims and their cited data were shown as tables in a chat, not in the CSV, and the
-answers were copied into the CSV.
+**Audit.** Auditor: Claude (planning chat). 40 v2 claims (seed 0) were marked by Claude in the
+planning chat, not by a person. It was shown each claim and its cited data as tables, without the
+checker's verdict, and its answers were relayed and copied into the CSV. **This measures agreement
+between the code checker and a second AI reader, not human verification.** (Corrected in Week 18:
+it was first recorded as marked by one person.)
 
-| Checker's verdict | Sampled | Hand mark agrees |
+| Checker's verdict | Sampled | Auditor agrees |
 |---|---|---|
 | Supported | 14 | 14 |
 | Unsupported | 13 | 13 |
 | Uncheckable | 13 | 3 |
 | All | 40 | 30 (75%); 82% reweighted to v2's verdict mix |
 
-All 10 disagreements are flow claims that the checker could not parse and the marker could judge
+All 10 disagreements are flow claims that the checker could not parse and the auditor could judge
 (4 supported, 6 unsupported). The 3 agreed uncheckable claims are pattern claims. So where the
-checker gave a verdict, the marker agreed, on a small sample with one marker; its weakness is that
-it reads few flow values. The flow rates in the table above cover only the parsed claims (in v2,
-54 of 225), so they do not describe flow claims in general. The rules were not changed after the
-results or the audit.
+checker gave a verdict, the auditor agreed, on a small sample with one AI auditor; its weakness is
+that it reads few flow values. The flow rates in the table above cover only the parsed claims (in
+v2, 54 of 225), so they do not describe flow claims in general. The rules were not changed after
+the results or the audit.
 
 **Known limits of the rules**, found in review and left as written: a positive offset ("10
 minutes after the alert") can match `minutes_since_last_in`, which is a time before the alert;
 and seconds in a claimed timestamp are ignored. No supported claim in v1 or v2 uses the first wording.
+
+## Week 18: changes measured on unseen alerts
+
+The 200 development packs have been seen through answer-key scores, checker results and an audit,
+so they are used for development only. Changes are designed on them, frozen, and measured once on
+200 **fresh** alerts: validation ranks 101-200 of each day, with the same model, ranking, tie rule
+and pack code ([reports/week18_fresh_packs.json](../reports/week18_fresh_packs.json)). Their answer
+key is not read until the last step. The model is `phi4-mini:latest` (digest in
+[reports/week18_results.json](../reports/week18_results.json), `run.model`), the one used for the
+Week 16 drafts.
+
+**v3.** The prompt is `prompts/summary_v3.md`; the user message also lists the pack's valid field
+paths. A flow claim is structured (`from_account`, `to_account`, `amount`, `currency`, `tx_index`,
+`cites`), and counts and times must be copied from pack fields, never calculated.
+
+**New checker rule.** A structured flow claim is supported when `tx_index` is a row of the pack
+(else `missing_cite`), the two accounts are that row's sender and receiver (`flow_mismatch`), and
+the amount and currency are its amount paid or received (`amount_mismatch`, `currency_mismatch`).
+Every earlier rule is unchanged. This rule also checks the amount, which the free-text rule does
+not, so **v2 and v3 flow rates are not the same measure**. Rates without flow claims are reported.
+
+**Retry.** At most one per draft: the model gets its own reply and the claims marked unsupported
+or uncheckable, each with the reason. Claims with the reason `pattern` are not listed. No retry
+for a format
+failure or when it would not fit the context. A retry that fails the format is dropped and the
+first draft kept.
+
+**Filter.** Only supported claims are kept, and only sentences with at least one citation, all of
+them cites of kept claims. No unsupported or uncheckable claim is shown; every kept claim is
+checked again in `reports/week18_results.json` (`filtered`). The wording of a kept sentence is not
+checked.
+
+**Run.** `improve --freeze` records the hashes of the two prompts, the v3 schema and seven code
+files (`prompt.py`, `summary_schema.py`, `schema.py`, `verify.py`, `filtering.py`, `drafts.py`,
+`improve.py`), and the fresh run refuses to start if any has changed. Not covered by the freeze:
+`llm.py` (the request path), `packs.py`, `scoring.py`, `fresh.py`, `results.py`, `fresh_score.py`,
+`draft_score.py`, `draft_hashes.py` and the shared helpers (`runtime.py`). The fresh packs have no
+hash from before the run; they were hashed afterwards (`pack_hashes`, below). Do not run
+`improve --freeze` again: it overwrites the recorded hashes. The model refit's hash is in
+[reports/week18_fresh_packs.json](../reports/week18_fresh_packs.json). Packs are
+drafted one by one: v2, v3, retry.
+
+**Frozen.** All hashes are in `src/mulenet/alertpilot/frozen_w18.json`.
+
+| Frozen item | SHA-256 |
+|---|---|
+| `prompts/summary_v2.md` | `5bd3c3424972ca2acde9e35c05f58ebbcfea0f2ec85a1a0b6316fbfaa2fc69e8` |
+| `prompts/summary_v3.md` | `c30c6fa78226847bbaf7049b5ac8795e5370556cd9e1befe4962d632c5bd0d41` |
+| v3 schema (JSON, keys sorted) | `8f0153eda654808ea7f67a806e2393754ca8fc8d0136d11944237ef800afb187` |
+
+**Development check, 5 packs.** The v3 prompt and the retry were tried on 5 development packs
+before the freeze. Its outputs are in the git-ignored `data/alertpilot/w18_dev/`, no committed
+report holds them, and this document states no result from them. Two limits are known without
+them: the retry may leave a claim out rather than correct it, so claim counts are reported with
+every rate, and a summary sentence can cite a supported claim and still word it wrongly.
+
+**Limits.** The fresh alerts score lower than the development alerts (ranks 101-200 against 1-100
+of each day) and hold fewer laundering cases: 25 of 200
+([reports/week18_results.json](../reports/week18_results.json), `pattern_names.laundering`)
+against 95 of 200 in the development set
+([reports/week15_answer_key.json](../reports/week15_answer_key.json)). Results may not carry over
+to the top-ranked alerts. Lower scores are by construction of the ranks (see `ranks` in the packs
+report). **The counts and totals in every pack, and so in every draft here, cover the whole
+24-hour window and include rows after the alert**; the claim rates and pattern names below were
+produced with those rows visible, so they are not what a system could say at alert time. They
+are still validation alerts, not test data.
+
+**Interruption of the fresh run.** (The figures in this paragraph come from the folder listing at
+the time and are not recorded in a committed file; the final state is in
+[reports/week18_results.json](../reports/week18_results.json).) The fresh run stopped on 22
+December at about 03:50, with no process left running; the cause was not recorded. It had saved
+163 of 200 packs for v2 and for v3, and 162 retries: the last pack (`tx_index` 4004621) has its v2
+and v3 drafts but no retry. All
+saved drafts parse as JSON. The run was finished with `improve --set fresh --resume`, which keeps
+saved drafts and drafts only the missing ones, so nothing already drafted was redrafted. The
+frozen-hash check passed again before it started. All 200 packs now have a v2 draft, a v3 draft
+and a retry record. `run.json` is written only when a run ends, so its figures cover the resumed
+part only (37 packs plus the one missing retry), not the whole run: wall time 4,497 s (75 min),
+LLM server peak memory 3,568 MiB, swap use 1,058 to 5,909 MiB, model fully on the GPU.
+
+## Week 18: results on the fresh alerts
+
+All 200 fresh alerts, same model and settings, no frozen file changed after the freeze. Counts are
+in [reports/week18_results.json](../reports/week18_results.json). "v3 + retry" is v3 with its one
+retry.
+
+| Measure | v2 | v3 | v3 + retry |
+|---|---|---|---|
+| Valid drafts (of 200) | 186 | 172 | 172 |
+| Format failures (all `cut_off`, except 2 `schema` in v2) | 14 | 28 | 28 |
+| Claims | 973 | 962 | 848 |
+| Unsupported, of checkable claims | 36.7% (295/805) | 28.7% (270/941) | 16.5% (139/844) |
+| Uncheckable claims | 17.3% | 2.2% | 0.5% |
+| Same, claims other than flow | 32.7% (229/701) | 31.6% (226/715) | 18.7% (119/638) |
+| Drafts with an unsupported claim | 76.9% | 79.7% | 43.0% |
+| Sentences kept by the filter | 35.4% (260/734) | 56.0% (437/780) | 67.1% (484/721) |
+| Empty summaries after the filter | 24.2% (45/186) | 8.1% (14/172) | 7.0% (12/172) |
+
+**What improved.** The retry did most of it: on claims other than flow, the only like-for-like
+rows, v2 and v3 are about the same (32.7% against 31.6% unsupported) and the retry brings it to
+18.7%. The retry was used on 143 of the 172 valid v3 drafts and not needed for the other 29. (The
+report's `not needed: 57` also counts the 28 format failures, which have no claims to retry.) Part
+of the drop is that the retry leaves claims out (962 to 848). The v2
+to v3 drop in the overall rate and in flow claims is **not** a like-for-like gain, because the new
+flow rule is a different measure (see above). It mainly makes flow claims checkable: uncheckable
+falls from 17.3% to 2.2%. The filter shows no unsupported or uncheckable claim: every kept claim
+is checked again (`filtered.unsupported_claims_shown` and `uncheckable_claims_shown`, both 0).
+
+**Caveats on the gain.** The retry feedback, the filter and the measure all use the same checker,
+so the gain is measured against the checker's own rules. The Week 17 audit covered v2 claims only;
+no second reader has marked v3 or retry claims. The pack counts and totals also include rows after
+the alert (see Limits above), which applies to every rate in this section.
+
+**Amounts without a currency.** The checker accepts a bare number for an amount claim and
+counts it as supported if the number matches. 49 v2, 23 v3 and 22 v3 + retry amount claims had no
+currency (`amounts_without_currency`, supported or not), so the amount rates above do not check the
+currency for those.
+
+**What got worse.** Format failures doubled from 14 to 28. All 28 are `cut_off`: the structured
+v3 reply did not fit in `num_predict` 1024. Nothing frozen was changed to fix them, and the
+retry cannot fix them. Time per pack also rose: median 37 s (v2), 54 s (v3), and 82 s for v3
+plus retry (the retry figure includes the v3 draft).
+
+**Pattern names did not improve.** Only 25 of the 200 fresh alerts are laundering, and 5 of them
+have no listed pattern, so accuracy is scored on 20 alerts. Always answering FAN-IN scores 9 of 20.
+
+| | Naming accuracy (of 20) | False pattern rate, non-laundering (of 175) |
+|---|---|---|
+| v2 | 10 (0.50) | 156 (0.891) |
+| v3 | 9 (0.45) | 144 (0.823) |
+| Always FAN-IN | 9 (0.45) | 1.0 |
+| Always "no clear pattern" | 0 (0.0) | 0.0 |
+
+On the 20 scored alerts v3 answered FAN-IN every time (one STACK alert was a format failure) and v2
+did the same except for one correct FAN-OUT, so both match the always-FAN-IN baseline. The models
+name a pattern for 82% to 89% of the alerts that have none. With 20 alerts, the 1-alert gap
+between v2 and v3 is not a result. The retry's pattern names were not scored. **These numbers give
+no sign that either version reads the pattern from the pack.** The after-alert rows in the pack
+counts (see Limits above) were visible to the model, so even a correct name is not an alert-time
+prediction.
+
+**The fresh answer key.** It is `data/alertpilot/answer_key_fresh.json`, built from the fresh packs
+by `answer_key` and kept outside git. Its file time (21 December, 21:55) is the same as the
+packs' and before any fresh draft; the only code here that reads it is `fresh_score`, run last.
+The original build command was not recorded, so it was checked afterwards: this command, writing to
+temporary paths, gives a key with the same SHA-256 as the file
+(`636a834d89a27f1c200003421094ec880e853344d7892e78baaef6d1ad9fef73`):
+
+```bash
+uv run python -m mulenet.alertpilot.answer_key --packs-dir data/alertpilot/packs_fresh \
+  --key data/alertpilot/answer_key_fresh.json --report data/alertpilot/answer_key_fresh_counts.json
+```
+
+The counts file it writes equals `answer_key_fresh_counts.json` except for its `run` timings. The
+`--report` path in the command is inferred from that file's name, not recorded. Without these
+flags the command reads the development packs and overwrites the development key
+(`answer_key_validation.json`) and `reports/week15_answer_key.json`.
+
+**Where the drafts are.** The 600 fresh drafts stay in `data/alertpilot/w18_fresh/`, which is
+git-ignored: **they are kept outside git and identified by SHA-256 hashes**, not stored in the
+repository. `reports/week18_results.json` (`draft_hashes`) holds the hash of every draft file and
+one combined hash per version. The combined hash is the SHA-256 of the lines `<hash>  <file name>`
+sorted by file name, which is the output of `shasum -a 256 draft_*.json` run inside the version's
+folder, so it can be checked with `shasum -a 256 draft_*.json | shasum -a 256`.
+`src/mulenet/alertpilot/draft_hashes.py` writes them. The hashes show whether a set of drafts is
+the one measured here; they do not let anyone rebuild a lost draft.
+
+| Version | Drafts | Combined SHA-256 |
+|---|---|---|
+| v2 | 200 | `0a9361698a7b6d2e6a567abc554074a980b6787283d2e208b02e176831afee5f` |
+| v3 | 200 | `c44d6cffcfe518ef6af1e4fb1bfaf53df018be68433edea8d45f434460be3ebb` |
+| v3 + retry | 200 | `6b51d3419821acdea71ee4d9f7ff6c1b2ebe9957ae5f2c1e1739f4c0918c18e9` |
+| Fresh packs (`pack_hashes`) | 200 | `845e79badd865af6fdd95ff665df4f86cb7570742ccf57a0525582aeb4ced370` |
+
+The packs were hashed after the drafts were made, so the hash shows they are unchanged since then,
+not that they were unchanged during the run. `fresh` now refuses to run if packs exist. The
+report `reports/week18_fresh_packs.json` was written when `shared_with_development_set` was a fixed
+0; the code now computes it, and `pack_hashes.shared_with_development_set` in
+`reports/week18_results.json` recounts it from the two sets of pack files afterwards: 0.
 
 ## Planned Week 19 measures
 
@@ -568,7 +750,11 @@ pattern, and both measures are also given over valid drafts alone.
 
 - **Context after the alert is retrospective.** The features are time-respecting, but the "after"
   rows are transactions that happened later. They are context for an investigator looking back,
-  not information a live system had at the alert.
+  not information a live system had at the alert. **The counts and totals are over the whole
+  24-hour window, so they also include rows after the alert**, and a count such as "paid 4
+  accounts" may include payments made after it. The v3 prompt says "over the whole window" but, as
+  it was frozen, does not say this; only the "after" context rows carry its retrospective warning.
+  This is a presentation limit, not a model feature.
 - **Same-minute order.** Timestamps are to the minute, so rows in the same minute are ordered by
   `tx_index`, which follows the file's order, not the true order.
 - **The cap hides rows.** Up to 25 rows per side are listed; `left_out` says how many were not, and
