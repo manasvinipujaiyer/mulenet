@@ -578,8 +578,9 @@ failure or when it would not fit the context. A retry that fails the format is d
 first draft kept.
 
 **Filter.** Only supported claims are kept, and only sentences with at least one citation, all of
-them cites of kept claims. No unsupported or uncheckable claim is shown, by construction. The
-wording of a kept sentence is not checked.
+them cites of kept claims. No unsupported or uncheckable claim is shown; every kept claim is
+checked again in `reports/week18_results.json` (`filtered`). The wording of a kept sentence is not
+checked.
 
 **Run.** `improve --freeze` records the hashes of the two prompts, the v3 schema and seven code
 files (`prompt.py`, `summary_schema.py`, `schema.py`, `verify.py`, `filtering.py`, `drafts.py`,
@@ -651,7 +652,7 @@ retry.
 rows, v2 and v3 are about the same (32.7% against 31.6% unsupported) and the retry brings it to
 18.7%. The retry was used on 143 of the 172 valid v3 drafts and not needed for the other 29. (The
 report's `not needed: 57` also counts the 28 format failures, which have no claims to retry.) Part
-of the drop is that the retry leaves claims out (962 to 848), as in the development check. The v2
+of the drop is that the retry leaves claims out (962 to 848). The v2
 to v3 drop in the overall rate and in flow claims is **not** a like-for-like gain, because the new
 flow rule is a different measure (see above). It mainly makes flow claims checkable: uncheckable
 falls from 17.3% to 2.2%. The filter shows no unsupported or uncheckable claim: every kept claim
@@ -693,8 +694,10 @@ prediction.
 **The fresh answer key.** It is `data/alertpilot/answer_key_fresh.json`, built from the fresh packs
 by `answer_key` and kept outside git. Its file time (21 December, 21:55) is the same as the
 packs' and before any fresh draft; the only code here that reads it is `fresh_score`, run last.
-The exact command that built it was not recorded. It must not be run without `--report` pointing
-away from `reports/week15_answer_key.json`, which it would overwrite.
+The exact command that built it was not recorded. Building it needs `--packs-dir
+data/alertpilot/packs_fresh --key data/alertpilot/answer_key_fresh.json` and a `--report` path
+other than `reports/week15_answer_key.json`; with the defaults it reads the development packs and
+overwrites the development key (`answer_key_validation.json`) and the Week 15 report.
 
 **Where the drafts are.** The 600 fresh drafts stay in `data/alertpilot/w18_fresh/`, which is
 git-ignored: **they are kept outside git and identified by SHA-256 hashes**, not stored in the
