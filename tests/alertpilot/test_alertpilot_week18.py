@@ -159,3 +159,15 @@ def test_running_results_again_keeps_the_sections_added_after_it(tmp_path):
         json.dumps({"versions": 1, "pattern_names": {"a": 1}, "draft_hashes": {"b": 2}})
     )
     assert results.later_sections(path) == {"pattern_names": {"a": 1}, "draft_hashes": {"b": 2}}
+
+
+def test_the_filtered_measure_counts_what_it_shows_by_checking_again():
+    draft = {
+        "pattern": "no clear pattern",
+        "claims": [flow(), flow(amount=1.0)],
+        "summary": "C paid A [tx:1]. Made up [tx:100].",
+    }
+    found = results.filtered([{"tx_index": 100, "draft": draft}], {100: PACK})
+    assert found["claims_kept"]["count"] == 1 and found["claims_kept"]["of"] == 2
+    assert found["unsupported_claims_shown"] == 0
+    assert found["uncheckable_claims_shown"] == 0

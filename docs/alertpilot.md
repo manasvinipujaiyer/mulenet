@@ -572,7 +572,8 @@ Every earlier rule is unchanged. This rule also checks the amount, which the fre
 not, so **v2 and v3 flow rates are not the same measure**. Rates without flow claims are reported.
 
 **Retry.** At most one per draft: the model gets its own reply and the claims marked unsupported
-or uncheckable, each with the reason. Pattern claims are not listed. No retry for a format
+or uncheckable, each with the reason. Claims with the reason `pattern` are not listed. No retry
+for a format
 failure or when it would not fit the context. A retry that fails the format is dropped and the
 first draft kept.
 
@@ -598,11 +599,11 @@ drafted one by one: v2, v3, retry.
 | `prompts/summary_v3.md` | `c30c6fa78226847bbaf7049b5ac8795e5370556cd9e1befe4962d632c5bd0d41` |
 | v3 schema (JSON, keys sorted) | `8f0153eda654808ea7f67a806e2393754ca8fc8d0136d11944237ef800afb187` |
 
-**Development check, 5 packs.** Its outputs are in the git-ignored `data/alertpilot/w18_dev/`, no
-committed report holds them, and no result in this document uses them. No format failure in v3.
-The retry mostly removed rejected claims rather than correcting them (it may leave a claim out),
-so claim counts are reported with every rate. A summary sentence can cite a supported claim and
-still word it wrongly; one such sentence was seen. Nothing was changed after this check.
+**Development check, 5 packs.** The v3 prompt and the retry were tried on 5 development packs
+before the freeze. Its outputs are in the git-ignored `data/alertpilot/w18_dev/`, no committed
+report holds them, and this document states no result from them. Two limits are known without
+them: the retry may leave a claim out rather than correct it, so claim counts are reported with
+every rate, and a summary sentence can cite a supported claim and still word it wrongly.
 
 **Limits.** The fresh alerts score lower than the development alerts (ranks 101-200 against 1-100
 of each day) and hold fewer laundering cases: 25 of 200
@@ -618,8 +619,9 @@ are still validation alerts, not test data.
 **Interruption of the fresh run.** (The figures in this paragraph come from the folder listing at
 the time and are not recorded in a committed file; the final state is in
 [reports/week18_results.json](../reports/week18_results.json).) The fresh run stopped on 22
-December at about 03:50, with no process left running; the cause was not recorded. It had saved 163 of 200 packs
-for v2 and for v3, and 162 retries: the last pack (`tx_index` 4004621) has its v2 and v3 drafts but no retry. All
+December at about 03:50, with no process left running; the cause was not recorded. It had saved
+163 of 200 packs for v2 and for v3, and 162 retries: the last pack (`tx_index` 4004621) has its v2
+and v3 drafts but no retry. All
 saved drafts parse as JSON. The run was finished with `improve --set fresh --resume`, which keeps
 saved drafts and drafts only the missing ones, so nothing already drafted was redrafted. The
 frozen-hash check passed again before it started. All 200 packs now have a v2 draft, a v3 draft
@@ -652,7 +654,13 @@ report's `not needed: 57` also counts the 28 format failures, which have no clai
 of the drop is that the retry leaves claims out (962 to 848), as in the development check. The v2
 to v3 drop in the overall rate and in flow claims is **not** a like-for-like gain, because the new
 flow rule is a different measure (see above). It mainly makes flow claims checkable: uncheckable
-falls from 17.3% to 2.2%. The filter shows no unsupported or uncheckable claim, by construction.
+falls from 17.3% to 2.2%. The filter shows no unsupported or uncheckable claim: every kept claim
+is checked again (`filtered.unsupported_claims_shown` and `uncheckable_claims_shown`, both 0).
+
+**Caveats on the gain.** The retry feedback, the filter and the measure all use the same checker,
+so the gain is measured against the checker's own rules. The Week 17 audit covered v2 claims only;
+no second reader has marked v3 or retry claims. The pack counts and totals also include rows after
+the alert (see Limits above), which applies to every rate in this section.
 
 **Amounts without a currency.** The checker accepts a bare number for an amount claim and
 counts it as supported if the number matches. 49 v2, 23 v3 and 22 v3 + retry amount claims had no
@@ -678,7 +686,15 @@ On the 20 scored alerts v3 answered FAN-IN every time (one STACK alert was a for
 did the same except for one correct FAN-OUT, so both match the always-FAN-IN baseline. The models
 name a pattern for 82% to 89% of the alerts that have none. With 20 alerts, the 1-alert gap
 between v2 and v3 is not a result. The retry's pattern names were not scored. **These numbers give
-no sign that either version reads the pattern from the pack.**
+no sign that either version reads the pattern from the pack.** The after-alert rows in the pack
+counts (see Limits above) were visible to the model, so even a correct name is not an alert-time
+prediction.
+
+**The fresh answer key.** It is `data/alertpilot/answer_key_fresh.json`, built from the fresh packs
+by `answer_key` and kept outside git. Its file time (21 December, 21:55) is the same as the
+packs' and before any fresh draft; the only code here that reads it is `fresh_score`, run last.
+The exact command that built it was not recorded. It must not be run without `--report` pointing
+away from `reports/week15_answer_key.json`, which it would overwrite.
 
 **Where the drafts are.** The 600 fresh drafts stay in `data/alertpilot/w18_fresh/`, which is
 git-ignored: **they are kept outside git and identified by SHA-256 hashes**, not stored in the
@@ -699,8 +715,8 @@ the one measured here; they do not let anyone rebuild a lost draft.
 The packs were hashed after the drafts were made, so the hash shows they are unchanged since then,
 not that they were unchanged during the run. `fresh` now refuses to run if packs exist. The
 report `reports/week18_fresh_packs.json` was written when `shared_with_development_set` was a fixed
-0; the code now computes it, and comparing the two sets of pack files afterwards found no alert in
-common.
+0; the code now computes it, and `pack_hashes.shared_with_development_set` in
+`reports/week18_results.json` recounts it from the two sets of pack files afterwards: 0.
 
 ## Planned Week 19 measures
 

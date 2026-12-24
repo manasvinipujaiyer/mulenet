@@ -286,7 +286,7 @@
         "total": 8016.3
       },
       "filtered": {
-        "note": "Unsupported and uncheckable claims shown are 0 by construction.",
+        "note": "The filter keeps only supported claims; every kept claim is checked again here.",
         "summaries": 186,
         "unsupported_claims_shown": 0,
         "uncheckable_claims_shown": 0,
@@ -540,7 +540,7 @@
         "total": 11987.0
       },
       "filtered": {
-        "note": "Unsupported and uncheckable claims shown are 0 by construction.",
+        "note": "The filter keeps only supported claims; every kept claim is checked again here.",
         "summaries": 172,
         "unsupported_claims_shown": 0,
         "uncheckable_claims_shown": 0,
@@ -798,7 +798,7 @@
         "used": 143
       },
       "filtered": {
-        "note": "Unsupported and uncheckable claims shown are 0 by construction.",
+        "note": "The filter keeps only supported claims; every kept claim is checked again here.",
         "summaries": 172,
         "unsupported_claims_shown": 0,
         "uncheckable_claims_shown": 0,
@@ -1625,6 +1625,7 @@
   },
   "pack_hashes": {
     "packs": 200,
+    "shared_with_development_set": 0,
     "combined_sha256": "845e79badd865af6fdd95ff665df4f86cb7570742ccf57a0525582aeb4ced370",
     "files": {
       "alert_3252919.json": "73b008b97faf9cc3f69f83de04d63a77367b27e313014db61d7a363426e7724f",

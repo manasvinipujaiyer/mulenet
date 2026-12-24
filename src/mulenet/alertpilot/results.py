@@ -38,11 +38,16 @@ def rescore(packs: dict[int, dict], drafts_dir: str = verify.DRAFTS_DIR) -> dict
 def filtered(records: list[dict], packs: dict[int, dict]) -> dict:
     valid = [r for r in records if r["draft"]]
     out = [filter_draft(r["draft"], packs[r["tx_index"]]) for r in valid]
+    shown = [
+        verify.check_claim(c, packs[r["tx_index"]])["verdict"]
+        for r, o in zip(valid, out, strict=True)
+        for c in o["claims"]
+    ]
     return {
-        "note": "Unsupported and uncheckable claims shown are 0 by construction.",
+        "note": "The filter keeps only supported claims; every kept claim is checked again here.",
         "summaries": len(out),
-        "unsupported_claims_shown": 0,
-        "uncheckable_claims_shown": 0,
+        "unsupported_claims_shown": shown.count(verify.UNSUPPORTED),
+        "uncheckable_claims_shown": shown.count(verify.UNCHECKABLE),
         "claims_kept": verify.share(
             sum(len(o["claims"]) for o in out), sum(o["claims_total"] for o in out)
         ),
@@ -107,13 +112,13 @@ def main(argv: list[str] | None = None) -> None:
     write_json(
         REPORT_PATH,
         {
-            **later_sections(REPORT_PATH),
             "scope": "200 validation alerts ranked 101-200 per day. No label is read here.",
             "v1_v2_development_results_unchanged": json.loads(
                 Path(RESCORE_PATH).read_text(encoding="utf-8")
             ),
             "run": run,
             "versions": versions,
+            **later_sections(REPORT_PATH),
         },
     )
     for name, result in versions.items():
