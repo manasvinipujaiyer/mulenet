@@ -1,0 +1,44 @@
+"""Week 18: identify the fresh drafts, which are kept outside git, by SHA-256.
+
+Adds ``draft_hashes`` to ``reports/week18_results.json``: for each version a hash of every draft
+file and one combined hash. The combined hash is the SHA-256 of the text ``<hash>  <file name>``
+(two spaces, one line per file, sorted by file name, each line ending in a newline). That is the
+output of ``shasum -a 256 draft_*.json`` run inside the version's folder. No label is read.
+
+Run from the repository root, after ``results`` and ``fresh_score``:
+``uv run python -m mulenet.alertpilot.draft_hashes``
+"""
+
+import hashlib
+import json
+from pathlib import Path
+
+from mulenet.runtime import write_json
+
+RUN_DIR = "data/alertpilot/w18_fresh"
+REPORT_PATH = "reports/week18_results.json"
+VERSIONS = ("v2", "v3", "v3_retry")
+
+
+def file_hash(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def hash_version(folder: str | Path) -> dict:
+    """Every draft file's hash, and one hash over the sorted ``<hash>  <name>`` lines."""
+    files = {p.name: file_hash(p) for p in sorted(Path(folder).glob("draft_*.json"))}
+    listing = "".join(f"{digest}  {name}\n" for name, digest in files.items())
+    combined = hashlib.sha256(listing.encode("utf-8")).hexdigest()
+    return {"drafts": len(files), "combined_sha256": combined, "files": files}
+
+
+def main() -> None:
+    report = json.loads(Path(REPORT_PATH).read_text(encoding="utf-8"))
+    report["draft_hashes"] = {v: hash_version(f"{RUN_DIR}/{v}") for v in VERSIONS}
+    write_json(REPORT_PATH, report)
+    for version, found in report["draft_hashes"].items():
+        print(f"{version}: {found['drafts']} drafts, combined {found['combined_sha256']}")
+
+
+if __name__ == "__main__":
+    main()

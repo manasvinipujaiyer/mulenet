@@ -654,6 +654,21 @@ name a pattern for 82% to 89% of the alerts that have none. With 20 alerts, the 
 names were not scored. **These numbers give no sign that either version reads the pattern from the
 pack.**
 
+**Where the drafts are.** The 600 fresh drafts stay in `data/alertpilot/w18_fresh/`, which is
+git-ignored: **they are kept outside git and identified by SHA-256 hashes**, not stored in the
+repository. `reports/week18_results.json` (`draft_hashes`) holds the hash of every draft file and
+one combined hash per version. The combined hash is the SHA-256 of the lines `<hash>  <file name>`
+sorted by file name, which is the output of `shasum -a 256 draft_*.json` run inside the version's
+folder, so it can be checked with `shasum -a 256 draft_*.json | shasum -a 256`.
+`src/mulenet/alertpilot/draft_hashes.py` writes them. The hashes show whether a set of drafts is
+the one measured here; they do not let anyone rebuild a lost draft.
+
+| Version | Drafts | Combined SHA-256 |
+|---|---|---|
+| v2 | 200 | `0a9361698a7b6d2e6a567abc554074a980b6787283d2e208b02e176831afee5f` |
+| v3 | 200 | `c44d6cffcfe518ef6af1e4fb1bfaf53df018be68433edea8d45f434460be3ebb` |
+| v3 + retry | 200 | `6b51d3419821acdea71ee4d9f7ff6c1b2ebe9957ae5f2c1e1739f4c0918c18e9` |
+
 ## Planned Week 19 measures
 
 Fixed now, before any LLM output exists, so they cannot be chosen after seeing it. The answer key
