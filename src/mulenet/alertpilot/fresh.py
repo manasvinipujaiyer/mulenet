@@ -60,7 +60,8 @@ def main(argv: list[str] | None = None) -> None:
     except HashMismatch as error:
         print(error, file=sys.stderr)
         raise SystemExit(1) from None
-    alerts = fresh_alerts(ranked, development_alerts(PACKS_DIR))
+    development = development_alerts(PACKS_DIR)
+    alerts = fresh_alerts(ranked, development)
     _, t2 = read_boundaries(SPLIT_PATH)
     history = load_history(
         scan_history("validation", PARQUET_PATH, SPLIT_PATH).select(FIELDS), alerts
@@ -70,7 +71,7 @@ def main(argv: list[str] | None = None) -> None:
     report = {
         **summarise(packs, check, time.perf_counter() - start),
         "ranks": f"{FIRST_RANK}-{LAST_RANK} of each day",
-        "shared_with_development_set": 0,
+        "shared_with_development_set": len(set(alerts["tx_index"].to_list()) & development),
         "limit": "These alerts score lower than the development alerts, so they are expected to "
         "hold fewer laundering cases.",
     }

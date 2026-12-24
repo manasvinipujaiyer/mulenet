@@ -5,7 +5,7 @@ import json
 import pytest
 from alertpilot_helpers import ALERT_TIME, at, pack_for, tx
 
-from mulenet.alertpilot import filtering, fresh_score, improve, verify
+from mulenet.alertpilot import filtering, fresh_score, improve, results, verify
 from mulenet.alertpilot.prompt import build_messages_v3, valid_references
 from mulenet.alertpilot.summary_schema import SUMMARY_SCHEMA_V2, SUMMARY_SCHEMA_V3, parse_output
 
@@ -128,3 +128,34 @@ def test_pattern_scoring_leaves_out_laundering_with_no_listed_pattern():
     result = fresh_score.pattern_names(key, {"v3": {1: "CYCLE", 2: "STACK", 3: None}})
     assert result["laundering_with_no_listed_pattern_left_out"] == 1
     assert result["versions"]["v3"]["pattern_naming_accuracy"]["all"]["of"] == 1
+
+
+def test_a_resumed_run_does_not_draft_a_saved_pack_again(tmp_path):
+    pack_file = tmp_path / "alert_100.json"
+    pack_file.write_text(json.dumps(PACK))
+    out = tmp_path / "out"
+    text = reply(flow())
+    both = FakeChat(text, text)
+    improve.run_packs([pack_file], out, ("v2", "v3"), chat=both, model="m")
+    assert len(both.messages) == 2
+    name = f"draft_{PACK['alert']['tx_index']:07d}.json"
+    saved = (out / "v2" / name).read_text()
+    for lost in ("v3", "v3_retry"):
+        (out / lost / name).unlink()
+    resumed = FakeChat(text)
+    improve.run_packs([pack_file], out, ("v2", "v3"), chat=resumed, model="m")
+    assert len(resumed.messages) == 1
+    assert (out / "v2" / name).read_text() == saved
+    assert (out / "v3_retry" / name).exists()
+    idle = FakeChat()
+    improve.run_packs([pack_file], out, ("v2", "v3"), chat=idle, model="m")
+    assert idle.messages == []
+
+
+def test_running_results_again_keeps_the_sections_added_after_it(tmp_path):
+    path = tmp_path / "report.json"
+    assert results.later_sections(path) == {}
+    path.write_text(
+        json.dumps({"versions": 1, "pattern_names": {"a": 1}, "draft_hashes": {"b": 2}})
+    )
+    assert results.later_sections(path) == {"pattern_names": {"a": 1}, "draft_hashes": {"b": 2}}

@@ -578,8 +578,13 @@ first draft kept.
 them cites of kept claims. No unsupported or uncheckable claim is shown, by construction. The
 wording of a kept sentence is not checked.
 
-**Run.** `improve --freeze` records the hashes of the prompts, the v3 schema and the code, and the
-fresh run refuses to start if any has changed. Packs are drafted one by one: v2, v3, retry.
+**Run.** `improve --freeze` records the hashes of the two prompts, the v3 schema and seven code
+files (`prompt.py`, `summary_schema.py`, `schema.py`, `verify.py`, `filtering.py`, `drafts.py`,
+`improve.py`), and the fresh run refuses to start if any has changed. Not covered by the freeze:
+`llm.py` (the request path), `packs.py`, `scoring.py`, `fresh.py`, `results.py`, `fresh_score.py`,
+`draft_hashes.py` and the fresh packs themselves, which have no recorded hash (only the model
+refit's, in [reports/week18_fresh_packs.json](../reports/week18_fresh_packs.json)). Packs are
+drafted one by one: v2, v3, retry.
 
 **Frozen.** All hashes are in `src/mulenet/alertpilot/frozen_w18.json`.
 
@@ -594,9 +599,12 @@ rather than correcting them (it may leave a claim out), so claim counts are repo
 rate. A summary sentence can cite a supported claim and still word it wrongly; one such sentence
 was seen. Nothing was changed after this check.
 
-**Limits.** The fresh alerts score lower than the development alerts, so they are expected to hold
-fewer laundering cases, and results may not carry over to the top-ranked alerts. They are still
-validation alerts, not test data.
+**Limits.** The fresh alerts score lower than the development alerts (ranks 101-200 against 1-100
+of each day) and hold fewer laundering cases: 25 of 200
+([reports/week18_results.json](../reports/week18_results.json), `pattern_names.laundering`)
+against 95 of 200 in the development set
+([reports/week15_answer_key.json](../reports/week15_answer_key.json)). Results may not carry over
+to the top-ranked alerts. They are still validation alerts, not test data.
 
 **Interruption of the fresh run.** The fresh run stopped on 22 December at about 03:50, with no
 process left running; the cause was not recorded. It had saved 163 of 200 packs for v2 and for v3,
@@ -627,11 +635,16 @@ All 200 fresh alerts, same model and settings, nothing changed after the freeze.
 
 **What improved.** The retry did most of it: on claims other than flow, the only like-for-like
 rows, v2 and v3 are about the same (32.7% against 31.6% unsupported) and the retry brings it to
-18.7%. The retry ran on 143 drafts and was not needed for 57. Part of the drop is that the retry
-leaves claims out (962 to 848), as in the development check. The v2 to v3 drop in the overall rate
-and in flow claims is **not** a like-for-like gain, because the new flow rule is a different
-measure (see above). It mainly makes flow claims checkable: uncheckable falls from 17.3% to 2.2%.
-The filter shows no unsupported or uncheckable claim, by construction.
+18.7%. The retry was used on 143 of the 172 valid v3 drafts and not needed for the other 29. (The
+report's `not needed: 57` also counts the 28 format failures, which have no claims to retry.) Part
+of the drop is that the retry leaves claims out (962 to 848), as in the development check. The v2
+to v3 drop in the overall rate and in flow claims is **not** a like-for-like gain, because the new
+flow rule is a different measure (see above). It mainly makes flow claims checkable: uncheckable
+falls from 17.3% to 2.2%. The filter shows no unsupported or uncheckable claim, by construction.
+
+**Amounts without a currency.** The checker accepts a bare number for an amount claim and
+counts it as supported if the number matches. This applies to 49 v2, 23 v3 and 22 v3 + retry claims
+(`amounts_without_currency`), so the amount rates above do not check the currency for those.
 
 **What got worse.** Format failures doubled from 14 to 28. All 28 are `cut_off`: the structured
 v3 reply did not fit in `num_predict` 1024. They were not changed after the freeze, and the retry
@@ -650,9 +663,9 @@ have no listed pattern, so accuracy is scored on 20 alerts. Always answering FAN
 
 On the 20 scored alerts v3 answered FAN-IN every time (one STACK alert was a format failure) and v2
 did the same except for one correct FAN-OUT, so both match the always-FAN-IN baseline. The models
-name a pattern for 82% to 89% of the alerts that have none. With 20 alerts, the 1-alert gap between v2 and v3 is not a result. The retry's pattern
-names were not scored. **These numbers give no sign that either version reads the pattern from the
-pack.**
+name a pattern for 82% to 89% of the alerts that have none. With 20 alerts, the 1-alert gap
+between v2 and v3 is not a result. The retry's pattern names were not scored. **These numbers give
+no sign that either version reads the pattern from the pack.**
 
 **Where the drafts are.** The 600 fresh drafts stay in `data/alertpilot/w18_fresh/`, which is
 git-ignored: **they are kept outside git and identified by SHA-256 hashes**, not stored in the
@@ -689,7 +702,11 @@ pattern, and both measures are also given over valid drafts alone.
 
 - **Context after the alert is retrospective.** The features are time-respecting, but the "after"
   rows are transactions that happened later. They are context for an investigator looking back,
-  not information a live system had at the alert.
+  not information a live system had at the alert. **The counts and totals are over the whole
+  24-hour window, so they also include rows after the alert**, and a count such as "paid 4
+  accounts" may include payments made after it. The v3 prompt says "over the whole window" but, as
+  it was frozen, does not say this; only the "after" context rows carry its retrospective warning.
+  This is a presentation limit, not a model feature.
 - **Same-minute order.** Timestamps are to the minute, so rows in the same minute are ordered by
   `tx_index`, which follows the file's order, not the true order.
 - **The cap hides rows.** Up to 25 rows per side are listed; `left_out` says how many were not, and

@@ -714,80 +714,80 @@
         "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
-        "note": "",
-        "mark": "unsupported"
+        "mark": "unsupported",
+        "note": ""
       },
       {
         "id": "3333887-7",
         "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
-        "note": "",
-        "mark": "supported"
+        "mark": "supported",
+        "note": ""
       },
       {
         "id": "3395839-5",
         "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
-        "note": "",
-        "mark": "unsupported"
+        "mark": "unsupported",
+        "note": ""
       },
       {
         "id": "3524922-5",
         "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
-        "note": "",
-        "mark": "unsupported"
+        "mark": "unsupported",
+        "note": ""
       },
       {
         "id": "3591934-2",
         "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
-        "note": "",
-        "mark": "supported"
+        "mark": "supported",
+        "note": ""
       },
       {
         "id": "3854293-2",
         "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
-        "note": "",
-        "mark": "supported"
+        "mark": "supported",
+        "note": ""
       },
       {
         "id": "4019263-2",
         "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
-        "note": "",
-        "mark": "unsupported"
+        "mark": "unsupported",
+        "note": ""
       },
       {
         "id": "4074494-2",
         "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
-        "note": "",
-        "mark": "supported"
+        "mark": "supported",
+        "note": ""
       },
       {
         "id": "4185778-6",
         "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
-        "note": "",
-        "mark": "unsupported"
+        "mark": "unsupported",
+        "note": ""
       },
       {
         "id": "4212426-5",
         "claim_type": "flow",
         "checker": "uncheckable",
         "reason": "unparsed",
-        "note": "",
-        "mark": "unsupported"
+        "mark": "unsupported",
+        "note": ""
       }
     ]
   }

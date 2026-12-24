@@ -22,6 +22,8 @@ RUN_DIR = "data/alertpilot/w18_fresh"
 RESCORE_PATH = "data/alertpilot/w18_rescore.json"
 REPORT_PATH = "reports/week18_results.json"
 VERSIONS = ("v2", "v3", "v3_retry")
+# Added by ``fresh_score`` and ``draft_hashes``, after this step.
+LATER_SECTIONS = ("pattern_names", "draft_hashes")
 
 
 def rescore(packs: dict[int, dict], drafts_dir: str = verify.DRAFTS_DIR) -> dict:
@@ -77,6 +79,14 @@ def measure(records: list[dict], packs: dict[int, dict]) -> dict:
     return result
 
 
+def later_sections(path: str | Path) -> dict:
+    """Sections that later steps add to the report, kept when this step is run again."""
+    if not Path(path).exists():
+        return {}
+    report = json.loads(Path(path).read_text(encoding="utf-8"))
+    return {k: v for k, v in report.items() if k in LATER_SECTIONS}
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--rescore", action="store_true")
@@ -97,6 +107,7 @@ def main(argv: list[str] | None = None) -> None:
     write_json(
         REPORT_PATH,
         {
+            **later_sections(REPORT_PATH),
             "scope": "200 validation alerts ranked 101-200 per day. No label is read here.",
             "v1_v2_development_results_unchanged": json.loads(
                 Path(RESCORE_PATH).read_text(encoding="utf-8")
