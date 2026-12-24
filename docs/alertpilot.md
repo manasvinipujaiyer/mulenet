@@ -744,6 +744,33 @@ again, to rank alerts and build packs, does not alter them. The statement that n
 is read holds for Weeks 15 to 18 only. `MULENET_OPEN_TEST=1` is set only for the test-period pack
 and answer-key builds.
 
+**Code and commands.** The batch modules are `batch_packs` (saved model, scoring, packs),
+`batch_key` (the answer key), `batch` (drafting, through the unchanged `improve.run_packs`),
+`batch_measure` (every measure, `reports/week19_batch.json`) and `batch_audit` (the hand audit).
+Drafts, packs and the key stay in the git-ignored `data/alertpilot/`.
+
+```bash
+# Before the test packs: the new pack builder must reproduce the 200 development packs.
+uv run python -m mulenet.alertpilot.batch_packs --split validation \
+  --compare data/alertpilot/packs_validation
+# The test-period packs and key: MULENET_OPEN_TEST=1 for these two commands only.
+MULENET_OPEN_TEST=1 uv run python -m mulenet.alertpilot.batch_packs --split test
+MULENET_OPEN_TEST=1 uv run python -m mulenet.alertpilot.batch_key
+# Drafting (Ollama started with the declared settings by the script), then the measures.
+sh data/alertpilot/w19.sh
+uv run python -m mulenet.alertpilot.batch_measure
+uv run python -m mulenet.alertpilot.batch_audit --sample
+```
+
+**Details the pre-registration leaves open.**
+
+- The unchanged pack code writes `"split": "validation"` into every pack. The test packs are
+  relabelled `"test"` after they are built, so the model is not shown a wrong split, and
+  `verify.load_packs` (frozen, validation only) is not used for them.
+- No test-period feature file exists, so the scorer computes the seven features with
+  `compute_features` over the whole unlabelled history, as `mulenet.testrun` does.
+- The `t2` given to the pack code is one minute after the last row of the data.
+
 ## Planned Week 19 measures
 
 Fixed now, before any LLM output exists, so they cannot be chosen after seeing it. The answer key
