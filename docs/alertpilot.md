@@ -21,8 +21,9 @@ LLM.
 
 ## Which alerts
 
-The development set is the **validation period** (7 and 8 September 2022). No test-period
-transaction, label, feature or score is read, and `MULENET_OPEN_TEST` stays unset. The loaders
+The development set is the **validation period** (7 and 8 September 2022). In Weeks 15 to 18 no
+test-period transaction, label, feature or score is read, and `MULENET_OPEN_TEST` stays unset
+(Week 19 is the one exception; see [Week 19](#week-19-the-test-period-batch)). The loaders
 filter the parquet file by timestamp, and, as for v1, whether the reader touched test-period row
 groups on the way was not verified ([limits.md](limits.md)). The one test-period data touched
 knowingly is lines of the pattern file: the answer key's parser, as in v1, parses every line of
@@ -729,6 +730,19 @@ not that they were unchanged during the run. `fresh` now refuses to run if packs
 report `reports/week18_fresh_packs.json` was written when `shared_with_development_set` was a fixed
 0; the code now computes it, and `pack_hashes.shared_with_development_set` in
 `reports/week18_results.json` recounts it from the two sets of pack files afterwards: 0.
+
+## Week 19: the test-period batch
+
+Week 19 runs the version frozen in Week 18 (v3, one retry, the filter, with v2 as the baseline)
+once on 200 alerts of the **test period**: the top 100 of 9 September and of 10 September by
+MuleNet's headline model, loaded from its saved file. Everything is fixed in
+[alertpilot_prereg.md](alertpilot_prereg.md), committed before any test-period pack was built.
+
+**MuleNet's test results are final and are not touched.** `reports/test_results.json` and
+`docs/preregistration.md` are committed and unchanged by this work. Reading test-period rows
+again, to rank alerts and build packs, does not alter them. The statement that no test-period row
+is read holds for Weeks 15 to 18 only. `MULENET_OPEN_TEST=1` is set only for the test-period pack
+and answer-key builds.
 
 ## Planned Week 19 measures
 
