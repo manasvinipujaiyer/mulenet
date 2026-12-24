@@ -52,6 +52,8 @@ def development_alerts(packs_dir: str | Path) -> set[int]:
 
 def main(argv: list[str] | None = None) -> None:
     argparse.ArgumentParser(description=__doc__.splitlines()[0]).parse_args(argv)
+    if any(Path(FRESH_DIR).glob("alert_*.json")):
+        raise FileExistsError(f"{FRESH_DIR} holds packs. The fresh packs are built once.")
     start = time.perf_counter()
     try:
         ranked, check = score_validation(

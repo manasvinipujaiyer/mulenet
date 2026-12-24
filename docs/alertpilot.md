@@ -551,13 +551,15 @@ the results or the audit.
 minutes after the alert") can match `minutes_since_last_in`, which is a time before the alert;
 and seconds in a claimed timestamp are ignored. No supported claim in v1 or v2 uses the first wording.
 
-## Week 18: better drafts, measured on unseen alerts
+## Week 18: changes measured on unseen alerts
 
 The 200 development packs have been seen through answer-key scores, checker results and an audit,
 so they are used for development only. Changes are designed on them, frozen, and measured once on
 200 **fresh** alerts: validation ranks 101-200 of each day, with the same model, ranking, tie rule
 and pack code ([reports/week18_fresh_packs.json](../reports/week18_fresh_packs.json)). Their answer
-key is not read until the last step.
+key is not read until the last step. The model is `phi4-mini:latest` (digest in
+[reports/week18_results.json](../reports/week18_results.json), `run.model`), the one used for the
+Week 16 drafts.
 
 **v3.** The prompt is `prompts/summary_v3.md`; the user message also lists the pack's valid field
 paths. A flow claim is structured (`from_account`, `to_account`, `amount`, `currency`, `tx_index`,
@@ -582,8 +584,10 @@ wording of a kept sentence is not checked.
 files (`prompt.py`, `summary_schema.py`, `schema.py`, `verify.py`, `filtering.py`, `drafts.py`,
 `improve.py`), and the fresh run refuses to start if any has changed. Not covered by the freeze:
 `llm.py` (the request path), `packs.py`, `scoring.py`, `fresh.py`, `results.py`, `fresh_score.py`,
-`draft_hashes.py` and the fresh packs themselves, which have no recorded hash (only the model
-refit's, in [reports/week18_fresh_packs.json](../reports/week18_fresh_packs.json)). Packs are
+`draft_score.py`, `draft_hashes.py` and the shared helpers (`runtime.py`). The fresh packs have no
+hash from before the run; they were hashed afterwards (`pack_hashes`, below). Do not run
+`improve --freeze` again: it overwrites the recorded hashes. The model refit's hash is in
+[reports/week18_fresh_packs.json](../reports/week18_fresh_packs.json). Packs are
 drafted one by one: v2, v3, retry.
 
 **Frozen.** All hashes are in `src/mulenet/alertpilot/frozen_w18.json`.
@@ -594,21 +598,28 @@ drafted one by one: v2, v3, retry.
 | `prompts/summary_v3.md` | `c30c6fa78226847bbaf7049b5ac8795e5370556cd9e1befe4962d632c5bd0d41` |
 | v3 schema (JSON, keys sorted) | `8f0153eda654808ea7f67a806e2393754ca8fc8d0136d11944237ef800afb187` |
 
-**Development check, 5 packs.** No format failure in v3. The retry mostly removed rejected claims
-rather than correcting them (it may leave a claim out), so claim counts are reported with every
-rate. A summary sentence can cite a supported claim and still word it wrongly; one such sentence
-was seen. Nothing was changed after this check.
+**Development check, 5 packs.** Its outputs are in the git-ignored `data/alertpilot/w18_dev/`, no
+committed report holds them, and no result in this document uses them. No format failure in v3.
+The retry mostly removed rejected claims rather than correcting them (it may leave a claim out),
+so claim counts are reported with every rate. A summary sentence can cite a supported claim and
+still word it wrongly; one such sentence was seen. Nothing was changed after this check.
 
 **Limits.** The fresh alerts score lower than the development alerts (ranks 101-200 against 1-100
 of each day) and hold fewer laundering cases: 25 of 200
 ([reports/week18_results.json](../reports/week18_results.json), `pattern_names.laundering`)
 against 95 of 200 in the development set
 ([reports/week15_answer_key.json](../reports/week15_answer_key.json)). Results may not carry over
-to the top-ranked alerts. They are still validation alerts, not test data.
+to the top-ranked alerts. Lower scores are by construction of the ranks (see `ranks` in the packs
+report). **The counts and totals in every pack, and so in every draft here, cover the whole
+24-hour window and include rows after the alert**; the claim rates and pattern names below were
+produced with those rows visible, so they are not what a system could say at alert time. They
+are still validation alerts, not test data.
 
-**Interruption of the fresh run.** The fresh run stopped on 22 December at about 03:50, with no
-process left running; the cause was not recorded. It had saved 163 of 200 packs for v2 and for v3,
-and 162 retries: the last pack (`tx_index` 4004621) has its v2 and v3 drafts but no retry. All
+**Interruption of the fresh run.** (The figures in this paragraph come from the folder listing at
+the time and are not recorded in a committed file; the final state is in
+[reports/week18_results.json](../reports/week18_results.json).) The fresh run stopped on 22
+December at about 03:50, with no process left running; the cause was not recorded. It had saved 163 of 200 packs
+for v2 and for v3, and 162 retries: the last pack (`tx_index` 4004621) has its v2 and v3 drafts but no retry. All
 saved drafts parse as JSON. The run was finished with `improve --set fresh --resume`, which keeps
 saved drafts and drafts only the missing ones, so nothing already drafted was redrafted. The
 frozen-hash check passed again before it started. All 200 packs now have a v2 draft, a v3 draft
@@ -618,8 +629,9 @@ LLM server peak memory 3,568 MiB, swap use 1,058 to 5,909 MiB, model fully on th
 
 ## Week 18: results on the fresh alerts
 
-All 200 fresh alerts, same model and settings, nothing changed after the freeze. Counts are in
-[reports/week18_results.json](../reports/week18_results.json). "v3 + retry" is v3 with its one retry.
+All 200 fresh alerts, same model and settings, no frozen file changed after the freeze. Counts are
+in [reports/week18_results.json](../reports/week18_results.json). "v3 + retry" is v3 with its one
+retry.
 
 | Measure | v2 | v3 | v3 + retry |
 |---|---|---|---|
@@ -643,13 +655,14 @@ flow rule is a different measure (see above). It mainly makes flow claims checka
 falls from 17.3% to 2.2%. The filter shows no unsupported or uncheckable claim, by construction.
 
 **Amounts without a currency.** The checker accepts a bare number for an amount claim and
-counts it as supported if the number matches. This applies to 49 v2, 23 v3 and 22 v3 + retry claims
-(`amounts_without_currency`), so the amount rates above do not check the currency for those.
+counts it as supported if the number matches. 49 v2, 23 v3 and 22 v3 + retry amount claims had no
+currency (`amounts_without_currency`, supported or not), so the amount rates above do not check the
+currency for those.
 
 **What got worse.** Format failures doubled from 14 to 28. All 28 are `cut_off`: the structured
-v3 reply did not fit in `num_predict` 1024. They were not changed after the freeze, and the retry
-cannot fix them. Time per pack also rose: median 37 s (v2), 54 s (v3), and 82 s for v3 plus retry
-(the retry figure includes the v3 draft).
+v3 reply did not fit in `num_predict` 1024. Nothing frozen was changed to fix them, and the
+retry cannot fix them. Time per pack also rose: median 37 s (v2), 54 s (v3), and 82 s for v3
+plus retry (the retry figure includes the v3 draft).
 
 **Pattern names did not improve.** Only 25 of the 200 fresh alerts are laundering, and 5 of them
 have no listed pattern, so accuracy is scored on 20 alerts. Always answering FAN-IN scores 9 of 20.
@@ -681,6 +694,13 @@ the one measured here; they do not let anyone rebuild a lost draft.
 | v2 | 200 | `0a9361698a7b6d2e6a567abc554074a980b6787283d2e208b02e176831afee5f` |
 | v3 | 200 | `c44d6cffcfe518ef6af1e4fb1bfaf53df018be68433edea8d45f434460be3ebb` |
 | v3 + retry | 200 | `6b51d3419821acdea71ee4d9f7ff6c1b2ebe9957ae5f2c1e1739f4c0918c18e9` |
+| Fresh packs (`pack_hashes`) | 200 | `845e79badd865af6fdd95ff665df4f86cb7570742ccf57a0525582aeb4ced370` |
+
+The packs were hashed after the drafts were made, so the hash shows they are unchanged since then,
+not that they were unchanged during the run. `fresh` now refuses to run if packs exist. The
+report `reports/week18_fresh_packs.json` was written when `shared_with_development_set` was a fixed
+0; the code now computes it, and comparing the two sets of pack files afterwards found no alert in
+common.
 
 ## Planned Week 19 measures
 

@@ -23,7 +23,7 @@ RESCORE_PATH = "data/alertpilot/w18_rescore.json"
 REPORT_PATH = "reports/week18_results.json"
 VERSIONS = ("v2", "v3", "v3_retry")
 # Added by ``fresh_score`` and ``draft_hashes``, after this step.
-LATER_SECTIONS = ("pattern_names", "draft_hashes")
+LATER_SECTIONS = ("pattern_names", "draft_hashes", "pack_hashes")
 
 
 def rescore(packs: dict[int, dict], drafts_dir: str = verify.DRAFTS_DIR) -> dict:
