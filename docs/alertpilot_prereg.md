@@ -30,9 +30,9 @@ that held for Weeks 15 to 18 and does not hold for this batch.
   `src/mulenet/alertpilot/frozen_w18.json`. The batch refuses to start if any differs.
 - Model: `phi4-mini:latest`, digest
   `78fad5d182a7c33065e153a5f8ba210754207ba9d91973f57dffa7f487363753` (the Week 16 digest),
-  Ollama started with `OLLAMA_FLASH_ATTENTION=1` and `OLLAMA_KV_CACHE_TYPE=q8_0`, temperature 0, seed 0, `num_ctx` 12288, `num_predict` 1024. The
-  batch refuses to start if the digest or any setting differs from `reports/week18_results.json`
-  (`run.model`, `run.settings`).
+  Ollama started with `OLLAMA_FLASH_ATTENTION=1` and `OLLAMA_KV_CACHE_TYPE=q8_0`, temperature 0,
+  seed 0, `num_ctx` 12288, `num_predict` 1024. The batch refuses to start if the digest or any
+  setting differs from `reports/week18_results.json` (`run.model`, `run.settings`).
 - Pack code: `src/mulenet/alertpilot/packs.py` and `scoring.py`, unchanged. Window 24 hours
   either side, at most 25 context rows per side, counts over the whole window.
 
