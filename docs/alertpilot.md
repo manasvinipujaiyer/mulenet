@@ -694,10 +694,19 @@ prediction.
 **The fresh answer key.** It is `data/alertpilot/answer_key_fresh.json`, built from the fresh packs
 by `answer_key` and kept outside git. Its file time (21 December, 21:55) is the same as the
 packs' and before any fresh draft; the only code here that reads it is `fresh_score`, run last.
-The exact command that built it was not recorded. Building it needs `--packs-dir
-data/alertpilot/packs_fresh --key data/alertpilot/answer_key_fresh.json` and a `--report` path
-other than `reports/week15_answer_key.json`; with the defaults it reads the development packs and
-overwrites the development key (`answer_key_validation.json`) and the Week 15 report.
+The original build command was not recorded, so it was checked afterwards: this command, writing to
+temporary paths, gives a key with the same SHA-256 as the file
+(`636a834d89a27f1c200003421094ec880e853344d7892e78baaef6d1ad9fef73`):
+
+```bash
+uv run python -m mulenet.alertpilot.answer_key --packs-dir data/alertpilot/packs_fresh \
+  --key data/alertpilot/answer_key_fresh.json --report data/alertpilot/answer_key_fresh_counts.json
+```
+
+The counts file it writes equals `answer_key_fresh_counts.json` except for its `run` timings. The
+`--report` path in the command is inferred from that file's name, not recorded. Without these
+flags the command reads the development packs and overwrites the development key
+(`answer_key_validation.json`) and `reports/week15_answer_key.json`.
 
 **Where the drafts are.** The 600 fresh drafts stay in `data/alertpilot/w18_fresh/`, which is
 git-ignored: **they are kept outside git and identified by SHA-256 hashes**, not stored in the
