@@ -490,7 +490,7 @@ with the claims.
 numbers allow, and marked by a second reader with the checker's verdict hidden. The report gives
 agreement by verdict and overall, the overall rate reweighted to v2's verdict mix (the sample is
 not proportional), and every disagreement. (Corrected in Week 18: this paragraph first described a
-marking by hand. The auditor was Claude in the planning chat.)
+marking by hand. The auditor was an AI, not a person.)
 
 ```bash
 uv run python -m mulenet.alertpilot.verify
@@ -528,9 +528,9 @@ In v2, 68 of the 230 unsupported claims cite something that is not in the pack, 
 never compared. No amount was a near miss (within 1%). 23 claims in v1 and 16 in v2 cite a row
 after the alert; the word list flagged 2 and 3 sentences.
 
-**Audit.** Auditor: Claude (planning chat). 40 v2 claims (seed 0) were marked by Claude in the
-planning chat, not by a person. It was shown each claim and its cited data as tables, without the
-checker's verdict, and its answers were relayed and copied into the CSV. **This measures agreement
+**Audit.** 40 v2 claims (seed 0) were marked by an AI auditor, not by a person. It was shown each
+claim and its cited data as tables, without the checker's verdict, and its answers were relayed and
+copied into the CSV. **This measures agreement
 between the code checker and a second AI reader, not human verification.** (Corrected in Week 18:
 it was first recorded as marked by one person.)
 
