@@ -1,10 +1,11 @@
-"""Week 19: the human audit of the claims the filter shows, marked by the project owner by hand.
+"""Week 19: the audit of the claims the filter shows, marked by a second AI reader.
 
 The population is every claim of the valid v3 + retry drafts that the filter keeps (the claims the
 checker marks supported). 20 are drawn with seed 0: the ids ``<tx_index>-<claim number>`` (the
 number is the claim's place in the v3 + retry draft) are sorted by ``(tx_index, number)`` and
 ``random.Random(0).sample`` picks them. The sample file shows each claim and the data it cites and
-**not** the checker's verdict or reason. The owner fills ``my_mark`` (supported, unsupported or
+**not** the checker's verdict or reason. Claude (planning chat) marked the Week 19 sample, not
+the project owner: it is not a human check. The reader fills ``my_mark`` (supported, unsupported or
 uncheckable) and, if wanted, ``my_note``. Scoring then compares the marks with the checker, which
 is worked out again from the drafts, and reports the agreement and every disagreement.
 
@@ -34,10 +35,10 @@ SIZE, SEED = 20, 0
 VERSION = "v3_retry"
 SAMPLE_PATH = "data/alertpilot/w19_audit_sample.csv"
 MARKS = ("supported", "unsupported", "uncheckable")
-AUDITOR = "the project owner, by hand"
+AUDITOR = "Claude (planning chat), not the project owner"
 MEASURES = (
-    "Agreement between the code checker and the project owner's hand marks, on claims the filter "
-    "keeps. It cannot find a claim wrongly left out."
+    "Agreement between the code checker and a second AI reader, on claims the filter keeps. "
+    "It cannot find a claim wrongly left out."
 )
 COLUMNS = (
     "id",
@@ -119,7 +120,7 @@ def write_sample(claims: dict[str, dict], path: str | Path) -> int:
 
 
 def agreement(rows: list[dict], claims: dict[str, dict]) -> dict:
-    """The owner's marks against the checker's verdicts, worked out again from the drafts."""
+    """The reader's marks against the checker's verdicts, worked out again from the drafts."""
     marks = {r["id"]: r["my_mark"].strip().lower() for r in rows}
     bad = sorted(i for i, mark in marks.items() if mark not in MARKS)
     if bad:

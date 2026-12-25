@@ -146,3 +146,12 @@ from the claims the checker accepted. Twenty claims is a small sample and gives 
   cover the 200 packs, or a result that looks wrong.
 - No change to prompts, schema, checker, retry, filter, model or settings after this commit.
 - Anything done other than as written here is listed as a deviation in the final report.
+
+## Deviations
+
+Added after the batch. The text above is unchanged.
+
+- **The owner audit did not take place as registered.** "Human audit" above says the 20 claims are
+  marked by hand by the project owner. An AI auditor marked them instead. The result is
+  agreement between the code checker and that auditor, not human verification. No person has
+  checked the checker in Weeks 17-19.
