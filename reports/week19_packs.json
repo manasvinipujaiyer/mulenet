@@ -1,0 +1,42 @@
+{
+  "scope": "Test period, 9 and 10 September. Built from the transaction data alone.",
+  "schema_version": 1,
+  "rules": {
+    "window_hours": 24,
+    "cap_per_side": 25
+  },
+  "model_check": {
+    "model": "headline",
+    "seed": 0,
+    "file": "models/attempt-1/test_headline_seed0.txt",
+    "expected_sha256": "e3912ba8b0256f84bc611c27b3e89f7bb9dfdd8f14262ebfc367ab2871976f5d",
+    "file_sha256": "e3912ba8b0256f84bc611c27b3e89f7bb9dfdd8f14262ebfc367ab2871976f5d",
+    "match": true,
+    "t2_given_to_the_pack_code": "2022-09-18T16:19:00"
+  },
+  "packs": 200,
+  "packs_by_day": {
+    "2022-09-09": 100,
+    "2022-09-10": 100
+  },
+  "context_rows_per_pack": {
+    "min": 0,
+    "median": 13.0,
+    "max": 84
+  },
+  "context_lists": 800,
+  "lists_holding_exactly_cap_rows": 21,
+  "lists_with_rows_left_out": 21,
+  "packs_with_a_list_holding_cap_rows": 13,
+  "packs_with_rows_left_out": 13,
+  "rows_left_out": {
+    "before": 28663,
+    "after": 12689,
+    "total": 41352
+  },
+  "run": {
+    "total_seconds": 26.46,
+    "peak_memory_mb": 1457.8,
+    "above_limit": false
+  }
+}
