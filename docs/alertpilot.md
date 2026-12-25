@@ -771,6 +771,149 @@ uv run python -m mulenet.alertpilot.batch_audit --sample
   `compute_features` over the whole unlabelled history, as `mulenet.testrun` does.
 - The `t2` given to the pack code is one minute after the last row of the data.
 
+## Week 19: results on the test-period alerts
+
+The batch ran once on the 200 alerts of 9 and 10 September, with the Week 18 model, settings and
+frozen files. Figures are in [reports/week19_batch.json](../reports/week19_batch.json) unless
+another source is named. The answer key shows 47 laundering alerts in the top 100 of 9 September
+and 40 in the top 100 of 10 September, the two counts in `reports/test_results.json`, so the
+pre-registered check passed. `reports/test_results.json` and `docs/preregistration.md` are
+unchanged: their hashes equal those in the pre-registration.
+
+**Packs** ([reports/week19_packs.json](../reports/week19_packs.json)). The saved headline model
+file matched its recorded hash. Context rows per pack: minimum 0, median 13, maximum 84. The cap
+of 25 rows per side left rows out of 13 packs (41,352 rows in all).
+
+### Claims
+
+"v3 + retry" is v3 with its one retry. A rate "of checkable" leaves out uncheckable claims.
+
+| Measure | v2 | v3 | v3 + retry |
+|---|---|---|---|
+| Valid drafts (of 200) | 191 | 151 | 151 |
+| Format failures | 9 (6 `cut_off`, 3 `schema`) | 49 (all `cut_off`) | 49 (all `cut_off`) |
+| Claims | 1,058 | 915 | 834 |
+| Supported claims | 45.8% (485) | 64.4% (589) | 77.3% (645) |
+| Unsupported, of checkable claims | 37.3% (289/774) | 33.9% (302/891) | 21.4% (176/821) |
+| Uncheckable claims | 26.8% (284) | 2.6% (24) | 1.6% (13) |
+| Unsupported of checkable, claims other than flow | 33.3% (234/702) | 35.7% (235/659) | 21.6% (130/602) |
+| Drafts with an unsupported claim | 75.4% (144/191) | 88.1% (133/151) | 58.9% (89/151) |
+| Sentences kept by the filter | 28.4% (215/756) | 48.9% (364/744) | 60.2% (419/696) |
+| Empty summaries after the filter | 37.7% (72/191) | 6.0% (9/151) | 6.0% (9/151) |
+| Summary citations missing from the pack | 102/1,319 | 79/811 | 69/749 |
+
+The filter shows no unsupported or uncheckable claim (every kept claim is checked again).
+
+Unsupported, of checkable claims, by claim type:
+
+| Type | v2 | v3 | v3 + retry |
+|---|---|---|---|
+| Amount | 14/52 | 4/17 | 0/16 |
+| Time | 99/206 | 90/171 | 50/136 |
+| Account | 15/234 | 13/150 | 10/149 |
+| Count | 106/210 | 128/321 | 70/301 |
+| Flow (v2 and v3 rules differ) | 55/72 | 67/232 | 46/219 |
+
+No pattern claim is checkable. 50 v2, 17 v3 and 16 v3 + retry amount claims had no currency, so
+for those the currency is not checked.
+
+**What the retry did.** It was used on 138 of the 151 valid v3 drafts, skipped on 2 because it
+would not fit the context, and not needed for 11. (The report's `not needed: 60` also counts the
+49 format failures.) On claims other than flow, v3 without the retry was no better than v2 (35.7%
+against 33.3% unsupported); the lower rate of v3 + retry comes from the retry. It also removes
+claims (915 to 834). As in Week 18, the retry, the filter and the measure all use the same
+checker.
+
+### Side by side with Week 18
+
+The two sets are not alike. Week 18 used ranks 101-200 of each day in the validation period, with
+25 laundering alerts in 200
+([reports/week18_results.json](../reports/week18_results.json)). Week 19 uses the top 100 of each
+of two test-period days, with 87 in 200. The differences below mix period, ranks and share of
+laundering, and no test of them was made.
+
+| Measure | v2, W18 | v2, W19 | v3, W18 | v3, W19 | v3 + retry, W18 | v3 + retry, W19 |
+|---|---|---|---|---|---|---|
+| Format failures (of 200) | 14 | 9 | 28 | 49 | 28 | 49 |
+| Claims | 973 | 1,058 | 962 | 915 | 848 | 834 |
+| Unsupported, of checkable | 36.7% | 37.3% | 28.7% | 33.9% | 16.5% | 21.4% |
+| Same, claims other than flow | 32.7% | 33.3% | 31.6% | 35.7% | 18.7% | 21.6% |
+| Uncheckable | 17.3% | 26.8% | 2.2% | 2.6% | 0.5% | 1.6% |
+| Drafts with an unsupported claim | 76.9% | 75.4% | 79.7% | 88.1% | 43.0% | 58.9% |
+| Sentences kept | 35.4% | 28.4% | 56.0% | 48.9% | 67.1% | 60.2% |
+| Empty summaries | 24.2% | 37.7% | 8.1% | 6.0% | 7.0% | 6.0% |
+
+The frozen version did worse here on the measures that matter most for it: v3 + retry had more
+unsupported claims (21.4% against 16.5%), and v3 had 49 cut-off replies against 28. All cut-off
+replies hit the `num_predict` limit of 1024, which was frozen.
+
+### Pattern names
+
+Accuracy is over the 87 laundering alerts, all in a listed pattern; the false pattern rate is over
+the 113 alerts that are not laundering. A format failure counts as a wrong name and as no pattern.
+Intervals are 95% bootstrap intervals (1,000 resamples, seed 0; laundering alerts resampled by
+attempt, 50 attempts).
+
+| | Naming accuracy (of 87) | False pattern rate (of 113) | False pattern rate, valid drafts only |
+|---|---|---|---|
+| v2 | 17 (19.5%; 5.6-35.8%) | 101 (89.4%; 84.1-94.7%) | 101/106 |
+| v3 | 10 (11.5%; 1.2-23.5%) | 90 (79.6%; 71.7-86.7%) | 90/90 |
+| v3 + retry | 10 (11.5%; 1.2-23.5%) | 88 (77.9%; 69.9-85.0%) | 88/90 |
+| Always FAN-IN | 14 (16.1%) | 100% | |
+| Always GATHER-SCATTER, the most common true pattern | 22 (25.3%) | 100% | |
+| Always "no clear pattern" | 0 | 0% | |
+
+The GATHER-SCATTER baseline was chosen with the answer key, so it favours the baseline.
+
+**These results give no sign that any version reads the pattern from the pack.** On the 87
+laundering alerts v2 answered FAN-IN 75 times and v3 54 times (of 61 valid drafts). v3's lower
+false pattern rate is not caution: it named a pattern on all 90 of its valid drafts for alerts
+that are not laundering, and the other 23 such alerts were format failures.
+
+### Human audit
+
+The project owner marked 20 claims, drawn with seed 0 from the 645 that v3 + retry's filter keeps,
+without seeing the checker's verdicts. All 20 were marked supported, so agreement is 20 of 20 and
+there is no disagreement to report. This found no claim wrongly accepted in the sample. It cannot
+find a claim wrongly left out, and 20 claims give no interval.
+
+### Cost
+
+| Per pack, seconds | v2 | v3 | v3 + retry |
+|---|---|---|---|
+| Median | 35.0 | 61.9 | 84.8 |
+| Maximum | 99.9 | 131.0 | 203.5 |
+| Total | 7,858 | 13,227 | 18,383 |
+
+The v3 + retry times include the v3 draft. The run was interrupted (below) and `run.json` is
+written only at the end, so these cover the resumed part alone: wall time 7,250 s, LLM server peak
+memory 3,778 MiB, our process 88 MiB, swap in use 0 before and 3,681 MiB after, model fully on the
+GPU.
+
+### Deviations and interruption
+
+- **The drafting run was interrupted.** It started on 24 December at about 13:22 and saved its
+  last draft at about 18:38, with 136 of 200 packs done for each of v2, v3 and the retry. On 25
+  December no drafting process was running. **The cause was not recorded**; the server log was no
+  longer there. It was finished with `--resume`, which the pre-registration allows after a crash,
+  with no change to any file or setting; that it was a crash is assumed, not shown. These times and
+  counts come from the draft files' timestamps at the time and are not in a committed file.
+- **Audit marks.** The owner wrote `s` for supported. All 20 were expanded to `supported` by a
+  text replacement before scoring, which accepts only the full words.
+
+### Where the drafts are
+
+Drafts, packs and the answer key are in the git-ignored `data/alertpilot/`, identified by SHA-256
+(`hashes` in the report, which also holds one hash per file).
+
+| Item | Files | Combined SHA-256 |
+|---|---|---|
+| v2 drafts | 200 | `5e9f6e5799205029c4589ffda4aa138812778d65d677b4ccb3ddccd1eb67b960` |
+| v3 drafts | 200 | `74f4c1462c2f81df5ead14b198a572c9c0eb70c3bae150ef8eea77348bf3e726` |
+| v3 + retry drafts | 200 | `efbb994a46667bc6a8ae91b8c0c040a5d02d90677a342b6cecb6e2405d8fb30c` |
+| Test packs | 200 | `3da3e5a643eaf26d174fa0429a19d9894809168b15a00155870112630e9c44b3` |
+| Answer key | 1 | `5cf9875eac658429cae809ac5319cb05ce68ed27383b4bc7b625845a31867e68` |
+
 ## Planned Week 19 measures
 
 Fixed now, before any LLM output exists, so they cannot be chosen after seeing it. The answer key
