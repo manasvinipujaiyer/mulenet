@@ -901,6 +901,16 @@ GPU.
 - **Audit marks.** The owner wrote `s` for supported. All 20 were expanded to `supported` by a
   text replacement before scoring, which accepts only the full words.
 
+**Two pre-registered steps.** Neither is recorded in a committed report.
+
+- **Pack builder check.** The new builder's 200 development packs
+  (`data/alertpilot/packs_validation_w19check/`) are byte for byte those in
+  `data/alertpilot/packs_validation/`, compared again while writing this section. The check
+  folder is dated 24 December 12:37, before the test packs (13:15). The owner reports that the
+  build was interrupted along the way.
+- **Restart.** The owner reports restarting the Mac and Ollama. Whether only Ollama and the
+  terminal were open was not recorded.
+
 ### Where the drafts are
 
 Drafts, packs and the answer key are in the git-ignored `data/alertpilot/`, identified by SHA-256
