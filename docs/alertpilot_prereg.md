@@ -155,3 +155,24 @@ Added after the batch. The text above is unchanged.
   marked by hand by the project owner. An AI auditor marked them instead. The result is
   agreement between the code checker and that auditor, not human verification. No person has
   checked the checker in Weeks 17-19.
+
+### Post-run note, 26 December 2026
+
+Every deviation and gap recorded in the
+[deviations section of the Week 19 report](alertpilot.md#deviations-and-interruption):
+
+- **The drafting run was interrupted** at 136 of 200 packs and finished with `--resume`, with no
+  change to any file or setting. **The cause was not recorded**, so that it was a crash, which the
+  failure rules allow to be resumed, is assumed and not shown. The run time and memory figures
+  cover the resumed part only.
+- **The audit was not by the owner.** The claims were marked by an AI auditor (Claude, in the
+  planning chat).
+- **The audit marks were entered as `s`** and expanded to `supported` by a text replacement before
+  scoring.
+- **Code changed after the run:** the auditor and measure wording in `batch_audit.py` and in
+  `reports/week19_batch.json` was corrected. No figure changed.
+- **The pack builder check has no committed record.** The 200 rebuilt development packs are byte
+  for byte the originals. The owner reports that the build was interrupted along the way.
+- **The restart is only partly recorded.** The owner reports restarting the Mac and Ollama;
+  whether only Ollama and the terminal were open was not recorded.
+

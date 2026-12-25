@@ -939,7 +939,8 @@ Drafts, packs and the answer key are in the git-ignored `data/alertpilot/`, iden
 
 Fixed now, before any LLM output exists, so they cannot be chosen after seeing it. The answer key
 ([reports/week15_answer_key.json](../reports/week15_answer_key.json)) has 200 alerts: 95
-laundering, all in a listed pattern, and 105 that are not laundering.
+laundering, all in a listed pattern, and 105 that are not laundering (development set; the test set
+had 87 laundering and 113 other alerts).
 
 - **False pattern rate.** On the 105 non-laundering alerts the correct answer is "no clear
   pattern". Week 19 reports how often a pattern is claimed for them.
