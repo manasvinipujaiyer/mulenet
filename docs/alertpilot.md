@@ -746,7 +746,7 @@ and answer-key builds.
 
 **Code and commands.** The batch modules are `batch_packs` (saved model, scoring, packs),
 `batch_key` (the answer key), `batch` (drafting, through the unchanged `improve.run_packs`),
-`batch_measure` (every measure, `reports/week19_batch.json`) and `batch_audit` (the hand audit).
+`batch_measure` (every measure, `reports/week19_batch.json`) and `batch_audit` (the audit).
 Drafts, packs and the key stay in the git-ignored `data/alertpilot/`.
 
 ```bash
@@ -870,12 +870,17 @@ laundering alerts v2 answered FAN-IN 75 times and v3 54 times (of 61 valid draft
 false pattern rate is not caution: it named a pattern on all 90 of its valid drafts for alerts
 that are not laundering, and the other 23 such alerts were format failures.
 
-### Human audit
+### Audit
 
-The project owner marked 20 claims, drawn with seed 0 from the 645 that v3 + retry's filter keeps,
-without seeing the checker's verdicts. All 20 were marked supported, so agreement is 20 of 20 and
-there is no disagreement to report. This found no claim wrongly accepted in the sample. It cannot
-find a claim wrongly left out, and 20 claims give no interval.
+Auditor: Claude (planning chat), not the project owner. Claude (planning chat) marked 20 claims,
+drawn with seed 0 from the 645 that v3 + retry's filter keeps. The sample file does not show the
+checker's verdicts. All 20 were marked supported, so agreement is 20 of 20 and there is no
+disagreement to report. **This measures agreement between the code checker and a second AI reader,
+not human verification. No person has checked the checker in Weeks 17-19.** It cannot find a claim
+wrongly left out, and 20 claims give no interval.
+
+(Corrected after the Week 19 merge: this section first said the project owner had marked the
+claims.)
 
 ### Cost
 
@@ -898,8 +903,12 @@ GPU.
   longer there. It was finished with `--resume`, which the pre-registration allows after a crash,
   with no change to any file or setting; that it was a crash is assumed, not shown. These times and
   counts come from the draft files' timestamps at the time and are not in a committed file.
-- **Audit marks.** The owner wrote `s` for supported. All 20 were expanded to `supported` by a
-  text replacement before scoring, which accepts only the full words.
+- **Audit not by the owner.** The pre-registered audit by the project owner did not take place
+  as registered: Claude (planning chat) marked the claims.
+- **Audit marks.** Claude (planning chat) gave `s` for supported in the sample file. All 20 were
+  expanded to `supported` by a text replacement before scoring, which accepts only full words.
+- **Code changed after the run.** The auditor and measure wording in `batch_audit.py` and in
+  `reports/week19_batch.json` was corrected. No figure changed.
 
 **Two pre-registered steps.** Neither is recorded in a committed report.
 
@@ -942,6 +951,9 @@ pattern, and both measures are also given over valid drafts alone.
 
 ## Limits
 
+- **No person has checked the claim checker.** The Week 17 and Week 19 audits were marked by
+  Claude (planning chat) and Week 18 had none, so Weeks 17-19 have no human check of the
+  checker.
 - **Context after the alert is retrospective.** The features are time-respecting, but the "after"
   rows are transactions that happened later. They are context for an investigator looking back,
   not information a live system had at the alert. **The counts and totals are over the whole

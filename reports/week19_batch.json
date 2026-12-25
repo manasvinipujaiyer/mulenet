@@ -2054,8 +2054,8 @@
     "answer_key_sha256": "5cf9875eac658429cae809ac5319cb05ce68ed27383b4bc7b625845a31867e68"
   },
   "audit": {
-    "auditor": "the project owner, by hand",
-    "measures": "Agreement between the code checker and the project owner's hand marks, on claims the filter keeps. It cannot find a claim wrongly left out.",
+    "auditor": "Claude (planning chat), not the project owner",
+    "measures": "Agreement between the code checker and a second AI reader, on claims the filter keeps. It cannot find a claim wrongly left out.",
     "sample": {
       "claims": 20,
       "seed": 0,
