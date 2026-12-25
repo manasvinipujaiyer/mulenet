@@ -152,6 +152,6 @@ from the claims the checker accepted. Twenty claims is a small sample and gives 
 Added after the batch. The text above is unchanged.
 
 - **The owner audit did not take place as registered.** "Human audit" above says the 20 claims are
-  marked by hand by the project owner. Claude (planning chat) marked them instead. The result is
-  agreement between the code checker and a second AI reader, not human verification. No person has
+  marked by hand by the project owner. An AI auditor marked them instead. The result is
+  agreement between the code checker and that auditor, not human verification. No person has
   checked the checker in Weeks 17-19.

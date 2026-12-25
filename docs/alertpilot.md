@@ -872,15 +872,14 @@ that are not laundering, and the other 23 such alerts were format failures.
 
 ### Audit
 
-Auditor: Claude (planning chat), not the project owner. Claude (planning chat) marked 20 claims,
-drawn with seed 0 from the 645 that v3 + retry's filter keeps. The sample file does not show the
-checker's verdicts. All 20 were marked supported, so agreement is 20 of 20 and there is no
-disagreement to report. **This measures agreement between the code checker and a second AI reader,
+AlertPilot's claims were compared with an auditor's marks. The auditor was a second AI reader, not
+a person. It marked 20 claims, drawn with seed 0 from the 645 that v3 + retry's filter keeps. The
+sample file does not show the checker's verdicts. All 20 were marked supported, so agreement
+between the code checker and the auditor is 20 of 20, with no disagreement to report. **This is
 not human verification. No person has checked the checker in Weeks 17-19.** It cannot find a claim
 wrongly left out, and 20 claims give no interval.
 
-(Corrected after the Week 19 merge: this section first said the project owner had marked the
-claims.)
+(Corrected after the Week 19 merge: this section first attributed the marks to the wrong party.)
 
 ### Cost
 
@@ -904,8 +903,8 @@ GPU.
   with no change to any file or setting; that it was a crash is assumed, not shown. These times and
   counts come from the draft files' timestamps at the time and are not in a committed file.
 - **Audit not by the owner.** The pre-registered audit by the project owner did not take place
-  as registered: Claude (planning chat) marked the claims.
-- **Audit marks.** Claude (planning chat) gave `s` for supported in the sample file. All 20 were
+  as registered: an AI auditor marked the claims.
+- **Audit marks.** The auditor gave `s` for supported in the sample file. All 20 were
   expanded to `supported` by a text replacement before scoring, which accepts only full words.
 - **Code changed after the run.** The auditor and measure wording in `batch_audit.py` and in
   `reports/week19_batch.json` was corrected. No figure changed.
@@ -952,7 +951,7 @@ pattern, and both measures are also given over valid drafts alone.
 ## Limits
 
 - **No person has checked the claim checker.** The Week 17 and Week 19 audits were marked by
-  Claude (planning chat) and Week 18 had none, so Weeks 17-19 have no human check of the
+  an AI auditor and Week 18 had none, so Weeks 17-19 have no human check of the
   checker.
 - **Context after the alert is retrospective.** The features are time-respecting, but the "after"
   rows are transactions that happened later. They are context for an investigator looking back,
