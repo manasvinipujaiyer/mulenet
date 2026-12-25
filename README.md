@@ -1,5 +1,18 @@
 # MuleNet
 
+This repository is one project in two parts, both on IBM's synthetic anti-money-laundering data.
+**MuleNet** scores transactions with transparent network features and LightGBM, and was tested on
+the test period once, under a pre-registration. **AlertPilot** has a local LLM draft cited
+summaries of MuleNet's alerts, a code checker test the claims against the data, and a retry and a
+filter act on the checker's verdicts.
+
+- [Part 1: MuleNet](#part-1-mulenet)
+- [Part 2: AlertPilot](#part-2-alertpilot)
+- [Limits](#limits) and [AlertPilot limits](#alertpilot-limits)
+- [How to reproduce](#how-to-reproduce)
+
+## Part 1: MuleNet
+
 MuleNet is a set of transparent, time-respecting network features, scored with LightGBM on IBM's
 synthetic HI-Small anti-money-laundering data. It is judged with investigator measures (alerts
 per day, mule ranking, time to detection, recall by laundering pattern), and its models were
@@ -9,7 +22,7 @@ pre-registered and scored on the test period once.
 crash and no corrected run ([run log](docs/preregistration.md#run-log)). MuleNet's F1 is far
 below the published figures. It claims no new method and no improvement.
 
-## Headline result
+### Headline result
 
 <!-- results:begin headline_sentence -->
 On the test period (863,900 transactions, 1,611 of them laundering), the headline model's minority-class F1 is **0.180** (seed 0; 0.1796). Its bootstrap 95% interval is 0.1579 to 0.1993, and over seeds 0 to 4 its mean is 0.1748 ± 0.0045 (sample standard deviation). The second model's F1 is 0.165 (0.1647), with interval 0.1445 to 0.1840 and seed mean 0.1643 ± 0.0096.
@@ -18,7 +31,7 @@ On the test period (863,900 transactions, 1,611 of them laundering), the headlin
 The models, features, threshold rule and measures were written down in the
 [pre-registration](docs/preregistration.md) before the test period was opened, and the test
 period was scored once. Both models are reported whatever they show. Every results figure in the
-generated blocks below is generated from [reports/test_results.json](reports/test_results.json) by
+generated blocks of this part is generated from [reports/test_results.json](reports/test_results.json) by
 `mulenet.readme_tables`, and a test checks that these generated blocks match it. The prose
 around them is not checked by the test.
 
@@ -38,7 +51,7 @@ training days, except that 1 September is left out). F1 here is the minority-cla
 F1 over transactions at the threshold that maximises F1 on each model's own fitting rows. The
 bootstrap interval resamples transactions and is too narrow (see [Limits](#limits)).
 
-## Comparison with the paper
+### Comparison with the paper
 
 The closest published method is graph features with LightGBM on the same dataset: GFP + LightGBM
 62.86 ± 0.25 and GFP + XGBoost 63.23 ± 0.17 (HI-Small, minority-class F1 in percent, Table 2 of
@@ -81,14 +94,14 @@ paper's. The published results themselves are not reproduced: MuleNet is a diffe
 pipeline and scores far lower. New here are the investigator measures and the results by
 laundering pattern; the paper reports no results by pattern ([docs/baselines.md](docs/baselines.md)).
 
-## Investigator measures
+### Investigator measures
 
 All measures use the same frozen models and are in
 [reports/test_results.json](reports/test_results.json). The definitions are in the
 [evaluation plan](docs/evaluation_plan.md) and the pre-registration; the 100-alert budget is an
 assumption, not an industry standard.
 
-### 100 alerts per day
+#### 100 alerts per day
 
 The 100 highest-scoring transactions of each day are the alerts, whether or not they reach the F1
 threshold.
@@ -110,7 +123,7 @@ For comparison, 100 randomly chosen transactions would hold on average 0.08 laun
 The pooled later dates (1,108 transactions in all) have one budget of 100 alerts, reported apart from the two days. Their alert precision (0.99 for the headline model, 1.00 for the second) reflects their makeup, not model skill: 655 of those 1,108 transactions are laundering (59.1%), against 0.19% of all test transactions.
 <!-- results:end pooled_note -->
 
-### Mule account ranking
+#### Mule account ranking
 
 Each account is ranked by its highest transaction score as sender; a true mule sent or received
 at least one laundering transaction in the period.
@@ -126,7 +139,7 @@ at least one laundering transaction in the period.
 At most 3,222 accounts (two per laundering transaction, 1,611 × 2) touch a laundering transaction, so at most 1.5% of the 215,415 sender accounts are true mules; 100 randomly chosen sender accounts would hold on average at most about 1.5. This is an upper bound from counts.
 <!-- results:end mule_baseline -->
 
-### Time to detection
+#### Time to detection
 
 Minutes from the timestamp of an attempt's earliest matched transaction to its first flagged
 transaction in the test period (clarification 6 of the pre-registration). The strict-minute version recomputes the features with only strictly earlier
@@ -151,7 +164,7 @@ For 97 of the 183 attempts the clock starts before 9 September; their earlier ro
 
 The median is over flagged attempts only; the rate column counts the attempts never flagged.
 
-### Recall by laundering pattern
+#### Recall by laundering pattern
 
 <!-- results:begin pattern_table -->
 | Pattern | Laundering transactions | Headline: flagged (recall) | Second: flagged (recall) |
@@ -171,7 +184,7 @@ The median is over flagged attempts only; the rate column counts the attempts ne
 Laundering in no listed pattern was almost never caught: 1 of 371 transactions by the headline model and 1 of 371 by the second.
 <!-- results:end no_pattern_note -->
 
-## Limits
+### Limits
 
 The full list, with links, is in [docs/limits.md](docs/limits.md). The main ones:
 
@@ -194,6 +207,96 @@ The full list, with links, is in [docs/limits.md](docs/limits.md). The main ones
 - **Run log:** one attempt, no crash, no re-run, no corrected run, and no departure from the
   pre-registration found.
 
+## Part 2: AlertPilot
+
+AlertPilot builds an evidence pack for each alert by code (the transaction, the two accounts and
+the rows around them), and a 3.8B local model (`phi4-mini`) drafts claims and a summary that cite
+it. A code checker marks each claim supported, unsupported or uncheckable. The versions compared
+are v2, v3 (stricter, structured claims), v3 with one retry on the claims not supported, and that
+output after a filter that keeps only supported claims and the sentences citing them.
+Full account: [docs/alertpilot.md](docs/alertpilot.md) and the
+[Week 19 pre-registration](docs/alertpilot_prereg.md).
+
+### Results
+
+Week 19 is 200 alerts of the test period (the top 100 of 9 and of 10 September), pre-registered
+and run once, with one interruption and resume. Week 18, in brackets, is 200 validation alerts
+ranked 101-200 of each day. The two differ in period, ranks and share of laundering, and no test of
+the differences was made. From [week19_batch.json](reports/week19_batch.json) and
+[week18_results.json](reports/week18_results.json).
+
+<!-- results:begin alertpilot_table -->
+| Week 19 (Week 18) | v2 | v3 | v3 + retry | v3 + retry, filtered |
+|---|---|---|---|---|
+| Format failures, of 200 drafts | 9 (14) | 49 (28) | 49 (28) | — |
+| Claims | 1,058 (973) | 915 (962) | 834 (848) | 645 (705) |
+| Unsupported, of checkable claims | 37.3% (36.6%) | 33.9% (28.7%) | 21.4% (16.5%) | 0.0% (0.0%) |
+| Uncheckable claims | 26.8% (17.3%) | 2.6% (2.2%) | 1.6% (0.5%) | 0.0% (0.0%) |
+| Valid drafts with an unsupported claim | 75.4% (76.9%) | 88.1% (79.7%) | 58.9% (43.0%) | 0 (0) |
+| Sentences kept | — | — | — | 60.2% (67.1%) |
+| Empty summaries | — | — | — | 6.0% (7.0%) |
+<!-- results:end alertpilot_table -->
+
+A share "of checkable" leaves out uncheckable claims. In the filtered column, "Claims" is the
+number the filter keeps. The filtered column's zeros follow from how
+the filter works, and are not an independent check of the claims.
+
+<!-- results:begin alertpilot_finding -->
+**Main finding.** On the test-period alerts, 37.3% of v2's checkable claims were unsupported, 33.9% of v3's, and 21.4% after v3's one retry. The filter shows none of the claims the checker marks unsupported, and keeps 60.2% of sentences.
+<!-- results:end alertpilot_finding -->
+
+The sentences that survive are not checked for wording. No person has checked the checker: the
+[audits](docs/alertpilot.md#audit) were by an AI reader.
+
+### What did not work
+
+**Pattern names** (Week 19):
+
+<!-- results:begin alertpilot_patterns -->
+| Answer | Laundering alerts named correctly (of 87) | False pattern on other alerts (of 113) |
+|---|---|---|
+| v2 | 17/87 | 101/113 |
+| v3 | 10/87 | 90/113 |
+| v3 + retry | 10/87 | 88/113 |
+| Always FAN-IN | 14/87 | 100% |
+| Always GATHER-SCATTER (chosen with the key) | 22/87 | 100% |
+| Always "no clear pattern" | 0/87 | 0% |
+<!-- results:end alertpilot_patterns -->
+
+Every version named fewer laundering patterns correctly than always answering the most common one,
+and v3, with or without the retry, also fewer than always answering FAN-IN. v2 named a few more
+than always FAN-IN. All versions claimed a pattern for most alerts that have none. This gives no
+sign that the model reads the pattern from the pack.
+
+<!-- results:begin alertpilot_negatives -->
+- **Cut-off replies:** 49 of 200 v3 drafts hit the output cap (28 of 200 in Week 18).
+- **Unsupported claims remain:** 58.9% of valid v3 + retry drafts (89/151) still hold at least one before filtering.
+<!-- results:end alertpilot_negatives -->
+- **Worse than Week 18:** v3 + retry had more unsupported and uncheckable claims on the
+  test-period alerts, and more cut-off replies.
+
+### AlertPilot limits
+
+The full list is in [docs/limits.md](docs/limits.md#alertpilot).
+
+- **Synthetic data only,** as for MuleNet.
+- **One small model:** `phi4-mini`, 3.8B, run locally. Nothing here speaks for larger models.
+- **The checker grades its own retry and filter:** the retry is told the checker's verdicts, the
+  filter applies them, and the same checker measures the result.
+- **No person has checked the checker.** Its audits were by an AI reader.
+- **Counts include rows after the alert,** so these are not summaries a system could have written
+  at alert time.
+- **Week 19 read the test period again,** after MuleNet's one test run: features and scores to
+  rank alerts and build packs, and labels and patterns for the answer key. It was pre-registered,
+  and MuleNet's results are unchanged.
+- **The Week 19 run was interrupted** and finished with `--resume`; the cause was not recorded, and
+  its run time and memory figures cover the resumed part only.
+- **Other Week 19 departures and gaps** are listed under
+  [deviations](docs/alertpilot.md#deviations-and-interruption): among them, what else was open
+  after the restart was not recorded, and the pack-builder check has no committed report.
+- **Timings were taken on an 8 GB machine, some under memory pressure**
+  ([Week 16](docs/alertpilot.md#week-16-drafts-with-a-local-model)); they are not the model's speed.
+
 ## What I'd do next
 
 - **Richer graph features,** such as short cycles and 2-hop counts, which v1 does not build
@@ -202,6 +305,11 @@ The full list, with links, is in [docs/limits.md](docs/limits.md). The main ones
   evaluate on LI-Small, which v1 never touches.
 - **Catching laundering outside the listed patterns:** almost none of it was caught here, and
   close to half of the laundering transactions in train and validation are in no listed pattern.
+- **AlertPilot: a person auditing the checker,** including claims it rejects.
+- **A larger model,** with the same packs and checker.
+- **Packs that reach further,** for patterns of several steps: most development packs showed only
+  part of the laundering attempt.
+- **A higher output cap for structured claims,** tested on a fresh set of alerts.
 
 ## What MuleNet is not
 
@@ -295,7 +403,7 @@ You need [uv](https://docs.astral.sh/uv/). It installs Python 3.12 if needed, an
    Set the flag for that one command only. The rules for crashes and corrected runs are in the
    [pre-registration](docs/preregistration.md).
 
-7. **README results.** Rewrite the generated tables from the committed report, or check them:
+7. **README results.** Rewrite the generated tables from the committed reports, or check them:
 
    ```bash
    uv run python -m mulenet.readme_tables
@@ -322,6 +430,139 @@ validation = load_split("validation")
 
 `load_split("test")` is refused unless `MULENET_OPEN_TEST=1` is set.
 
+### Reproducing AlertPilot
+
+Do the MuleNet steps 1 to 3 first. Then install [Ollama](https://ollama.com) (the runs used
+0.40.25) and get the model:
+
+```bash
+ollama pull phi4-mini
+```
+
+Start the server in its own terminal, with no other Ollama running, and leave it open:
+
+```bash
+OLLAMA_FLASH_ATTENTION=1 OLLAMA_KV_CACHE_TYPE=q8_0 ollama serve
+```
+
+Check that the digest of `phi4-mini:latest` in `curl -s http://127.0.0.1:11434/api/tags` is
+`78fad5d182a7c33065e153a5f8ba210754207ba9d91973f57dffa7f487363753`. The tag can move; the Week 19
+batch refuses any other digest.
+
+**Use a separate clone, and run the commands in this order** from the repository root. They
+rewrite committed reports:
+
+| Command | Rewrites in `reports/` |
+|---|---|
+| `packs`, `answer_key` | `week15_packs.json`, `week15_answer_key.json` |
+| `drafts`, `draft_score` | `week16_drafts.json`, `week16_drafts_v2.json`, `week16_scores.json` |
+| `verify` | `week17_verify.json`, without its audit section |
+| `fresh` | `week18_fresh_packs.json` |
+| `results`, `fresh_score`, `draft_hashes` | `week18_results.json` |
+| `batch_packs --split test`, `batch_measure` | `week19_packs.json`, `week19_batch.json` |
+
+Run a second time, `fresh`, `batch_key`, `batch_packs` into a folder that holds packs, and
+`improve --set fresh` or `batch` without `--resume` refuse. `packs`, `drafts` without `--resume`
+and `improve --set dev` delete their earlier output first.
+
+1. **Development packs and answer key** (Week 15):
+
+   ```bash
+   uv run python -m mulenet.alertpilot.packs
+   uv run python -m mulenet.alertpilot.answer_key
+   ```
+
+2. **First drafts and scores** (Week 16):
+
+   ```bash
+   uv run python -m mulenet.alertpilot.drafts --model phi4-mini --prompt-version v1
+   uv run python -m mulenet.alertpilot.drafts --model phi4-mini --prompt-version v2
+   uv run python -m mulenet.alertpilot.draft_score
+   ```
+
+3. **Claim checker** (Week 17). `verify` rewrites its report without the audit; scoring an audit
+   again needs marks, which are not in git.
+
+   ```bash
+   uv run python -m mulenet.alertpilot.verify
+   uv run python -m mulenet.alertpilot.verify_audit --sample
+   ```
+
+4. **Retry and filter on fresh alerts** (Week 18). Do not run `improve --freeze`. The first
+   command is an optional 5-pack check that gives no result.
+
+   ```bash
+   uv run python -m mulenet.alertpilot.improve --set dev
+   uv run python -m mulenet.alertpilot.fresh
+   uv run python -m mulenet.alertpilot.improve --set fresh
+   uv run python -m mulenet.alertpilot.results --rescore
+   uv run python -m mulenet.alertpilot.results
+   uv run python -m mulenet.alertpilot.answer_key --packs-dir data/alertpilot/packs_fresh --key data/alertpilot/answer_key_fresh.json --report data/alertpilot/answer_key_fresh_counts.json
+   uv run python -m mulenet.alertpilot.fresh_score
+   uv run python -m mulenet.alertpilot.draft_hashes
+   ```
+
+5. **Test-period batch** (Week 19). This part needs
+   `models/attempt-1/test_headline_seed0.txt`, the model file saved by MuleNet's one test run. It
+   is not in git. A fresh clone can rebuild it with the v1 code after MuleNet steps 1 to 3. This
+   fits the headline model (2-8 September, seed 0) on train and validation rows and refuses to
+   replace an existing file. It asks for no test row; whether the file reader touched test row
+   groups was not verified, as elsewhere ([limits](docs/limits.md)). Its peak memory was not
+   recorded:
+
+   ```bash
+   uv run python - <<'PY'
+   from pathlib import Path
+
+   import polars as pl
+
+   from mulenet.data import PARQUET_PATH, SPLIT_PATH, scan_history
+   from mulenet.features import INPUT_COLUMNS
+   from mulenet.testrun import fit, freeze, load_rows, training_windows, with_features
+
+   history = scan_history("validation", PARQUET_PATH, SPLIT_PATH).select(INPUT_COLUMNS).collect()
+   rows = load_rows("validation", PARQUET_PATH, SPLIT_PATH)
+   table = with_features(rows, history, strict_minute=False)
+   low, high = training_windows(SPLIT_PATH)["headline"]
+   booster, _ = fit(table.filter((pl.col("timestamp") >= low) & (pl.col("timestamp") < high)), 0)
+   print(freeze(booster, Path("models/attempt-1/test_headline_seed0.txt"), exclusive=True))
+   PY
+   ```
+
+   The `sha256` it prints must be
+   `e3912ba8b0256f84bc611c27b3e89f7bb9dfdd8f14262ebfc367ab2871976f5d`, the value in
+   [test_results.json](reports/test_results.json). **If it differs, stop:** `batch_packs` will
+   refuse the file. A refit with these calls reproduced the hash once, on 26 December, on the
+   macOS arm64 machine the project was run on, with the versions in `uv.lock`. It may differ on
+   another operating system, processor or library version; that was not tried.
+
+   ```bash
+   uv run python -m mulenet.alertpilot.batch_packs --split validation --compare data/alertpilot/packs_validation
+   MULENET_OPEN_TEST=1 uv run python -m mulenet.alertpilot.batch_packs --split test
+   MULENET_OPEN_TEST=1 uv run python -m mulenet.alertpilot.batch_key
+   uv run python -m mulenet.alertpilot.batch
+   uv run python -m mulenet.alertpilot.batch_measure
+   uv run python -m mulenet.alertpilot.batch_audit --sample
+   ```
+
+   An interrupted `drafts`, `improve` or `batch` run is finished with `--resume`. After filling the
+   sample's `my_mark` column, `batch_audit --score` adds the audit to the report.
+
+**Kept outside git,** all under `data/` or `models/`:
+
+| Folder or file | Contents |
+|---|---|
+| `data/raw/`, `data/features/` | The downloaded data and the built features |
+| `data/alertpilot/packs_*/` | Evidence packs: development, fresh and test |
+| `data/alertpilot/drafts_v1/`, `drafts_v2/`, `w18_*/`, `w19_batch/` | Drafts |
+| `data/alertpilot/answer_key_*.json` | Answer keys |
+| `data/alertpilot/*audit_sample.csv` | Audit samples and marks |
+| `data/alertpilot/second_seed0_validation_refit.txt` | The second model, refitted by `packs` |
+| `models/` | Saved MuleNet models |
+
+The reports hold hashes of the Week 18 and Week 19 drafts and packs. A rerun need not give the
+same drafts byte for byte.
+
 ## Reports and documents
 
 | File | Contents |
@@ -338,6 +579,12 @@ validation = load_split("validation")
 | [reports/week12_questions.json](reports/week12_questions.json) | Busy senders, 7-day effect by date, inflow-share gap and daily rows |
 | [reports/week12_candidates.json](reports/week12_candidates.json) | Leaving 1 September out of the training rows |
 | [reports/week13_dryrun.json](reports/week13_dryrun.json) | The test-run code run on validation with the second model, to show it runs; no decision is taken from it |
+| [reports/week15_packs.json](reports/week15_packs.json), [week15_answer_key.json](reports/week15_answer_key.json) | AlertPilot: development packs and answer-key counts |
+| [reports/week16_drafts.json](reports/week16_drafts.json), [week16_drafts_v2.json](reports/week16_drafts_v2.json), [week16_scores.json](reports/week16_scores.json) | First drafts (v1, v2) and pattern scores |
+| [reports/week17_verify.json](reports/week17_verify.json) | The claim checker on v1 and v2, and its audit |
+| [reports/week18_fresh_packs.json](reports/week18_fresh_packs.json), [week18_results.json](reports/week18_results.json) | Retry and filter on fresh validation alerts |
+| [reports/week19_packs.json](reports/week19_packs.json), [week19_batch.json](reports/week19_batch.json) | The test-period batch |
+| [docs/alertpilot.md](docs/alertpilot.md), [docs/alertpilot_prereg.md](docs/alertpilot_prereg.md) | AlertPilot's method, results and Week 19 pre-registration |
 | [splits/split_v1.json](splits/split_v1.json) | Split boundaries, counts and history rules |
 | [docs/limits.md](docs/limits.md) | Every limit, in one place |
 | [docs/features.md](docs/features.md) | Feature definitions, tie handling and limits |

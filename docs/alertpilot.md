@@ -1,8 +1,10 @@
-# AlertPilot: evidence packs
+# AlertPilot: method and results
 
-AlertPilot will draft investigator summaries of MuleNet's top alerts with a local LLM. This is
-Week 15: it builds only the **evidence packs** the summaries will be written from. Nothing here
-calls an LLM.
+AlertPilot drafts investigator summaries of MuleNet's top alerts with a local LLM and checks their
+claims in code. This file records it week by week: the evidence packs (Week 15, the sections up to
+"Commands", where nothing calls an LLM), the first drafts (Week 16), the claim checker (Week 17),
+the retry and filter (Week 18) and the test-period batch (Week 19). The results are summarised in
+the [README](../README.md#part-2-alertpilot).
 
 ## The rule
 
@@ -354,7 +356,8 @@ One summary was drafted for each of the 200 packs, with no retries. Reports:
 `78fad5d182a7c33065e153a5f8ba210754207ba9d91973f57dffa7f487363753`, 3.8B parameters, Q4_K_M,
 Ollama 0.40.25. Temperature 0, seed 0, a 12,288-token context and a 1,024-token output cap. The
 server was to be started with `OLLAMA_FLASH_ATTENTION=1` and `OLLAMA_KV_CACHE_TYPE=q8_0`; the
-server log was checked only for the resumed part of v1. The script's default tag is still
+server log was checked only for the resumed part of v1. The machine has 8 GB of memory
+(`sysctl hw.memsize` gave 8,589,934,592 bytes, checked on this Mac on 26 December). The script's default tag is still
 `qwen3:4b`, so the reported runs pass `--model`:
 
 ```bash
@@ -642,7 +645,7 @@ retry.
 | Valid drafts (of 200) | 186 | 172 | 172 |
 | Format failures (all `cut_off`, except 2 `schema` in v2) | 14 | 28 | 28 |
 | Claims | 973 | 962 | 848 |
-| Unsupported, of checkable claims | 36.7% (295/805) | 28.7% (270/941) | 16.5% (139/844) |
+| Unsupported, of checkable claims | 36.6% (295/805) | 28.7% (270/941) | 16.5% (139/844) |
 | Uncheckable claims | 17.3% | 2.2% | 0.5% |
 | Same, claims other than flow | 32.7% (229/701) | 31.6% (226/715) | 18.7% (119/638) |
 | Drafts with an unsupported claim | 76.9% | 79.7% | 43.0% |
@@ -756,8 +759,8 @@ uv run python -m mulenet.alertpilot.batch_packs --split validation \
 # The test-period packs and key: MULENET_OPEN_TEST=1 for these two commands only.
 MULENET_OPEN_TEST=1 uv run python -m mulenet.alertpilot.batch_packs --split test
 MULENET_OPEN_TEST=1 uv run python -m mulenet.alertpilot.batch_key
-# Drafting (Ollama started with the declared settings by the script), then the measures.
-sh data/alertpilot/w19.sh
+# Drafting, with Ollama started with the declared settings (see the README), then the measures.
+uv run python -m mulenet.alertpilot.batch
 uv run python -m mulenet.alertpilot.batch_measure
 uv run python -m mulenet.alertpilot.batch_audit --sample
 ```
@@ -836,7 +839,7 @@ laundering, and no test of them was made.
 |---|---|---|---|---|---|---|
 | Format failures (of 200) | 14 | 9 | 28 | 49 | 28 | 49 |
 | Claims | 973 | 1,058 | 962 | 915 | 848 | 834 |
-| Unsupported, of checkable | 36.7% | 37.3% | 28.7% | 33.9% | 16.5% | 21.4% |
+| Unsupported, of checkable | 36.6% | 37.3% | 28.7% | 33.9% | 16.5% | 21.4% |
 | Same, claims other than flow | 32.7% | 33.3% | 31.6% | 35.7% | 18.7% | 21.6% |
 | Uncheckable | 17.3% | 26.8% | 2.2% | 2.6% | 0.5% | 1.6% |
 | Drafts with an unsupported claim | 76.9% | 75.4% | 79.7% | 88.1% | 43.0% | 58.9% |

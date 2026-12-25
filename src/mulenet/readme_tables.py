@@ -1,10 +1,12 @@
-"""Write the README's test results from ``reports/test_results.json``.
+"""Write the README's results from the committed reports.
 
 Every number between a pair of ``<!-- results:begin NAME -->`` and ``<!-- results:end NAME -->``
-markers in the README is generated here from the committed report, so the README cannot drift
-from it. Nothing is computed beyond rounding, the shares named in the text and simple
-arithmetic on committed counts: the expected laundering among 100 random transactions, and an
-upper bound on true mules (two accounts per laundering transaction) scaled to 100 accounts.
+markers in the README is generated here from committed reports, so the README cannot drift from
+them: MuleNet's from ``reports/test_results.json``, AlertPilot's from
+``reports/week18_results.json`` and ``reports/week19_batch.json``. Nothing is computed beyond
+rounding, the shares named in the text and simple arithmetic on committed counts: the expected
+laundering among 100 random transactions, and an upper bound on true mules (two accounts per
+laundering transaction) scaled to 100 accounts.
 
 Run from the repository root: ``uv run python -m mulenet.readme_tables`` rewrites the blocks,
 and ``--check`` only reports whether they are up to date.
@@ -19,6 +21,8 @@ from pathlib import Path
 
 README = "README.md"
 RESULTS = "reports/test_results.json"
+WEEK18 = "reports/week18_results.json"
+WEEK19 = "reports/week19_batch.json"
 BLOCK = re.compile(r"(<!-- results:begin (\w+) -->\n)(.*?)(<!-- results:end \2 -->)", re.S)
 
 # The published figures, as printed (docs/baselines.md, NeurIPS 2023 proceedings, Table 2).
@@ -284,6 +288,142 @@ def render(results: dict) -> dict[str, str]:
     return out
 
 
+VERSIONS = ("v2", "v3", "v3_retry")
+
+
+def percent(part: dict) -> str:
+    """From the counts, so that a stored, already rounded rate is not rounded again."""
+    return f"{part['count'] / part['of']:.1%}"
+
+
+def of(part: dict) -> str:
+    return f"{count(part['count'])}/{count(part['of'])}"
+
+
+def both(week19: str, week18: str) -> str:
+    """A Week 19 figure with the Week 18 one beside it."""
+    return f"{week19} ({week18})"
+
+
+def render_alertpilot(week18: dict, week19: dict) -> dict[str, str]:
+    """AlertPilot's generated blocks: Week 19, with Week 18 in brackets."""
+    runs = (week19["versions"], week18["versions"])
+    out: dict[str, str] = {}
+
+    def row(name: str, cell, filtered) -> list[str]:
+        cells = [both(cell(runs[0][v]), cell(runs[1][v])) for v in VERSIONS]
+        last = "—" if filtered is None else both(*(filtered(r["v3_retry"]) for r in runs))
+        return [name, *cells, last]
+
+    def shown(version: dict, kind: str) -> str:
+        """The share of the filter's claims that the checker marks ``kind``."""
+        part = version["filtered"]
+        return f"{part[f'{kind}_claims_shown'] / part['claims_kept']['count']:.1%}"
+
+    def drafts_shown(version: dict) -> str:
+        if version["filtered"]["unsupported_claims_shown"]:
+            raise ValueError("The filter shows unsupported claims; the table cannot say none.")
+        return "0"
+
+    rows = [
+        row("Format failures, of 200 drafts", lambda v: count(v["drafts"]["failures"]), None),
+        row(
+            "Claims",
+            lambda v: count(v["overall"]["claims"]),
+            lambda v: count(v["filtered"]["claims_kept"]["count"]),
+        ),
+        row(
+            "Unsupported, of checkable claims",
+            lambda v: percent(v["overall"]["unsupported_of_checkable"]),
+            lambda v: shown(v, "unsupported"),
+        ),
+        row(
+            "Uncheckable claims",
+            lambda v: percent(v["overall"]["uncheckable"]),
+            lambda v: shown(v, "uncheckable"),
+        ),
+        row(
+            "Valid drafts with an unsupported claim",
+            lambda v: percent(v["drafts_with_an_unsupported_claim"]),
+            drafts_shown,
+        ),
+    ]
+    for name, key in (("Sentences kept", "sentences_kept"), ("Empty summaries", "empty_summaries")):
+        rows.append(
+            [name, "—", "—", "—", both(*(percent(r["v3_retry"]["filtered"][key]) for r in runs))]
+        )
+    out["alertpilot_table"] = table(
+        ["Week 19 (Week 18)", "v2", "v3", "v3 + retry", "v3 + retry, filtered"], rows
+    )
+
+    v2, v3, retry = (runs[0][v] for v in VERSIONS)
+    kept = retry["filtered"]["sentences_kept"]
+    before, without, after = (
+        percent(v["overall"]["unsupported_of_checkable"]) for v in (v2, v3, retry)
+    )
+    out["alertpilot_finding"] = (
+        f"**Main finding.** On the test-period alerts, {before} of v2's checkable claims were "
+        f"unsupported, {without} of v3's, and {after} after v3's one retry. The filter shows none "
+        f"of the claims the checker marks unsupported, and keeps {percent(kept)} of sentences.\n"
+    )
+
+    names = week19["pattern_names"]
+    laundering = names["laundering"]
+    others = names["versions"]["v2"]["intervals"]["all_drafts"]["non_laundering_alerts"]
+    rows = []
+    for key, label in zip(VERSIONS, ("v2", "v3", "v3 + retry"), strict=True):
+        part = names["versions"][key]
+        rows.append(
+            [
+                label,
+                of(part["pattern_naming_accuracy"]["all"]),
+                of(part["false_pattern_rate"]["all"]),
+            ]
+        )
+    baselines = names["baselines"]
+    common = baselines["always_most_common_true_pattern"]
+    for key, label in (
+        ("always_fan_in", "Always FAN-IN"),
+        ("always_most_common_true_pattern", f"Always {common['pattern']} (chosen with the key)"),
+        ("always_no_clear_pattern", 'Always "no clear pattern"'),
+    ):
+        part = baselines[key]
+        rows.append(
+            [
+                label,
+                of(part["pattern_naming_accuracy"]),
+                f"{part['false_pattern_rate']:.0%}",
+            ]
+        )
+    out["alertpilot_patterns"] = table(
+        [
+            "Answer",
+            f"Laundering alerts named correctly (of {laundering})",
+            f"False pattern on other alerts (of {others})",
+        ],
+        rows,
+    )
+
+    cut = [r["v3"]["format_failures_by_kind"]["cut_off"] for r in runs]
+    total = [r["v3"]["drafts"]["all"] for r in runs]
+    held = retry["drafts_with_an_unsupported_claim"]
+    out["alertpilot_negatives"] = (
+        f"- **Cut-off replies:** {cut[0]} of {total[0]} v3 drafts hit the output cap "
+        f"({cut[1]} of {total[1]} in Week 18).\n"
+        f"- **Unsupported claims remain:** {percent(held)} of valid v3 + retry drafts "
+        f"({of(held)}) still hold at least one before filtering.\n"
+    )
+    return out
+
+
+def render_all(root: Path = Path(".")) -> dict[str, str]:
+    """Every block of the README, from the committed reports under ``root``."""
+    results, week18, week19 = (
+        json.loads((root / path).read_text(encoding="utf-8")) for path in (RESULTS, WEEK18, WEEK19)
+    )
+    return {**render(results), **render_alertpilot(week18, week19)}
+
+
 def update(text: str, blocks: dict[str, str]) -> str:
     """The README text with every marked block replaced by its generated version."""
     names = [m[2] for m in BLOCK.finditer(text)]
@@ -296,9 +436,8 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="only check that it is up to date")
     args = parser.parse_args(argv)
-    results = json.loads(Path(RESULTS).read_text(encoding="utf-8"))
     text = Path(README).read_text(encoding="utf-8")
-    new = update(text, render(results))
+    new = update(text, render_all())
     if args.check:
         if new != text:
             print("The README results are out of date.", file=sys.stderr)

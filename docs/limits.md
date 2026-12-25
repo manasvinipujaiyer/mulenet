@@ -1,6 +1,6 @@
 # Limits
 
-Every limit stated in MuleNet's documents, gathered in one place. Each item links to where it is
+Every limit stated in MuleNet's documents, and AlertPilot's main limits, gathered in one place. Each item links to where it is
 explained. Nothing here is new: if a limit changes, change its source document and this list.
 
 ## Data
@@ -109,6 +109,35 @@ explained. Nothing here is new: if a limit changes, change its source document a
   was not checked ([baselines](baselines.md#how-these-numbers-were-read)).
 - **No published results by pattern,** so the per-pattern results have no comparison
   ([baselines](baselines.md#no-results-by-laundering-pattern)).
+
+## AlertPilot
+
+- **Synthetic data only,** as for MuleNet ([README](../README.md#alertpilot-limits)).
+- **One small model,** `phi4-mini` (3.8B), run locally; the results say nothing about other models
+  ([Week 16](alertpilot.md#week-16-drafts-with-a-local-model)).
+- **The checker grades its own retry and filter,** so the gain is measured against the checker's
+  own rules ([Week 18 results](alertpilot.md#week-18-results-on-the-fresh-alerts)).
+- **No person has checked the checker.** The Week 17 and Week 19 audits were by an AI reader, and
+  Week 18 had none. The Week 19 audit sampled only claims the checker accepted
+  ([audit](alertpilot.md#audit)).
+- **The checker's rules have known gaps,** and a supported claim is not necessarily the right thing
+  to say ([rules](alertpilot.md#week-17-the-claim-checkers-rules)). The wording of a kept sentence
+  is not checked ([Week 18](alertpilot.md#week-18-changes-measured-on-unseen-alerts)).
+- **Counts and totals include rows after the alert,** and "after" rows are retrospective context
+  ([limits](alertpilot.md#limits)).
+- **Order within a minute** follows the file, not the true order
+  ([limits](alertpilot.md#limits)).
+- **Packs often show only part of a laundering attempt**
+  ([Week 16](alertpilot.md#week-16-drafts-with-a-local-model)).
+- **Sets are not alike.** Week 18 and Week 19 differ in period, ranks and share of laundering
+  ([Week 19](alertpilot.md#side-by-side-with-week-18)).
+- **Week 19 read the test period again,** after the one test run, to rank alerts, build packs and
+  build an answer key from its labels and patterns, as pre-registered; MuleNet's results are
+  unchanged ([Week 19](alertpilot.md#week-19-the-test-period-batch)).
+- **The Week 19 run was interrupted** and resumed; the cause was not recorded, and `run.json`
+  figures cover the resumed part only ([deviations](alertpilot.md#deviations-and-interruption)).
+- **Timings were taken on an 8 GB machine, some under memory pressure,** and are not the model's
+  speed ([Week 16](alertpilot.md#week-16-drafts-with-a-local-model)).
 
 ## Licences
 

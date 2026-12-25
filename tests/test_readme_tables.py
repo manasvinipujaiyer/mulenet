@@ -1,4 +1,4 @@
-"""The README's results must match the committed report."""
+"""The README's results must match the committed reports."""
 
 import json
 from pathlib import Path
@@ -20,13 +20,23 @@ def readme() -> str:
     return (ROOT / rt.README).read_text(encoding="utf-8")
 
 
-def test_readme_tables_match_the_report(results, readme):
-    assert rt.update(readme, rt.render(results)) == readme
+@pytest.fixture(scope="module")
+def weeks() -> list[dict]:
+    return [json.loads((ROOT / p).read_text(encoding="utf-8")) for p in (rt.WEEK18, rt.WEEK19)]
 
 
-def test_every_block_is_generated(results, readme):
+@pytest.fixture(scope="module")
+def blocks() -> dict:
+    return rt.render_all(ROOT)
+
+
+def test_readme_tables_match_the_reports(blocks, readme):
+    assert rt.update(readme, blocks) == readme
+
+
+def test_every_block_is_generated(blocks, readme):
     names = [m[2] for m in rt.BLOCK.finditer(readme)]
-    assert sorted(names) == sorted(rt.render(results))
+    assert sorted(names) == sorted(blocks)
 
 
 def test_headline_numbers_are_in_the_readme(results, readme):
@@ -37,19 +47,31 @@ def test_headline_numbers_are_in_the_readme(results, readme):
     assert f"{head['seed_f1']['mean']:.4f} ± {head['seed_f1']['sd']:.4f}" in readme
 
 
-def test_a_changed_number_is_caught(results, readme):
+def test_a_changed_number_is_caught(results, blocks, readme):
     changed = json.loads(json.dumps(results))
     changed["models"]["headline"]["classification"]["f1"] = 0.5
-    assert rt.update(readme, rt.render(changed)) != readme
+    assert rt.update(readme, {**blocks, **rt.render(changed)}) != readme
 
 
-def test_update_refuses_missing_or_extra_blocks(results, readme):
+@pytest.mark.parametrize("week", [0, 1])
+def test_a_changed_alertpilot_number_is_caught(weeks, blocks, readme, week):
+    changed = json.loads(json.dumps(weeks))
+    changed[week]["versions"]["v3_retry"]["overall"]["unsupported_of_checkable"]["count"] = 1
+    assert rt.update(readme, {**blocks, **rt.render_alertpilot(*changed)}) != readme
+
+
+def test_the_filtered_column_refuses_a_shown_unsupported_claim(weeks):
+    changed = json.loads(json.dumps(weeks))
+    changed[1]["versions"]["v3_retry"]["filtered"]["unsupported_claims_shown"] = 1
+    with pytest.raises(ValueError, match="unsupported"):
+        rt.render_alertpilot(*changed)
+
+
+def test_update_refuses_missing_or_extra_blocks(blocks, readme):
     with pytest.raises(ValueError):
-        rt.update("no blocks here", rt.render(results))
+        rt.update("no blocks here", blocks)
     with pytest.raises(ValueError):
-        rt.update(
-            readme.replace("results:begin pooled_note", "results:begin other"), rt.render(results)
-        )
+        rt.update(readme.replace("results:begin pooled_note", "results:begin other"), blocks)
 
 
 def test_paper_figures_match_the_baselines_document():
